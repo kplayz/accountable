@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup B: top bar and Midnight hero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<style>
+  /* Layout: navigation in a white bar at the top, full width below it */
+  .wrap { padding: 20px 28px 36px; min-height: 900px; }
+  .topbar { display: flex; align-items: center; gap: 40px; height: 64px; padding: 0 12px 0 24px; margin-bottom: 24px; background: var(--panel); border-radius: 16px; }
+  .wordmark { font-size: 19px; font-weight: 600; letter-spacing: -0.015em; }
+  .topbar nav { display: flex; gap: 4px; }
+  .topbar nav a { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 10px; font-weight: 500; color: var(--muted); }
+  .topbar nav a.on { background: var(--ink); color: #fff; }
+  .topbar .ic { width: 17px; height: 17px; }
+
+  h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; }
+  h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+  .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .panel { background: var(--panel); border-radius: 20px; padding: 24px 28px; }
+  .p-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+  ul { list-style: none; }
+
+  /* Dashboard: the hero */
+  .hero { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 36px; padding: 28px 32px 24px; margin-bottom: 20px; border-radius: 20px; background: var(--ink); color: #fff; }
+  .today { font-family: var(--serif); font-style: italic; font-size: 26px; color: var(--mist); line-height: 1.1; }
+  .hero-label { margin-top: 30px; font-size: 14px; color: var(--mist-muted); }
+  .hero-value { margin-top: 4px; font-family: var(--mono); font-size: 50px; font-weight: 600; letter-spacing: -0.045em; line-height: 1.1; }
+  .hero-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 34px; }
+  .hs p { font-size: 13px; color: var(--mist-muted); }
+  .hs b { display: block; margin: 4px 0 2px; font-family: var(--mono); font-size: 22px; font-weight: 600; }
+  .hs small { display: block; font-size: 13px; color: var(--mist-muted); }
+  .hero-chart h2 { color: var(--mist); }
+  #b-line { height: 330px; margin-top: 4px; }
+
+  .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-bottom: 20px; }
+  .pstats { display: flex; gap: 48px; margin-bottom: 18px; }
+  .pstats p { font-size: 13px; color: var(--muted); }
+  .pstats b { display: block; margin: 2px 0; font-family: var(--mono); font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+  .pstats small { font-size: 13px; color: var(--muted); }
+  .minor { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  #b-funnel { height: 250px; }
+  #b-bars { height: 340px; }
+
+  .row3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .fu-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .group { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 13px; font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .fu { display: flex; gap: 12px; padding: 10px 0; }
+  .fu .check { margin-top: 1px; }
+  .fu p { font-size: 14px; }
+  .fu .link { font-size: 13px; }
+  .fu .when { font-size: 13px; color: var(--muted); }
+  .fu .when.od { color: var(--rasp-ink); font-weight: 600; }
+  .act { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 9px 0; }
+  .chip { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; }
+  .chip .ic { width: 16px; height: 16px; }
+  .act .link { font-size: 13px; }
+  .act time { font-size: 13px; color: var(--muted); white-space: nowrap; padding-top: 1px; }
+
+  /* Pipeline: one tinted lane per stage */
+  .head { display: flex; align-items: center; gap: 44px; margin-bottom: 20px; padding: 0 4px; }
+  .figs { display: flex; gap: 36px; }
+  .figs p { font-size: 13px; color: var(--muted); }
+  .figs b { font-family: var(--mono); font-size: 19px; font-weight: 600; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; margin-left: auto; border-radius: 10px; background: var(--sea); color: var(--ink); font-weight: 600; }
+  .board { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  .lane { padding: 14px 10px 10px; border-radius: 18px; }
+  .lane-head { padding: 0 6px 12px; }
+  .lane-name { display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600; }
+  .lane-count { padding: 1px 9px; border-radius: 999px; background: var(--panel); color: var(--ink); font-family: var(--mono); font-size: 12px; }
+  .lane-figs { margin-top: 6px; color: var(--ink); }
+  .lane-figs .num { display: block; font-size: 14px; font-weight: 600; }
+  .lane-figs small { font-size: 12px; }
+  .add { display: flex; align-items: center; gap: 6px; width: 100%; height: 34px; padding: 0 10px; margin-bottom: 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.6); font-size: 13px; font-weight: 500; }
+  .add .ic { width: 15px; height: 15px; }
+  .cards { display: grid; gap: 8px; }
+  .card { padding: 12px 13px; border-radius: 12px; background: var(--panel); }
+  .card h3 { font-size: 14px; font-weight: 600; line-height: 1.3; }
+  .card .org { margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+  .card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; margin-top: 10px; }
+  .val { font-size: 13px; font-weight: 600; }
+  .due { font-size: 12px; color: var(--muted); }
+  .due.is-late { display: inline-flex; align-items: center; gap: 6px; color: var(--rasp-ink); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<p class="caption">Mockup B: top bar and Midnight hero <span>Dashboard</span></p>
+<div class="screen wrap">
+  <header class="topbar" data-active="dashboard"></header>
+
+  <section class="hero">
+    <div>
+      <p class="today">Thursday, December 3</p>
+      <p class="hero-label">Revenue won in the last 12 months</p>
+      <p class="hero-value" id="b-won12"></p>
+      <div class="hero-stats">
+        <div class="hs"><p>Won this month</p><b id="b-month"></b><small>1 deal so far</small><small>November: $185,000</small></div>
+        <div class="hs"><p>Win rate</p><b>67%</b><small>30 won, 15 lost</small><small>in 12 months</small></div>
+      </div>
+    </div>
+    <div class="hero-chart">
+      <h2>Revenue won by month</h2>
+      <div id="b-line"></div>
+    </div>
+  </section>
+
+  <section class="row2">
+    <div class="panel">
+      <div class="p-head"><h2>Pipeline</h2></div>
+      <div class="pstats">
+        <div><p>Open pipeline</p><b id="b-open"></b><small>25 open deals</small></div>
+        <div><p>Expected revenue</p><b id="b-exp"></b><small>Open deals weighted by probability</small></div>
+      </div>
+      <p class="minor">Value reaching each stage</p>
+      <p class="sub">Open deals and deals closed in the last 12 months. Percentages show how much of the stage before got this far.</p>
+      <div id="b-funnel"></div>
+    </div>
+    <div class="panel">
+      <div class="p-head"><div><h2>Deals won by month</h2><p class="sub">Last 12 months. December so far is lighter.</p></div></div>
+      <div id="b-bars"></div>
+    </div>
+  </section>
+
+  <section class="row3">
+    <div class="panel">
+      <div class="p-head"><h2>Follow-ups</h2></div>
+      <div class="fu-cols">
+        <div><p class="group"><span class="dot" style="background:var(--rasp)"></span>Overdue</p><ul id="b-overdue"></ul></div>
+        <div><p class="group"><span class="dot" style="background:var(--ceru)"></span>Coming up</p><ul id="b-coming"></ul></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="p-head"><h2>Recent activity</h2></div>
+      <ul id="b-activity"></ul>
+    </div>
+  </section>
+</div>
+
+<p class="caption">Mockup B: top bar and Midnight hero <span>Pipeline</span></p>
+<div class="screen wrap">
+  <header class="topbar" data-active="pipeline"></header>
+  <div class="head">
+    <h1>Pipeline</h1>
+    <div class="figs" id="b-figs"></div>
+    <button class="btn"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add deal</button>
+  </div>
+  <div class="board" id="b-board"></div>
+</div>
+
+<script src="kit.js"></script>
+<script>
+  const K = Kit;
+
+  document.querySelectorAll('.topbar').forEach(el => {
+    el.innerHTML = `<p class="wordmark">Accountable</p><nav>${K.NAV.map(n =>
+      `<a href="#" class="${n.key === el.dataset.active ? 'on' : ''}">${K.icon(n.icon)}${n.label}</a>`).join('')}</nav>`;
+  });
+
+  document.getElementById('b-won12').textContent = K.money(K.REVENUE_WON.reduce((a, b) => a + b, 0));
+  document.getElementById('b-month').textContent = K.money(74000);
+  document.getElementById('b-open').textContent = K.money(K.open.value);
+  document.getElementById('b-exp').textContent = K.money(K.open.expected);
+
+  const fu = (f, overdue) => `<li class="fu"><span class="check"></span><div>
+    <p>${f.text}</p><a class="link" href="#">${f.record}</a>
+    <p class="when ${overdue ? 'od' : ''}">${overdue ? K.dateShort(f.due) + ', ' + K.overdueLabel(f.due) : K.dueLabel(f.due)}</p></div></li>`;
+  document.getElementById('b-overdue').innerHTML = K.FOLLOW_UPS.overdue.map(f => fu(f, true)).join('');
+  document.getElementById('b-coming').innerHTML = K.FOLLOW_UPS.comingUp.map(f => fu(f, false)).join('');
+
+  document.getElementById('b-activity').innerHTML = K.ACTIVITY.slice(0, 9).map(a => {
+    const [bg, fg] = K.chip(a);
+    return `<li class="act"><span class="chip" style="background:${bg};color:${fg}">${K.icon(a.kind)}</span>
+      <div><p>${a.text}</p><a class="link" href="#">${a.record}</a></div><time>${a.when}</time></li>`;
+  }).join('');
+
+  document.getElementById('b-figs').innerHTML =
+    `<div><p>Open pipeline</p><b>${K.money(K.open.value)}</b></div>
+     <div><p>Expected revenue</p><b>${K.money(K.open.expected)}</b></div>
+     <div><p>Open deals</p><b>${K.open.count}</b></div>`;
+
+  const card = d => `<article class="card"><h3>${d.name}</h3><p class="org">${d.org}</p>
+    <div class="card-foot"><span class="num val">${K.money(d.value)}</span>${K.isLate(d)
+      ? `<span class="due is-late"><span class="pill late">Late</span>${K.dateShort(d.close)}</span>`
+      : `<span class="due">${K.date(d.close)}</span>`}</div></article>`;
+
+  document.getElementById('b-board').innerHTML = K.STAGES.map(st => {
+    const list = K.column(st.key), t = K.totals(list);
+    return `<section class="lane" style="background:${st.tint}">
+      <header class="lane-head">
+        <p class="lane-name" style="color:${st.ink}">${st.name}<span class="lane-count">${t.count}</span></p>
+        <p class="lane-figs"><span class="num">${K.money(t.value)}</span><small>${st.open ? 'Expected ' + K.money(t.expected) : 'Closed in the last 30 days'}</small></p>
+      </header>
+      <button class="add">${K.icon('plus')}Add deal</button>
+      <div class="cards">${list.map(card).join('')}</div></section>`;
+  }).join('');
+
+  K.ready(() => {
+    K.mount('#b-line', w => K.lineChart({
+      w, h: 330, values: K.REVENUE_WON, labels: K.MONTHS, label: 'Revenue won by month',
+      color: '#06D6A0', ink: '#FFFFFF', text: '#8FA9B1', grid: '#174C5D', surface: '#073B4C', area: 0.14,
+      max: 200000, step: 50000, tickFmt: t => (t ? '$' + t / 1000 + 'k' : '$0'),
+      notes: [{ i: 10, value: '$185k', note: 'Best month' }, { i: 11, value: '$74k', note: 'So far', side: 'right' }],
+    }));
+    K.mount('#b-funnel', w => K.funnelColumns({ w, h: 250, ink: '#073B4C', text: '#4E6E78', grid: '#E3EAEC', barW: 24 }));
+    K.mount('#b-bars', w => K.barChart({
+      w, h: 340, values: K.DEALS_WON, labels: K.MONTHS, label: 'Deals won by month',
+      color: '#06D6A0', ink: '#073B4C', text: '#4E6E78', grid: '#E3EAEC',
+      max: 4, step: 1, partial: 11, barW: 22, notes: { 8: '4', 10: '4', 11: '1' },
+    }));
+  });
+</script>
+</body>
+</html>

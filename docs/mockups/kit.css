@@ -1,0 +1,39 @@
+/* Brand tokens and basics shared by the three mockups (see the brand skill and spec.md 3.6). */
+:root {
+  --page: #F0F4F5;
+  --panel: #FFFFFF;
+  --ink: #073B4C;
+  --muted: #4E6E78;
+  --mist: #CDD8DB;
+  --mist-muted: #8FA9B1;
+  --grid: #E3EAEC;
+  --sea: #06D6A0;  --sea-ink: #037A5C;  --sea-tint: #DCF9F2;
+  --mari: #FFC145; --mari-ink: #946200; --mari-tint: #FFF4DE;
+  --coral: #F78C6B; --coral-ink: #B4492A; --coral-tint: #FEEFEA;
+  --ceru: #118AB2; --ceru-ink: #0B6E8F; --ceru-tint: #DEEFF4;
+  --rasp: #EF476F; --rasp-ink: #C8234F; --rasp-tint: #FDE5EB;
+  --sans: 'Instrument Sans', system-ui, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  width: 1440px;
+  background: #C9D4D8;
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+.caption { padding: 16px 24px; font-size: 14px; font-weight: 600; }
+.caption span { margin-left: 10px; font-weight: 400; color: var(--muted); }
+.screen { width: 1440px; background: var(--page); }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.pill { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.pill.late { background: var(--rasp-tint); color: var(--rasp-ink); }
+.link { color: var(--ceru-ink); font-weight: 500; }
+.check { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #9DB0B6; flex: none; }

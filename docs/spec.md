@@ -371,6 +371,8 @@ The brand comes before any general design advice. The app is light mode only.
 | Won | Sea Green | | | |
 | Lost | grey `#9DB0B6` | | | |
 
+On the board, each column heading is filled with its stage color. New's heading uses the darker Cerulean `#0B6E8F`, so its white text is readable. Negotiation's heading has white text on Midnight, and the others have Midnight text.
+
 **Type**
 
 - **Instrument Sans** is used for everything by default:
@@ -388,7 +390,10 @@ The brand comes before any general design advice. The app is light mode only.
 **Shapes**
 
 - Panels are white on the grey page, with 16px corners and no outline or shadow.
-- Board cards have 12px corners and a soft, small shadow. A card being dragged lifts with a larger shadow.
+- Board cards are compact, with 10px corners, a small shadow and 6px between cards.
+  - A late card has its "Late" label in its top right corner and its close date in the darker Raspberry.
+  - A card being dragged lifts and tilts slightly, with a larger shadow. Its old place fades, and a grey slot shows where it will land.
+- Column headings on the board are 42px tall with 12px corners.
 - Buttons and inputs have 10px corners. Inputs are filled with the page grey and have no border. Focus shows as a 2px Cerulean ring.
 - Pills are fully rounded.
 
@@ -402,15 +407,26 @@ The brand comes before any general design advice. The app is light mode only.
 - **Sidebar:** 224px of Midnight, with the wordmark at the top and the five sections with icons below it. The active section sits on a Sea Green pill with Midnight text.
 - **Main area:** 32px padding. Each page has a header row with the title and its main button, and the content sits in panels 24px apart.
 - **Screen sizes:** the layout is designed for screens 1280 to 1920px wide. If the window is too narrow for six columns, the board scrolls sideways inside its own area, and the page itself never does.
-- **Dashboard, starting point:** a row of four figures; then the line chart beside the funnel; then the bar chart; then follow-ups beside recent activity.
-- **Mockups:** the three mockups try different layouts within these rules, and the chosen one is recorded in 3.11.
+- **Dashboard:**
+  - The title "Dashboard" comes first, with today's date under it.
+  - Then a row of four figures, and the revenue line chart across the full width.
+  - Then three columns: the funnel above the bar chart, then follow-ups, then recent activity.
+- **Pipeline:**
+  - The header holds the title, the board's three figures (open pipeline, expected revenue and open deals) and "Add deal".
+  - Below it are six columns of equal width. Each column has, from the top:
+    - a heading bar filled with the stage color, with the stage name and the number of deals
+    - its total value, with its expected revenue on the next line ("Last 30 days" for Won and Lost)
+    - an "Add deal" button
+    - its cards
+- **Reference:** `docs/mockups/d-chosen.html` shows both screens as they should look (3.11).
 
 **Charts**
 
 - **General:** the brand fonts, light horizontal grid lines only, no frame, and axis labels in ink-muted at 12px. Money axes use short amounts such as $50k. Tooltips are white panels with the full amounts.
-- **Line chart:** a 3px Sea Green line with points on hover.
-- **Bar chart:** Sea Green bars with rounded tops. The current month is labelled "so far".
-- **Funnel:** horizontal bars in the stage colors, with value and count beside each one and the share carried on from the bar before.
+- **Line chart:** a 2px Sea Green line over a light, flat Sea Green wash, with points on hover. Only the best month and the current month ("So far") have labels.
+- **Bar chart:** Sea Green bars, at most 24px wide, with 4px rounded tops. The current month is lighter because it isn't over yet. Only the best month and the current month show their numbers.
+- **Funnel:** a tapering funnel with one band per stage, from New to Won, in the stage colors and with 3px gaps between bands. Beside each band are the stage name, its value, its number of deals and the share carried on from the stage before. A note under the funnel explains the percentages.
+- **Brand colors in charts:** the brand's colors are light against white, and Marigold and Coral are close to each other. So every band and highlighted point has a text label, and color is never the only way to tell stages apart.
 
 **Words**
 
@@ -486,7 +502,23 @@ The brand comes before any general design advice. The app is light mode only.
 
 ### 3.11 Chosen mockup
 
-Not chosen yet. Once the three mockups are made, the choice and the reasons go here.
+Three mockups were made in `docs/mockups/`:
+
+- **A:** a sidebar workspace
+- **B:** a top bar and a Midnight hero
+- **C:** an icon rail, with today first
+
+The project owner chose a mix of A and C:
+
+- **From Mockup A:** the layout and the dashboard. That means the Midnight sidebar, the four figures, the revenue chart across the full width, and the three columns under it.
+- **From Mockup C:** the tapering funnel for "Value reaching each stage", in place of A's horizontal bars.
+- **From Mockup C:** the pipeline board, with column headings filled with the stage color and compact cards.
+
+Mockup B wasn't used.
+
+`docs/mockups/d-chosen.html` puts the choice together, and its screenshot `d-chosen.png` is beside it. The project owner reviewed Mockup D and chose it as the design for the MVP. The build follows it, and the Test stage compares the app with it. Mockups A to C stay for reference.
+
+All four mockups load their fonts from Google Fonts for convenience. The app bundles them (3.5).
 
 ## 4. Where each success criterion is met
 
