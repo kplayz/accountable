@@ -61,6 +61,7 @@ The MVP's Build stage is done: all eight phases in `docs/changes/mvp/plan.md`, e
   - The MVP's intent and plan are kept as they were written. The plan's traceability matrix numbers its rows against the spec of that time: the concerns C1 to D7, the old sections 1, 4 and 5, and rows such as 2.3.4 that count requirements within a section. To read it alongside that spec, use `git show 016e064:docs/spec.md`.
   - AGENTS.md says to read `docs/spec.md` first, and only the current branch's change folder. REVIEW.md has a new pass that flags code the spec doesn't describe.
   - `npm test` passed afterwards: Vitest 100, pytest 169, Playwright 61.
+- **Coding standards:** the project owner wrote `docs/STANDARDS.md`. AGENTS.md points to it, and REVIEW.md has a pass that checks each change against it.
 
 ## Install and run
 
