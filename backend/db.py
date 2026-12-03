@@ -197,15 +197,32 @@ def make_engine(path: Path | str) -> Engine:
 
     @event.listens_for(engine, "begin")
     def _on_begin(conn):
-        conn.exec_driver_sql("BEGIN")
+        # A transaction that will write takes the write lock up front. With a plain BEGIN it reads
+        # first, and SQLite can't turn that read into a write once another connection has written
+        # in between: it fails at once with "database is locked", whatever the busy timeout.
+        immediate = conn.get_execution_options().get(WRITES, False)
+        conn.exec_driver_sql("BEGIN IMMEDIATE" if immediate else "BEGIN")
 
     return engine
 
 
+# The execution option that starts a connection's transactions with BEGIN IMMEDIATE.
+WRITES = "accountable_writes"
+
+READ_METHODS = ("GET", "HEAD", "OPTIONS")
+
+
 def get_conn(request: Request) -> Iterator[Connection]:
-    """One connection inside one transaction for each request. Commits if the route returns."""
-    with request.app.state.engine.begin() as conn:
-        yield conn
+    """One connection inside one transaction for each request. Commits if the route returns.
+
+    A request that changes data takes the write lock as its transaction starts, so two at once
+    queue for up to the busy timeout instead of one failing. Reads don't, so the burst of reloads
+    after a save still runs side by side.
+    """
+    with request.app.state.engine.connect() as conn:
+        conn.execution_options(**{WRITES: request.method not in READ_METHODS})
+        with conn.begin():
+            yield conn
 
 
 # The commit runs before the response is sent, so the next request always sees the change.

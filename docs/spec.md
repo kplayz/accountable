@@ -127,7 +127,7 @@ These rules hold however a change is made: by dragging, through a form, or throu
 
 ### 2.3 Screens
 
-A sidebar links to the five sections. Every record name on any screen links to that record's page.
+A sidebar links to the five sections. Every record name on any screen links to that record's page. The one exception is the organization on a pipeline card: the whole card links to its deal, and a link can't contain another link.
 
 **Dashboard** (`/`), the landing page
 
@@ -208,7 +208,7 @@ A sidebar links to the five sections. Every record name on any screen links to t
 - **Q4. Browsers and screens.** It works in current Chrome and Edge, on screens 1280 by 720 and larger.
 - **Q5. Commands.** `npm run dev`, `npm test` and `npm run seed` work the same on Mac, Linux and Windows.
 - **Q6. Clean console.** Normal use leaves no errors or warnings in the browser console.
-- **Q7. Local only.** The backend listens only on 127.0.0.1, so other computers on the network can't reach it.
+- **Q7. Local only.** The backend listens only on 127.0.0.1, so other computers on the network can't reach it. It answers only requests addressed to 127.0.0.1 or localhost, so a web page that points its own name at 127.0.0.1 (DNS rebinding) can't read the data either.
 - **Q8. Accessible basics.** Everything can be reached by keyboard, focus is visible, form fields have labels, and text has a contrast of at least 4.5:1.
 
 ## 3. Design
@@ -347,7 +347,7 @@ The brand comes before any general design advice. The app is light mode only.
 | primary | Sea Green `#06D6A0`, Midnight text | main buttons, the active link, Won, the main chart series |
 | secondary | Marigold `#FFC145`, Midnight text | second chart series, Qualified |
 | tertiary | Coral `#F78C6B`, Midnight text | third chart series, Proposal |
-| information | Cerulean `#118AB2` | New, leads, the focus ring |
+| information | Cerulean `#118AB2` | New, leads, the focus ring (Sea Green in the sidebar) |
 | alert | Raspberry `#EF476F` | late deals, overdue follow-ups, deleting |
 
 **Text shades.** These are for small text on white, and each has a contrast of at least 4.5:1. Labels and pills use a light tint of the color behind text in its shade.
@@ -394,7 +394,7 @@ On the board, each column heading is filled with its stage color. New's heading 
   - A late card has its "Late" label in its top right corner and its close date in the darker Raspberry.
   - A card being dragged lifts and tilts slightly, with a larger shadow. Its old place fades, and a grey slot shows where it will land.
 - Column headings on the board are 42px tall with 12px corners.
-- Buttons and inputs have 10px corners. Inputs are filled with the page grey and have no border. Focus shows as a 2px Cerulean ring.
+- Buttons and inputs have 10px corners. Inputs are filled with the page grey and have no border. Focus shows as a 2px Cerulean ring. In the sidebar the ring is Sea Green, because Cerulean on Midnight only reaches about 3:1.
 - Pills are fully rounded.
 
 **Avoid**

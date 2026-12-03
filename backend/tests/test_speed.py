@@ -17,7 +17,7 @@ def big(tmp_path_factory) -> TestClient:
     path = tmp_path_factory.mktemp("fullsize") / "full.db"
     fullsize.load(path, date(2026, 12, 3))
     app = create_app(path)
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         yield client
     app.state.engine.dispose()
 

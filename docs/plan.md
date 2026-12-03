@@ -34,8 +34,8 @@ Root scripts:
 | `postinstall` | `uv sync`, so `npm install` also installs the Python packages |
 | `dev` | `concurrently --kill-others --names api,web "npm:dev:api" "npm:dev:web"` |
 | `dev:api` | `uv run uvicorn backend.main:app --host 127.0.0.1 --port 8000` |
-| `dev:web` | `wait-on http://127.0.0.1:8000/api/health && npm run dev -w frontend -- --open` |
-| `test` | `npm run test:web && npm run test:api && npm run test:e2e` |
+| `dev:web` | `wait-on http-get://127.0.0.1:8000/api/health && npm run dev -w frontend -- --open`. `http-get` because plain `http` makes `wait-on` send HEAD, which the health route answers with 405 |
+| `test` | `concurrently --max-processes 1 --timings --names web,api,e2e "npm:test:web" "npm:test:api" "npm:test:e2e"`: one suite after another, all three even if one fails, then a table of each suite's exit code; it exits non-zero if any failed |
 | `test:web` | `npm test -w frontend`: type check, then Vitest |
 | `test:api` | `uv run pytest` |
 | `test:e2e` | `playwright test -c e2e/playwright.config.ts` |
@@ -48,17 +48,17 @@ No script sets an environment variable inline, because `NAME=value command` fail
 | File | What it holds |
 |---|---|
 | `__init__.py` | empty; makes `backend` a package |
-| `settings.py` | `db_path()`: `ACCOUNTABLE_DB`, or `data/accountable.db` under the repo root, worked out from this file's location and not the working folder. It creates the folder if needed. `today()`: the computer's date, or `ACCOUNTABLE_TODAY` (`YYYY-MM-DD`) when it's set, which only the tests do |
-| `db.py` | `make_engine(path)`: SQLite, with `PRAGMA foreign_keys=ON`, `journal_mode=WAL` and a 5-second busy timeout on every connection. Also the four `Table`s with the columns, checks, cascades and indexes in 3.3, `utcnow()`, and a FastAPI dependency that gives each request one connection inside one transaction |
+| `settings.py` | `db_path()`: `ACCOUNTABLE_DB`, or `data/accountable.db` under the repo root, worked out from this file's location and not the working folder. It only works out the path; `make_engine` makes the folder when the database is opened. `today()`: the computer's date, or `ACCOUNTABLE_TODAY` (`YYYY-MM-DD`) when it's set, which only the tests do |
+| `db.py` | `make_engine(path)`: SQLite, with `PRAGMA foreign_keys=ON`, `journal_mode=WAL` and a 5-second busy timeout on every connection, and the database's folder if it's missing. Also the four `Table`s with the columns, checks, cascades and indexes in 3.3, `utcnow()`, and a FastAPI dependency that gives each request one connection inside one transaction. A request that changes data starts its transaction with `BEGIN IMMEDIATE`, so two saves at once queue for the busy timeout instead of one failing with "database is locked"; reads start with a plain `BEGIN`, so they still run side by side |
 | `rules.py` | the stages, open stages and usual probabilities (R1, R2). `advance_furthest`. `change_stage(conn, deal, to_stage, probability=None)`, which applies R3, R5 and R6 and moves `furthest_stage` forward; create, edit and move all call it. `place(conn, deal_id, stage, before_id or "top")` for R9 and R10. `drop_main_contact_elsewhere` for R12. The delete-impact counts for R13 |
 | `timeline.py` | the timeline queries for a deal, a contact and an organization (R18 to R21), shared by the routers and the dashboard |
 | `schemas.py` | Pydantic models: create, edit (every field optional) and output for each record, plus `MoveIn`, `TimelineEntry`, `DeleteImpact` and `Dashboard`. Names are trimmed and 1 to 200 characters. Email must match `^[^@\s]+@[^@\s]+\.[^@\s]+$`. A website gets `https://` when it has no scheme. Value is 0 to 100,000,000 and probability 0 to 100. The fields that 2.1 marks as required are required. A new contact is a lead unless another status is sent. An activity's "when" is now unless it's sent. "Done" can only be set on an activity that has a follow-up date. Also `field_error(field, message)`, so the backend's own 422s have the same shape as FastAPI's (`detail: [{loc, msg}]`) |
-| `main.py` | `create_app(db_path=None)` makes the engine and creates any missing tables. If the `organizations` table didn't exist before, the database is new, so it fills it with the sample data. It never decides by whether the tables are empty. It mounts the routers under `/api` and adds `GET /api/health`. `app = create_app()` is for uvicorn |
+| `main.py` | `create_app(db_path=None)` makes the engine and creates any missing tables. If the `organizations` table didn't exist before, the database is new, so it fills it with the sample data. It never decides by whether the tables are empty. The tables and the sample data go in one transaction, so a first start that stops halfway leaves nothing behind. It answers only requests addressed to 127.0.0.1 or localhost (Q7), mounts the routers under `/api` and adds `GET /api/health`. `app = create_app()` is for uvicorn |
 | `api/__init__.py` | empty |
 | `api/organizations.py`, `api/contacts.py`, `api/deals.py`, `api/activities.py`, `api/dashboard.py` | the routes in 3.4, one module per kind of record |
-| `seed.py` | `build(conn, today)` writes the sample data in 3.8, using `random.Random(2026)`. `reset(engine, today)` drops and recreates the tables, then calls `build` in one transaction. `python -m backend.seed` runs `reset` on `db_path()` and prints one line, such as "Sample data loaded: 30 organizations, 90 contacts, 70 deals, 300 activities." |
+| `seed.py` | `build(conn, today)` writes the sample data in 3.8, using `random.Random(2026)`. `reset(engine, today)` drops and recreates the tables, then calls `build` in one transaction, which starts with `BEGIN IMMEDIATE` like the app's saves, so a save made while the seed runs waits its turn instead of failing the seed. `python -m backend.seed` runs `reset` on `db_path()` and prints one line, such as "Sample data loaded: 30 organizations, 90 contacts, 70 deals, 300 activities." |
 | `tests/__init__.py` | empty, so `backend.tests.fullsize` can be run as a module |
-| `tests/conftest.py` | a temporary database for each test, `ACCOUNTABLE_TODAY=2026-12-03`, a FastAPI `TestClient`, and small factories: `make_org`, `make_contact`, `make_deal`, `log_activity`. It stops the run if the database path would be `data/accountable.db` |
+| `tests/conftest.py` | a temporary database for each test, `ACCOUNTABLE_TODAY=2026-12-03`, a FastAPI `TestClient` addressed to `http://127.0.0.1`, and small factories: `make_org`, `make_contact`, `make_deal`, `log_activity`. It stops the run if the database path would be `data/accountable.db` |
 | `tests/fullsize.py` | builds the full-size data set in Q3 with bulk inserts: 500 organizations, 2,000 contacts, 1,000 deals and 10,000 activities. `test_speed.py` uses it. `uv run python -m backend.tests.fullsize` loads it into the database that `ACCOUNTABLE_DB` names, for `speed.spec.ts` |
 | `tests/test_*.py` | listed under Proof |
 
@@ -117,7 +117,7 @@ Setup:
 | `lib/schemas.ts` | Zod schemas for the four forms, with the backend's limits |
 | `lib/utils.ts` | shadcn's `cn` |
 | `components/ui/` | shadcn/ui components restyled to the brand: button, input, textarea, label, select, dialog, alert-dialog, popover, command, checkbox, tooltip, sonner. Buttons and inputs have 10px corners. Inputs are filled with the page grey and have no border. Focus shows as a 2px Cerulean ring. The delete button is the darker Raspberry with white text (3.6) |
-| `components/` | `DataTable`, `RecordLink` (the link that every record name uses, on every screen), `RecordPicker` (cmdk in a popover, for choosing an organization or a contact), `OrganizationDialog`, `ContactDialog`, `DealDialog`, `ConfirmDelete`, `Timeline`, `ActivityForm`, `StatusFilter`, `StagePill`, `StatusPill`, `LateLabel`, `Money`, `DateText`, `Panel`, `PageHeader`, `EmptyState` |
+| `components/` | `DataTable`, `RecordLink` (the link that every record name uses, on every screen, except the organization on a pipeline card, which sits inside the card's own link), `RecordPicker` (cmdk in a popover, for choosing an organization or a contact), `OrganizationDialog`, `ContactDialog`, `DealDialog`, `ConfirmDelete`, `Timeline`, `ActivityForm`, `StatusFilter`, `StagePill`, `StatusPill`, `LateLabel`, `Money`, `DateText`, `Panel`, `PageHeader`, `EmptyState` |
 | `pages/` | `DashboardPage`, `OrganizationsPage`, `OrganizationPage`, `ContactsPage`, `ContactPage`, `DealsPage`, `DealPage`, `PipelinePage`, `NotFoundPage` |
 | `pages/dashboard/` | `Figures`, `RevenueChart` (a Recharts area chart), `WonChart` (a Recharts bar chart), `Funnel`, `FollowUps`, `RecentActivity` |
 | `pages/pipeline/` | `Board` (the dnd-kit context, its sensors and the columns' order while dragging), `Column`, `DealCard`, `CloseDateDialog` |
@@ -210,7 +210,7 @@ There are eight phases. Phases 0 to 2 build the backend and the sample data, pha
    - `StagePill`, `StatusPill` and `LateLabel`: fully rounded, on a light tint of their color, with text in that color's darker shade.
    - `Money`, and every other number, in JetBrains Mono.
    - `DateText`.
-   - `RecordLink`: every record name on every screen goes through it, so each one links to its record's page (2.3).
+   - `RecordLink`: every record name on every screen goes through it, so each one links to its record's page (2.3). The exception is the organization on a pipeline card: the whole card is a link to its deal, and a link can't contain another link.
    - `Panel`: white, with 16px corners and no outline or shadow.
    - `PageHeader`: the title and the page's main button.
    - `EmptyState`, with its line in Instrument Serif.
@@ -420,7 +420,7 @@ Each test gets a temporary database and a fixed today of 2026-12-03, unless it s
 
 | Test file | Proves |
 |---|---|
-| `test_startup.py` | a new database file gets its tables and the sample data; an existing database that's been emptied isn't filled again; data is still there after a new app starts on the same file (restart); the default path is `data/accountable.db` under the repo root; foreign keys are on; the indexes in 3.3 exist |
+| `test_startup.py` | a new database file gets its tables and the sample data; an existing database that's been emptied isn't filled again; data is still there after a new app starts on the same file (restart); a first start that stops while loading the sample data leaves nothing behind, so the next start fills it; the default path is `data/accountable.db` under the repo root; foreign keys are on; the indexes in 3.3 exist; two saves sent at the same moment both succeed; requests addressed to 127.0.0.1 or localhost are answered and any other host gets 400 (Q7) |
 | `test_records.py` | create, read, edit and delete for organizations, contacts and deals; the organizations list's contact and open deal counts; deals come with organization and contact names; `?status=` filters contacts; a new contact is a lead unless a status is given; `created_at` and `updated_at` are set, and `updated_at` changes on every edit; 404 for an unknown record |
 | `test_validation.py` | a 422 with a field message for: no name, a name over 200 characters, a bad email, a value or probability out of range, a deal without an organization or a close date, a main contact from another organization (R11), "done" on an activity with no follow-up date, an activity on both or neither of a contact and a deal, an unknown stage, status or kind, and a `before_id` from another column; a website gets `https://` |
 | `test_stages.py` | R1 to R4: only the six stages are accepted, and the first four count as open; a new deal gets its stage's probability unless one is given; a stage change resets the probability; a stage change with a probability keeps that probability; editing other fields keeps a probability set by hand; `furthest_stage` only moves forward; a deal created at Lost has New as its furthest stage |
@@ -431,7 +431,7 @@ Each test gets a temporary database and a fixed today of 2026-12-03, unless it s
 | `test_timelines.py` | R18 to R21: a deal's timeline; a contact's timeline includes their main-contact deals, and the activity moves when the main contact changes; an organization's timeline includes its contacts' and deals' activity; newest first, with the later entry first when times match; each entry names its contact or deal |
 | `test_deletes.py` | R13 to R16: each delete impact count matches what the delete then does; deleting an organization deletes its deals and their activities and keeps its contacts, with no organization and with their own activities; deleting a contact deletes their activities, including automatic ones, and keeps their deals with no main contact; deleting a deal deletes its activities |
 | `test_dashboard.py` | 3.7 with a small hand-made data set: open pipeline, expected revenue rounded once, won this month and last month, win rate (and the no-closed-deals case), 12 months of revenue and deal counts with empty months as 0 and a 13th month left out, the funnel by furthest stage including lost deals, follow-ups in order with the 7-day edge, and the 10 latest entries including automatic ones |
-| `test_seed.py` | the counts in 3.8, exactly where the spec gives a number; about 10 industries; revenue won rises over the year, with the last six months totalling more than the first six; every status is present; three contacts have no organization; values are in range and in steps of $500; main contacts work at their deal's organization; every won deal's main contact is a customer; furthest stages match the stage entries; each column starts in close date order; two runs on the same day give the same data; the exact counts hold on 2026-12-03, 2027-01-01, 2026-07-31 and 2028-02-29; `reset` replaces existing data; every website uses `.example` |
+| `test_seed.py` | the counts in 3.8, exactly where the spec gives a number; about 10 industries; revenue won rises over the year, with the last six months totalling more than the first six; every status is present; three contacts have no organization; values are in range and in steps of $500; main contacts work at their deal's organization; every won deal's main contact is a customer; furthest stages match the stage entries; each column starts in close date order; two runs on the same day give the same data; the exact counts hold on 2026-12-03, 2027-01-01, 2026-07-31 and 2028-02-29; `reset` replaces existing data, and succeeds when the app saves at the moment it starts dropping the tables, with the save succeeding too; every website uses `.example` |
 | `test_speed.py` | Q3: at 500 organizations, 2,000 contacts, 1,000 deals and 10,000 activities, every list, a timeline of each kind, the dashboard and a move each answer in under 300 ms, leaving the rest of the second for the browser |
 | `test_commands.py` | Q5 and Q7 from the root `package.json`: `dev:api` binds to `127.0.0.1`, no script sets an environment variable inline, and `test` runs Vitest, pytest and Playwright in that order |
 
@@ -563,7 +563,7 @@ How to read the other columns:
 | ID | Requirement | How the plan builds it | Proved by |
 |---|---|---|---|
 | 2.3.1 | A sidebar links to the five sections | `Sidebar` (P0.5) | `start.spec` |
-| 2.3.2 | Every record name on every screen links to its page | `RecordLink` (P3.3), used in tables, pages, timelines, cards and dashboard lists | `organizations.spec`, `activities.spec`, `dashboard.spec`, `pipeline.spec` |
+| 2.3.2 | Every record name on every screen links to its page, except the organization on a pipeline card | `RecordLink` (P3.3), used in tables, pages, timelines and dashboard lists; each pipeline card is itself a link to its deal (P5.1) | `organizations.spec`, `activities.spec`, `dashboard.spec`, `pipeline.spec` |
 | 2.3.3 | The dashboard is the landing page, at `/` | `router.tsx` (P0.5) | `start.spec` |
 | 2.3.4 | Four figures: open pipeline, expected revenue, won this month with last month beside it, and win rate | `GET /dashboard` (P1.6); `Figures` (P6.1) | `test_dashboard.py`, `dashboard.spec` |
 | 2.3.5 | A line chart of revenue won per month over 12 months | `months` (P1.6); `RevenueChart` (P6.2) | `test_dashboard.py`, `dashboard.spec` |
@@ -614,7 +614,7 @@ How to read the other columns:
 | Q4 | Chrome and Edge, on screens from 1280 × 720 | the board scrolls inside its own area (P5.1) | `screens.spec`; Edge by hand (P7.5) |
 | Q5 | The commands work the same on Mac, Linux and Windows | npm scripts with no inline variables, and paths through `pathlib` and `path.resolve` (P0.2) | `test_commands.py`, fresh-copy check. Only Windows is available here, so nothing is run on Mac or Linux |
 | Q6 | No errors or warnings in the console | each one fixed where it comes from, from P0.6 on | the console check in `fixtures.ts`, on every spec |
-| Q7 | The backend listens only on 127.0.0.1 | `--host 127.0.0.1` in `dev:api` and in the e2e config (P0.2) | `test_commands.py` |
+| Q7 | The backend listens only on 127.0.0.1, and answers only requests addressed to 127.0.0.1 or localhost | `--host 127.0.0.1` in `dev:api` and in the e2e config (P0.2); `TrustedHostMiddleware` in `create_app` | `test_commands.py`, `test_startup.py` |
 | Q8 | Keyboard access, visible focus, labelled fields and 4.5:1 text contrast | the focus ring and labels (P3.3, P3.5); the keyboard sensor (P5.2); the text shades (P0.5) | `accessibility.spec`; the keyboard move in `pipeline.spec` |
 
 #### 3.1 Architecture
@@ -679,7 +679,7 @@ How to read the other columns:
 | 3.6.8 | Panels: white, with 16px corners and no outline or shadow | `Panel` (P3.3) | Walk |
 | 3.6.9 | Cards: 10px corners, a small shadow, 6px apart; a late card with "Late" in the top right and its date in the darker Raspberry | `DealCard` (P5.1) | `pipeline.spec` ("Late"); Walk |
 | 3.6.10 | A dragged card lifts and tilts, its old place fades, and a grey slot shows where it lands | `DragOverlay` (P5.2) | Walk |
-| 3.6.11 | 42px headings with 12px corners; 10px buttons and inputs; filled inputs with no border; a 2px Cerulean focus ring; round pills | `Column` (P5.1); restyled components (P3.3) | `accessibility.spec` (focus); Walk |
+| 3.6.11 | 42px headings with 12px corners; 10px buttons and inputs; filled inputs with no border; a 2px Cerulean focus ring, Sea Green in the sidebar; round pills | `Column` (P5.1); restyled components (P3.3) | `accessibility.spec` (focus); Walk |
 | 3.6.12 | No borders on one edge, no lines between table rows, no gradients | `DataTable` (P3.4); the flat chart fill (P6.2) | Walk |
 | 3.6.13 | Sidebar: 224px of Midnight, the wordmark, five sections with icons, the active one on a Sea Green pill | `Sidebar` (P0.5) | `start.spec`; Walk |
 | 3.6.14 | Main area with 32px padding; a header row with the title and main button; panels 20px apart | `Layout` and `PageHeader` (P0.5, P3.3) | Walk |

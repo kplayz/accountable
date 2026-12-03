@@ -1,5 +1,8 @@
-"""Startup: tables, sample data for a new database only, restart, default path, pragmas, indexes."""
+"""Startup: tables, sample data for a new database only, restart, default path, pragmas, indexes,
+saves that arrive together, and the hosts the API answers."""
 
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -14,7 +17,7 @@ from backend.main import create_app
 
 def start(path: Path) -> tuple[TestClient, object]:
     app = create_app(path)
-    return TestClient(app), app
+    return TestClient(app, base_url="http://127.0.0.1"), app
 
 
 def test_health(client):
@@ -45,6 +48,28 @@ def test_an_emptied_database_is_not_filled_again(db_file):
     with client:
         assert client.get("/api/organizations").json() == []
         assert client.get("/api/contacts").json() == []
+    app.state.engine.dispose()
+
+
+def test_a_first_start_that_stops_while_loading_sample_data_loads_it_next_time(db_file, monkeypatch):
+    """The tables and the sample data go in together, so a first start that stops halfway, such as
+    with Ctrl+C, leaves nothing behind, and the next start sees a new database and fills it."""
+    import backend.seed
+
+    def stops_halfway(conn, today):
+        conn.execute(insert(organizations).values(name="Half loaded"))
+        raise RuntimeError("stopped while loading the sample data")
+
+    with monkeypatch.context() as m:
+        m.setattr(backend.seed, "build", stops_halfway)
+        with pytest.raises(RuntimeError):
+            create_app(db_file)
+
+    client, app = start(db_file)
+    with client:
+        names = [org["name"] for org in client.get("/api/organizations").json()]
+        assert len(names) == 30
+        assert "Half loaded" not in names
     app.state.engine.dispose()
 
 
@@ -157,6 +182,41 @@ def test_the_tables_check_their_columns(engine, table, values):
             conn.execute(insert(table).values(**values))
     with engine.begin() as conn:
         conn.execute(delete(organizations))
+
+
+def test_saves_that_arrive_together_both_succeed(client, make_contact, log_activity):
+    """Two requests that change data at the same moment queue for the database. With a plain BEGIN,
+    one of them read first and then failed at once with "database is locked"."""
+    contact = make_contact()
+    first = log_activity(contact=contact, follow_up_date="2026-12-05")
+    second = log_activity(contact=contact, follow_up_date="2026-12-06")
+    together = threading.Barrier(2)
+
+    def mark(activity_id: int, done: bool) -> int | str:
+        together.wait()
+        try:
+            return client.patch(f"/api/activities/{activity_id}", json={"follow_up_done": done}).status_code
+        except Exception as error:  # the test client raises the server's error rather than a 500
+            return type(error).__name__
+
+    results = []
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        for round_ in range(30):
+            done = round_ % 2 == 0
+            pair = [pool.submit(mark, first["id"], done), pool.submit(mark, second["id"], done)]
+            results += [future.result() for future in pair]
+    assert results == [200] * 60
+
+
+@pytest.mark.parametrize("host", ["127.0.0.1", "127.0.0.1:8000", "localhost", "localhost:5173"])
+def test_requests_addressed_to_this_computer_are_answered(client, host):
+    assert client.get("/api/health", headers={"Host": host}).status_code == 200
+
+
+@pytest.mark.parametrize("host", ["attacker.example", "attacker.example:8000", "192.168.1.20"])
+def test_requests_addressed_to_another_host_are_refused(client, host):
+    """Q7: a web page that points its own name at 127.0.0.1 (DNS rebinding) still can't read the data."""
+    assert client.get("/api/contacts", headers={"Host": host}).status_code == 400
 
 
 def test_records_get_created_and_updated_times_in_utc(client, make_org):

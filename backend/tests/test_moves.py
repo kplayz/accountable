@@ -102,6 +102,6 @@ def test_the_order_survives_a_restart(client, db_file, make_org, make_deal):
     from fastapi.testclient import TestClient
 
     app = create_app(db_file)
-    with TestClient(app) as again:
+    with TestClient(app, base_url="http://127.0.0.1") as again:
         assert column(again, "proposal") == expected
     app.state.engine.dispose()

@@ -1,10 +1,11 @@
 """Spec 3.8: the sample data, its exact counts, and the same data each run."""
 
+import threading
 from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from backend.db import activities, contacts, deals, make_engine, organizations
 from backend.main import create_app
@@ -161,7 +162,7 @@ def test_the_exact_counts_hold_on_awkward_days(db_file, monkeypatch, today):
 
     monkeypatch.setenv("ACCOUNTABLE_TODAY", today.isoformat())
     app = create_app(db_file)
-    with TestClient(app) as client:
+    with TestClient(app, base_url="http://127.0.0.1") as client:
         board = client.get("/api/dashboard").json()
     app.state.engine.dispose()
     assert len(board["follow_ups"]["overdue"]) == 5
@@ -184,6 +185,36 @@ def test_reset_replaces_existing_data(db_file):
         assert "Added by hand" not in names and len(names) == 30
         assert len(conn.execute(select(deals.c.id)).all()) == 70
     engine.dispose()
+
+
+def test_reset_waits_for_a_save_the_running_app_makes_at_the_same_moment(client, db_file):
+    """`npm run seed` works with the app running (3.8). The seed reads which tables exist before it
+    drops them. If the app saved in between and the seed's transaction had started with a plain
+    BEGIN, SQLite failed the seed at once with "database is locked". Here the app saves at exactly
+    that moment, so the test doesn't depend on timing luck."""
+    engine = make_engine(db_file)
+    reset(engine, date(2026, 12, 3))
+    org_id = client.get("/api/organizations").json()[0]["id"]
+
+    statuses: list[int] = []
+    saver = threading.Thread(
+        target=lambda: statuses.append(
+            client.patch(f"/api/organizations/{org_id}", json={"notes": "Saved during the seed"}).status_code
+        )
+    )
+
+    @event.listens_for(engine, "before_cursor_execute")
+    def save_just_before_the_first_drop(_conn, _cursor, statement, *_args):
+        if statement.lstrip().upper().startswith("DROP TABLE") and saver.ident is None:
+            saver.start()
+            # Give the save time to finish, as it can when the seed hasn't taken the write lock.
+            saver.join(timeout=1)
+
+    counts = reset(engine, date(2026, 12, 3))
+    saver.join()
+    engine.dispose()
+    assert counts["organizations"] == 30
+    assert statuses == [200]
 
 
 def test_the_seed_command_prints_its_summary(db_file, capsys):

@@ -11,7 +11,7 @@ from typing import Any
 from sqlalchemy import Connection, Engine, bindparam, insert, update
 
 from backend import settings
-from backend.db import activities, contacts, deals, make_engine, metadata, organizations, to_utc_text
+from backend.db import WRITES, activities, contacts, deals, make_engine, metadata, organizations, to_utc_text
 from backend.rules import FURTHEST_ORDER, STAGE_NAMES, USUAL_PROBABILITY
 
 # (name, industry, notes). The first one in each industry is listed in the mockups.
@@ -550,11 +550,18 @@ def build(conn: Connection, today: date) -> dict[str, int]:
 
 
 def reset(engine: Engine, today: date) -> dict[str, int]:
-    """Drop and recreate the tables, then fill them, in one transaction."""
-    with engine.begin() as conn:
-        metadata.drop_all(conn)
-        metadata.create_all(conn)
-        return build(conn, today)
+    """Drop and recreate the tables, then fill them, in one transaction.
+
+    The transaction takes the write lock as it starts (BEGIN IMMEDIATE), as the app's saves do. With
+    a plain BEGIN it reads which tables exist first, and a save the running app made in between
+    failed the seed at once with "database is locked". Now that save and the seed take turns.
+    """
+    with engine.connect() as conn:
+        conn.execution_options(**{WRITES: True})
+        with conn.begin():
+            metadata.drop_all(conn)
+            metadata.create_all(conn)
+            return build(conn, today)
 
 
 def main() -> None:

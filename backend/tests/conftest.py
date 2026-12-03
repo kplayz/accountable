@@ -48,7 +48,8 @@ def engine(db_file: Path):
 @pytest.fixture
 def client(engine, db_file: Path) -> Iterator[TestClient]:
     app = create_app(db_file)
-    with TestClient(app) as c:
+    # The API answers only requests addressed to 127.0.0.1 or localhost (Q7), not "testserver".
+    with TestClient(app, base_url="http://127.0.0.1") as c:
         yield c
     app.state.engine.dispose()
 

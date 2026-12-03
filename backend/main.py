@@ -5,6 +5,7 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import inspect
 
@@ -17,20 +18,25 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
     """Make the app. A new database gets its tables and the sample data.
 
     It decides by whether the tables existed, never by whether they're empty, so a user who
-    deletes everything doesn't get the sample data back on the next start.
+    deletes everything doesn't get the sample data back on the next start. The tables and the
+    sample data go in one transaction, so a first start that stops halfway leaves nothing behind
+    and the next start fills the database then.
     """
     engine = make_engine(db_path or settings.db_path())
 
-    is_new = not inspect(engine).has_table("organizations")
-    metadata.create_all(engine)
-    if is_new:
-        from backend.seed import build
+    with engine.begin() as conn:
+        is_new = not inspect(conn).has_table("organizations")
+        metadata.create_all(conn)
+        if is_new:
+            from backend.seed import build
 
-        with engine.begin() as conn:
             build(conn, settings.today())
 
     app = FastAPI(title="Accountable")
     app.state.engine = engine
+    # Q7: answer only requests addressed to this computer, so a web page that points its own name
+    # at 127.0.0.1 (DNS rebinding) can't read the data. The port doesn't matter here.
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
