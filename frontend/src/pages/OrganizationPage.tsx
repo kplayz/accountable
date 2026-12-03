@@ -48,7 +48,7 @@ function OrganizationContent({ org }: { org: OrganizationDetail }) {
         actions={<RecordActions noun="organization" onEdit={() => setDialog("edit")} onDelete={() => setDialog("delete")} />}
       />
       <RecordColumns>
-        <div className="grid gap-6">
+        <div className="grid gap-5">
           <Panel aria-labelledby="org-details">
             <PanelHeader id="org-details" title="Details" />
             <Details

@@ -24,6 +24,8 @@ export function WonChart({ months }: { months: Dashboard["months"] }) {
         style={{ width: "100%", height: 190 }}
         data={data}
         margin={{ top: 24, right: 0, bottom: 0, left: 0 }}
+        // A fifth of each month's slot on each side: bars take 60% of it, as in the mockup.
+        barCategoryGap="20%"
         title="Deals won by month"
       >
         <CartesianGrid vertical={false} stroke={CHART.grid} />

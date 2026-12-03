@@ -139,7 +139,9 @@ export function DataTable<T extends { id: number }>({
                     key={header.id}
                     aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none"}
                     className={cn(
-                      "h-9 px-3 text-small font-medium text-ink-muted",
+                      // 10px each side, as on the cells: with 12px, the seven columns of contacts
+                      // run past their panel at 1280 wide.
+                      "h-9 px-2.5 text-small font-medium text-ink-muted",
                       column.numeric && "text-right",
                       (column.numeric || column.nowrap) && "whitespace-nowrap",
                     )}
@@ -181,7 +183,7 @@ export function DataTable<T extends { id: number }>({
                     <td
                       key={cell.id}
                       className={cn(
-                        "h-11 px-3 align-middle first:rounded-l-control",
+                        "h-11 px-2.5 align-middle first:rounded-l-control",
                         column.numeric && "num text-right",
                         (column.numeric || column.nowrap) && "whitespace-nowrap",
                       )}

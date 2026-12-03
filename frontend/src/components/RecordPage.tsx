@@ -27,5 +27,5 @@ export function RecordActions({ noun, onEdit, onDelete }: { noun: string; onEdit
 
 /** A record page's two columns: details and lists on the left, the timeline on the right. */
 export function RecordColumns({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-start gap-6">{children}</div>;
+  return <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-start gap-5">{children}</div>;
 }

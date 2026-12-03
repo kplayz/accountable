@@ -52,7 +52,7 @@ function ContactContent({ contact }: { contact: ContactDetail }) {
         actions={<RecordActions noun="contact" onEdit={() => setDialog("edit")} onDelete={() => setDialog("delete")} />}
       />
       <RecordColumns>
-        <div className="grid gap-6">
+        <div className="grid gap-5">
           <Panel aria-labelledby="contact-details">
             <PanelHeader id="contact-details" title="Details" />
             <Details

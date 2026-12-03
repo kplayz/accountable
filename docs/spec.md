@@ -405,7 +405,7 @@ On the board, each column heading is filled with its stage color. New's heading 
 **Layout**
 
 - **Sidebar:** 224px of Midnight, with the wordmark at the top and the five sections with icons below it. The active section sits on a Sea Green pill with Midnight text.
-- **Main area:** 32px padding. Each page has a header row with the title and its main button, and the content sits in panels 24px apart.
+- **Main area:** 32px padding. Each page has a header row with the title and its main button, and the content sits in panels 20px apart, as in the chosen mockup.
 - **Screen sizes:** the layout is designed for screens 1280 to 1920px wide. If the window is too narrow for six columns, the board scrolls sideways inside its own area, and the page itself never does.
 - **Dashboard:**
   - The title "Dashboard" comes first, with today's date under it.

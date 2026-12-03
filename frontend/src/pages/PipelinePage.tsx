@@ -19,11 +19,11 @@ function BoardFigures({ totals }: { totals: Totals }) {
     ["Open deals", String(totals.count)],
   ];
   return (
-    <dl className="flex gap-9 pb-0.5">
+    <dl className="flex gap-9">
       {figures.map(([label, value]) => (
         <div key={label}>
           <dt className="text-[13px] text-ink-muted">{label}</dt>
-          <dd className="num text-[19px] leading-[1.35] font-semibold">{value}</dd>
+          <dd className="num text-[19px] font-semibold">{value}</dd>
         </div>
       ))}
     </dl>

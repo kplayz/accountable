@@ -47,7 +47,7 @@
   --text-body: 14px;
   --text-body--line-height: 1.4;
   --text-small: 12px;
-  --text-small--line-height: 1.35;
+  --text-small--line-height: 1.4;
 
   --radius-control: 10px;
   --radius-heading: 12px;
@@ -71,9 +71,14 @@
     background: var(--color-page);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-size: 14px;
     line-height: 1.4;
     -webkit-font-smoothing: antialiased;
+  }
+
+  /* Body text is 14px, but the root stays at the browser's 16px: Tailwind's spacing is in rem,
+     so a 14px root would make every p-4, gap-6 and h-10 an eighth smaller than its 4px steps. */
+  body {
+    font-size: 14px;
   }
 
   button {

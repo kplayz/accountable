@@ -277,10 +277,12 @@ test("an empty column still takes a card", async ({ page }) => {
   const lost = column(page, "Lost");
   await expect(lost.getByRole("link")).toHaveCount(0);
   await dragCard(page, cardIn(column(page, "Proposal"), moving.name), lost, "inside");
-  await expect(cardIn(lost, moving.name)).toBeVisible();
+  // Answer the close date question before looking at the column: once the move is saved, which can
+  // take a few milliseconds, the dialog hides the board from screen readers, and from getByRole.
   const dialog = page.getByRole("dialog", { name: "Set the close date to today?" });
   await dialog.getByRole("button", { name: `Keep ${formatDay(moving.close_date)}` }).click();
   await expect(dialog).toBeHidden();
+  await expect(cardIn(lost, moving.name)).toBeVisible();
   const saved = await dealByName(moving.name);
   expect([saved.stage, saved.probability]).toEqual(["lost", 0]);
 });

@@ -8,7 +8,7 @@ import { formatDay, formatShortDay, isLate } from "@/lib/dates";
 import { money } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-const card = "relative block rounded-control bg-panel px-3 pt-2.5 pb-[9px] shadow-card";
+const card = "relative block rounded-control bg-panel px-3 py-2.5 shadow-card";
 
 /**
  * What a card shows: name, organization, value and close date, and "Late" when it's late (R7).

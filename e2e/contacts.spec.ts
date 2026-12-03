@@ -66,6 +66,18 @@ test("add a lead, a qualified contact and a customer, one of them with no organi
   await expect(tableRows(page).first().getByText("No organization")).toBeVisible();
 });
 
+test("Add contact straight after a filter click starts at that filter's status, even on a slow computer", async ({ page }) => {
+  await page.goto("/contacts");
+  const filter = page.getByRole("group", { name: "Filter by status" });
+  await expect(filter.getByRole("button", { name: /^All/ })).toHaveAttribute("aria-pressed", "true");
+  // Six times slower, the filter used to show after the click on Add contact, which opened as a lead.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+  await filter.getByRole("button", { name: /^Customers/ }).click();
+  await page.getByRole("button", { name: "Add contact" }).click();
+  await expect(page.getByRole("dialog", { name: "Add contact" }).getByLabel("Status")).toHaveText(/Customer/);
+});
+
 test("an email that isn't one gets a message on its field", async ({ page }) => {
   await page.goto("/contacts");
   await page.getByRole("button", { name: "Add contact" }).click();

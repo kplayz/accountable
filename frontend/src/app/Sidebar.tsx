@@ -14,7 +14,7 @@ const SECTIONS = [
 export function Sidebar() {
   return (
     <aside className="sticky top-0 h-screen bg-ink px-4 pt-7 text-mist">
-      <p className="px-3 pb-7 text-[20px] leading-none font-semibold tracking-[-0.015em] text-white">
+      <p className="px-3 pb-7 text-[20px] font-semibold tracking-[-0.015em] text-white">
         Accountable
       </p>
       <nav aria-label="Sections" className="grid gap-1">

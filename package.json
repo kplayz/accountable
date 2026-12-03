@@ -13,7 +13,7 @@
     "dev": "concurrently --kill-others --names api,web \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "uv run uvicorn backend.main:app --host 127.0.0.1 --port 8000",
     "dev:web": "wait-on http-get://127.0.0.1:8000/api/health && npm run dev -w frontend -- --open",
-    "test": "npm run test:web && npm run test:api && npm run test:e2e",
+    "test": "concurrently --max-processes 1 --timings --names web,api,e2e \"npm:test:web\" \"npm:test:api\" \"npm:test:e2e\"",
     "test:web": "npm test -w frontend",
     "test:api": "uv run pytest",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",

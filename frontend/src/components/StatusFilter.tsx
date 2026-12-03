@@ -10,6 +10,9 @@ export function useStatusParam(): [Status | null, (next: Status | null) => void]
   const [params, setParams] = useSearchParams();
   const raw = params.get("status");
   const status = raw && KEYS.includes(raw) ? (raw as Status) : null;
+  // flushSync shows the new filter at once. The router otherwise applies it as a transition, which
+  // React puts behind the next click: a quick click on Add contact would then open with the old
+  // filter's status, and the form keeps the status it opened with.
   const setStatus = (next: Status | null) =>
     setParams(
       (current) => {
@@ -18,7 +21,7 @@ export function useStatusParam(): [Status | null, (next: Status | null) => void]
         else out.delete("status");
         return out;
       },
-      { replace: true },
+      { replace: true, flushSync: true },
     );
   return [status, setStatus];
 }

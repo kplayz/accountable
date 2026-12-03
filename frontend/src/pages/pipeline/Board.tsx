@@ -258,8 +258,10 @@ export function Board({ deals, today, onAdd }: { deals: Deal[]; today: string; o
         accessibility={{ announcements, screenReaderInstructions: { draggable: instructions } }}
       >
         {/* Narrow windows scroll the board sideways here, never the page. It's positioned so
-            that absolutely placed pieces inside it, such as screen reader text, scroll with it. */}
-        <div className="relative -mx-1 overflow-x-auto px-1 pt-1 pb-3">
+            that absolutely placed pieces inside it, such as screen reader text, scroll with it.
+            Its padding leaves room for focus rings, and the negative margins keep the board where
+            the mockup has it. */}
+        <div className="relative -mx-1 -mt-1 overflow-x-auto px-1 pt-1 pb-3">
           <div className="grid grid-cols-[repeat(6,minmax(168px,1fr))] gap-3.5">
             {STAGE_KEYS.map((stage) => (
               <Column

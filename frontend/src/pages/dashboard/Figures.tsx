@@ -11,7 +11,7 @@ function Tile({ label, value, sub }: { label: string; value: ReactNode; sub: str
       <p id={id} className="text-[13px] font-medium text-ink-muted">
         {label}
       </p>
-      <p className="num mt-2 mb-1 text-[30px] leading-[1.2] font-semibold tracking-[-0.03em]">{value}</p>
+      <p className="num mt-2 mb-1 text-[30px] font-semibold tracking-[-0.03em]">{value}</p>
       <p className="text-[13px] text-ink-muted">{sub}</p>
     </section>
   );
@@ -22,7 +22,7 @@ export function Figures({ data }: { data: Dashboard }) {
   const thisMonth = data.months[data.months.length - 1]?.month ?? data.today.slice(0, 7);
   const rate = winRate(data.win_rate.won, data.win_rate.lost);
   return (
-    <div className="grid grid-cols-4 gap-6">
+    <div className="grid grid-cols-4 gap-5">
       <Tile
         label="Open pipeline"
         value={<ShortMoney value={data.open.value} />}

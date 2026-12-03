@@ -23,7 +23,12 @@ def test_no_script_sets_an_environment_variable_inline():
 
 
 def test_npm_test_runs_vitest_then_pytest_then_playwright():
-    assert SCRIPTS["test"] == "npm run test:web && npm run test:api && npm run test:e2e"
+    # One suite at a time, in this order. A failing suite doesn't stop the others, and
+    # concurrently's default of --success all makes npm test fail if any suite fails.
+    test = SCRIPTS["test"]
+    assert test.startswith("concurrently --max-processes 1 ")
+    assert test.endswith('"npm:test:web" "npm:test:api" "npm:test:e2e"')
+    assert "--kill-others" not in test and "--success" not in test
     assert SCRIPTS["test:web"] == "npm test -w frontend"
     assert SCRIPTS["test:api"] == "uv run pytest"
     assert SCRIPTS["test:e2e"].startswith("playwright test")

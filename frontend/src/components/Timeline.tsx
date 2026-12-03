@@ -18,11 +18,14 @@ export function isManual(entry: TimelineEntry): boolean {
   return MANUAL.has(entry.kind);
 }
 
+/** Notes, calls and emails: a light grey tile with a Midnight icon, as in the mockup. */
+const OTHER_CHIP = "bg-lost-tint text-ink";
+
 /** An icon for each kind of entry. Stage moves take the color of the stage they moved to. */
 export function EntryIcon({ entry }: { entry: TimelineEntry }) {
   const base = "grid size-8 shrink-0 place-items-center rounded-control [&_svg]:size-4";
   if (entry.kind === "stage_change") {
-    const chip = entry.to_stage ? stageInfo(entry.to_stage).chip : "bg-page text-ink-muted";
+    const chip = entry.to_stage ? stageInfo(entry.to_stage).chip : OTHER_CHIP;
     return (
       <span aria-hidden className={cn(base, chip)}>
         <ArrowRight />
@@ -38,7 +41,7 @@ export function EntryIcon({ entry }: { entry: TimelineEntry }) {
   }
   const Icon = entry.kind === "call" ? Phone : entry.kind === "email" ? Mail : FileText;
   return (
-    <span aria-hidden className={cn(base, "bg-page text-ink-muted")}>
+    <span aria-hidden className={cn(base, OTHER_CHIP)}>
       <Icon />
     </span>
   );
@@ -54,11 +57,9 @@ export function EntryRecord({ entry }: { entry: TimelineEntry }) {
 /** The follow-up box. Marking one done hides it from the dashboard; on a timeline it can be undone. */
 export function FollowUpBox({ entry, className }: { entry: TimelineEntry; className?: string }) {
   const mark = useMarkFollowUp();
-  const overdue = followUpState(entry) === "overdue";
   return (
     <Checkbox
       checked={entry.follow_up_done}
-      alert={overdue}
       disabled={mark.isPending}
       aria-label={entry.follow_up_done ? `Mark not done: ${entry.description}` : `Mark done: ${entry.description}`}
       className={className}

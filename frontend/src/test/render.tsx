@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { queryClient } from "@/api/client";
+import { routerFlushSync } from "@/lib/flushSync";
 
 function Location() {
   const location = useLocation();
@@ -27,7 +28,8 @@ export function renderApp(ui: ReactNode, { route = "/" }: { route?: string } = {
   );
   return render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      {/* As in main.tsx. */}
+      <RouterProvider router={router} flushSync={routerFlushSync} />
     </QueryClientProvider>,
   );
 }
