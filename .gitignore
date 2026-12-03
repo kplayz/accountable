@@ -77,3 +77,7 @@ Thumbs.db
 logs/
 *.log
 tmp/
+
+# Accountable's database and the end-to-end tests' own copy
+data/
+e2e/.tmp/

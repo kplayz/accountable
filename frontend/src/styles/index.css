@@ -1,0 +1,99 @@
+@import "tailwindcss";
+
+/* Brand tokens (spec 3.6). Light mode only. */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-page: #f0f4f5;
+  --color-panel: #ffffff;
+  --color-ink: #073b4c;
+  --color-ink-muted: #4e6e78;
+  --color-mist: #cdd8db;
+  --color-mist-muted: #8fa9b1;
+  --color-grid: #e3eaec;
+  --color-hover: #f5f8f9;
+  --color-slot: #dfe7ea;
+
+  --color-sea: #06d6a0;
+  --color-sea-ink: #037a5c;
+  --color-sea-tint: #dcf9f2;
+  --color-mari: #ffc145;
+  --color-mari-ink: #946200;
+  --color-mari-tint: #fff4de;
+  --color-coral: #f78c6b;
+  --color-coral-ink: #b4492a;
+  --color-coral-tint: #feefea;
+  --color-ceru: #118ab2;
+  --color-ceru-ink: #0b6e8f;
+  --color-ceru-tint: #deeff4;
+  --color-rasp: #ef476f;
+  --color-rasp-ink: #c8234f;
+  --color-rasp-tint: #fde5eb;
+  --color-night-tint: #dce4e6;
+  --color-lost: #9db0b6;
+  --color-lost-tint: #eef2f3;
+
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  --text-title: 28px;
+  --text-title--line-height: 1.15;
+  --text-section: 18px;
+  --text-section--line-height: 1.3;
+  --text-body: 14px;
+  --text-body--line-height: 1.4;
+  --text-small: 12px;
+  --text-small--line-height: 1.35;
+
+  --radius-control: 10px;
+  --radius-heading: 12px;
+  --radius-panel: 16px;
+
+  --shadow-card: 0 1px 2px rgba(7, 59, 76, 0.07);
+  --shadow-lifted: 0 18px 36px rgba(7, 59, 76, 0.2), 0 2px 6px rgba(7, 59, 76, 0.08);
+  --shadow-pop: 0 12px 32px rgba(7, 59, 76, 0.16), 0 2px 6px rgba(7, 59, 76, 0.06);
+}
+
+@layer base {
+  /* Keep the scrollbar's space even when the page doesn't scroll. Otherwise a board column that
+     grows while a card is dragged over it brings the scrollbar in, the columns narrow, the
+     pointer ends up over the next column, the card moves there, and the two swap forever. */
+  html {
+    scrollbar-gutter: stable;
+  }
+
+  html,
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  /* A 2px Cerulean ring for keyboard focus everywhere. */
+  :focus-visible {
+    outline: 2px solid var(--color-ceru);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}

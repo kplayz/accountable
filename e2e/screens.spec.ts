@@ -1,0 +1,72 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { column, contactByName, dealByName, expectNoHorizontalScroll, orgByName } from "./helpers";
+
+// Q4: on the smallest screen the app supports, 1280 x 720, no screen scrolls sideways, and the
+// board scrolls inside its own area.
+
+test.use({ viewport: { width: 1280, height: 720 } });
+
+/** Opens a screen and waits for its main heading. */
+async function open(page: Page, path: string, heading: string) {
+  await page.goto(path);
+  await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+}
+
+test("no screen scrolls sideways at 1280 x 720", async ({ page }) => {
+  const org = await orgByName("Northgate Hotels");
+  const contact = await contactByName("Dana Reyes");
+  const deal = await dealByName("Website rebuild");
+  const screens: [string, string][] = [
+    ["/", "Dashboard"],
+    ["/organizations", "Organizations"],
+    ["/contacts", "Contacts"],
+    ["/deals", "Deals"],
+    ["/pipeline", "Pipeline"],
+    [`/organizations/${org.id}`, org.name],
+    [`/contacts/${contact.id}`, contact.name],
+    [`/deals/${deal.id}`, deal.name],
+    ["/no-such-page", "Page not found"],
+  ];
+  for (const [path, heading] of screens) {
+    await open(page, path, heading);
+    await page.waitForLoadState("networkidle");
+    await expectNoHorizontalScroll(page);
+  }
+});
+
+test("dialogs fit at 1280 x 720, with their buttons in reach", async ({ page }) => {
+  const deal = await dealByName("Website rebuild");
+  await open(page, `/deals/${deal.id}`, deal.name);
+  for (const [button, name, save] of [
+    ["Edit deal", "Edit deal", "Save deal"],
+    ["Log activity", "Log activity", "Log activity"],
+  ]) {
+    await page.getByRole("button", { name: button }).click();
+    const dialog = page.getByRole("dialog", { name });
+    await expect(dialog).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    const box = await dialog.boundingBox();
+    expect(box!.width).toBeLessThanOrEqual(1280);
+    await dialog.getByRole("button", { name: save }).scrollIntoViewIfNeeded();
+    await expect(dialog.getByRole("button", { name: save })).toBeInViewport();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  }
+});
+
+test("the board scrolls inside its own area, and the page doesn't", async ({ page }) => {
+  await open(page, "/pipeline", "Pipeline");
+  const board = page.locator("div.overflow-x-auto").filter({ has: column(page, "New") });
+  const sizes = await board.evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
+  expect(sizes.scroll).toBeGreaterThan(sizes.client);
+  await expectNoHorizontalScroll(page);
+
+  // The heading, since the column itself runs below the fold.
+  const lost = column(page, "Lost").getByRole("heading", { level: 2 });
+  await expect(lost).not.toBeInViewport({ ratio: 1 });
+  await board.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+  await expect(lost).toBeInViewport({ ratio: 1 });
+  await expectNoHorizontalScroll(page);
+  expect(await page.evaluate(() => window.scrollX)).toBe(0);
+});
