@@ -1,10 +1,10 @@
 # Status
 
-The MVP's Build stage is done: all eight phases in `docs/plan.md`, each with its check passed. Next is the Test stage, where the project owner uses the app the way a salesperson would and signs it off (criterion 8).
+The MVP's Build stage is done: all eight phases in `docs/changes/mvp/plan.md`, each with its check passed. Next is the Test stage, where the project owner uses the app the way a salesperson would and signs it off (criterion 8).
 
-- **Plan:** done. `docs/intent.md` has the answers from the interview.
-- **Design:** `docs/spec.md` is written and its five concerns are answered. Three mockups of the dashboard and pipeline are in `docs/mockups/`, each with a screenshot beside it: A (sidebar workspace), B (top bar and Midnight hero) and C (icon rail, today first). The chosen design is Mockup A's layout and dashboard, with Mockup C's funnel and pipeline board. It's in `docs/mockups/d-chosen.html` and recorded in section 3.11 of `docs/spec.md`.
-- **Build:** `docs/plan.md` has the files, the phases, the risks, the tests and a traceability matrix.
+- **Plan:** done. `docs/changes/mvp/intent.md` has the answers from the interview.
+- **Design:** `docs/spec.md` was written and its five concerns were answered. Three mockups of the dashboard and pipeline are in `docs/mockups/`, each with a screenshot beside it: A (sidebar workspace), B (top bar and Midnight hero) and C (icon rail, today first). The chosen design is Mockup A's layout and dashboard, with Mockup C's funnel and pipeline board. It's in `docs/mockups/d-chosen.html` and recorded in section 3.11 of `docs/spec.md`.
+- **Build:** `docs/changes/mvp/plan.md` has the files, the phases, the risks, the tests and a traceability matrix.
   - Phases 0 to 4: the skeleton and commands, the database, rules and API, the sample data, the frontend foundations, and the organization, contact and deal screens with their timelines.
   - Phase 5: the pipeline board at `/pipeline`. Cards drag by mouse or keyboard (Space, the arrow keys, Space) to any place in any column. The figures change on drop, and a failed save puts the card back with a message. A drop in Won or Lost asks about the close date, and each column has "Add deal". `e2e/pipeline.spec.ts` passes three runs in a row.
   - Fixed along the way: stage and status pills and some small text showed at 14px instead of 12px, because `cn` didn't know the theme's own text sizes. The page now keeps the scrollbar's space even when it doesn't scroll, so a column that grows during a drag can't shift the board sideways.
@@ -40,7 +40,7 @@ The MVP's Build stage is done: all eight phases in `docs/plan.md`, each with its
   - **Important: two saves at the same moment, and one fails.** Every request's transaction started with a plain `BEGIN` (`backend/db.py`). A save reads first, then writes, and SQLite can't turn that read into a write once another request has written in between: it fails at once with "database is locked", whatever the busy timeout. Against a real server on a spare database, 30 rounds of two "mark done" requests sent together gave 24 failures (500) in 60. The same test with `BEGIN IMMEDIATE` gave none. In the app, the follow-up box says "Couldn't update the follow-up" or a card jumps back.
   - **The first start could leave an empty app.** `create_app` made the tables in one transaction and loaded the sample data in another. If the first `npm run dev` stopped between the two, the next start found the tables, took the database as existing, and showed no sample data until `npm run seed`.
   - **The API answered requests addressed to any host.** Listening on 127.0.0.1 keeps other computers out, but a web page using DNS rebinding could still read contacts' names, emails and phones from port 8000. Current Chrome asks before a public site reaches localhost, so the risk was low.
-  - **Nit:** `docs/plan.md`'s script table still showed the old `test` chain with `&&` and `wait-on http://`, where `package.json` uses `concurrently --max-processes 1` and `http-get://`.
+  - **Nit:** `docs/changes/mvp/plan.md`'s script table still showed the old `test` chain with `&&` and `wait-on http://`, where `package.json` uses `concurrently --max-processes 1` and `http-get://`.
   - The fixes:
     - A request that changes data (anything but GET, HEAD and OPTIONS) now starts its transaction with `BEGIN IMMEDIATE`, so two saves at once wait their turn. Reads keep a plain `BEGIN` and still run side by side.
     - `create_app` makes the tables and loads the sample data in one transaction.
@@ -52,6 +52,14 @@ The MVP's Build stage is done: all eight phases in `docs/plan.md`, each with its
   - **Bug: `npm run seed` could fail with "database is locked" while the app was saving.** This had the same cause as the first review's Important finding. `reset` started its transaction with a plain `BEGIN` and read which tables existed before it dropped them. A save the app committed in between made the seed fail at once. Nothing was lost, and running the seed again worked. Against a writer saving every few milliseconds, 40 resets failed 2 and 5 times in two runs. `reset` now starts with `BEGIN IMMEDIATE`, like the app's saves, and the same run fails 0 times. A new test in `test_seed.py` has the app save just as the seed drops its first table. It failed 3 times in 3 before the fix and passes after it, with the save succeeding too. App startup doesn't need the same change, because it writes only when the database is new.
   - **Nit:** the organization name on a pipeline card isn't a link, though spec 2.3 said every record name is. The whole card links to its deal, and a link can't contain another link. Spec 2.3 and the plan now name this as the one exception.
   - **Nit:** the sidebar's focus ring is Sea Green for contrast, but spec 3.6 and plan 3.6.11 said Cerulean. Both now say Sea Green in the sidebar.
+  - `npm test` passed afterwards: Vitest 100, pytest 169, Playwright 61.
+- **The docs, reorganized for future changes,** on the `harness` branch. No code changed.
+  - `intent.md` and `plan.md` moved into `docs/changes/mvp/`. Each later change gets its own `docs/changes/<branch name>/` folder, with its own intent and plan.
+  - `docs/spec.md` now describes the whole product as it stands, and it's the authority on it. It starts with the problem statement from the intent, who uses Accountable and what it doesn't do yet. The design stage's concerns are folded into the sections they settled. The table that mapped the intent's success criteria is gone, because those criteria belong to the MVP change.
+  - The spec now also covers what was built but wasn't written down in it: the health route, how saves and the seed take turns on the database, the 400 for other hosts, the board's keyboard steps and screen reader messages, the "Couldn't load" message with Try again, the messages after a save or delete, going back to the list after deleting from a record's page, and the table and scrollbar details from the walk-through.
+  - Section, rule and quality numbers such as 3.7, R12 and Q7 haven't changed, because code comments and tests cite them. Section 1 is new, and "Later" is now section 4.
+  - The MVP's intent and plan are kept as they were written. The plan's traceability matrix numbers its rows against the spec of that time: the concerns C1 to D7, the old sections 1, 4 and 5, and rows such as 2.3.4 that count requirements within a section. To read it alongside that spec, use `git show 016e064:docs/spec.md`.
+  - AGENTS.md says to read `docs/spec.md` first, and only the current branch's change folder. REVIEW.md has a new pass that flags code the spec doesn't describe.
   - `npm test` passed afterwards: Vitest 100, pytest 169, Playwright 61.
 
 ## Install and run
