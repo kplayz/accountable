@@ -1,6 +1,6 @@
 # Status
 
-The MVP's Build stage is done: all eight phases in `docs/changes/mvp/plan.md`, each with its check passed. Next is the Test stage, where the project owner uses the app the way a salesperson would and signs it off (criterion 8).
+The MVP went through Build, Test and Deploy and is on `main`. The entries below record the work in order, oldest first. The latest is dark mode, which is at Deploy.
 
 - **Plan:** done. `docs/changes/mvp/intent.md` has the answers from the interview.
 - **Design:** `docs/spec.md` was written and its five concerns were answered. Three mockups of the dashboard and pipeline are in `docs/mockups/`, each with a screenshot beside it: A (sidebar workspace), B (top bar and Midnight hero) and C (icon rail, today first). The chosen design is Mockup A's layout and dashboard, with Mockup C's funnel and pipeline board. It's in `docs/mockups/d-chosen.html` and recorded in section 3.11 of `docs/spec.md`.
@@ -118,7 +118,7 @@ The MVP's Build stage is done: all eight phases in `docs/changes/mvp/plan.md`, e
   - The fix: the axe check now waits for any running fade to finish, so it judges the colors people see. With the toast's fade slowed to a quarter of its speed, the old check failed 2 runs of 2 with the same finding, and the new one passed 2 of 2 after waiting about 1.5 seconds. The accessibility tests then passed 3 runs of 3.
   - `npm run check` afterwards: gitleaks failed on the owner's "Fake key" commit, which tested the secret scan. At the owner's request that commit was then dropped from the `make-it-fail` branch, which was the only branch that had it, and gitleaks found no leaks. `reset.spec.ts` failed when the Wi-Fi reconnected during it (Chrome's `ERR_NETWORK_CHANGED`) and passed when run again. Everything else passed: Vitest 317, pytest 198, and Playwright's other 60 tests, the accessibility tests among them.
 - **Improving the harness:** `docs/IMPROVE.md` lists what to do at Deploy, after the review fixes and before the merge: look at what went wrong, turn a mistake made twice into a rule or a check, remove what's out of date, and improve the file itself. AGENTS.md says to follow it, and the spec's file list includes it.
-- **Dark mode**, on the `dark-mode` branch: Build is done, following `docs/changes/dark-mode/plan.md` phase by phase. Spec 2.7 and 3.6 describe it. Next is the owner's review of the dark colors in the screenshots, then Deploy.
+- **Dark mode**, on the `dark-mode` branch: Build is done, following `docs/changes/dark-mode/plan.md` phase by phase. Spec 2.7 and 3.6 describe it. It's at Deploy: reviewed, with the harness improved, and one Important finding still open (below).
   - A "Dark mode" switch at the bottom of the sidebar, on every page. Every color is a token in `index.css`, with the dark values in one `.dark` block on `<html>`. A few lines in `index.html` set the class from the saved choice before the page draws.
   - Light mode is unchanged, pixel for pixel. A look spec, run by hand and not committed, compared the dashboard, Organizations, a contact's page, Deals, the pipeline, the deal dialog with its picker open and a delete confirm against screenshots taken before any change, at zero tolerance, after each phase. The baselines were taken again from the untouched code after midnight, since the sample data counts from today.
   - What that comparison found, and how it was fixed:
@@ -134,6 +134,20 @@ The MVP's Build stage is done: all eight phases in `docs/changes/mvp/plan.md`, e
   - Noticed, not changed:
     - In light mode, the count on a hovered status filter choice is ink-muted on the slot grey, 4.38:1, just under Q8's 4.5:1. It was like this before, and light mode keeps its colors in this change. The token test checks that pair in dark mode only and says why.
     - "Deals won by month" says "December so far is lighter". The current month's bar is Sea Green at half opacity, which is lighter on white but darker on black. Changing the word would change light mode, so it's for the owner to decide.
+  - **Review**, following `docs/REVIEW.md`. Nothing found for security, and nothing undocumented against the plan. Not fixed yet:
+    - **Important:** the bar chart's "so far is lighter" is wrong in dark mode, as noted above, and spec 3.6 now says "fainter" while the code says "lighter". Either change the word, which changes light mode's text, or give the current month's bar a token that is lighter in dark mode.
+    - Q8 now says 4.5:1 in both modes, but light mode's ink-muted on the slot grey is 4.38:1, as noted above, and `tokens.test.ts` skips that pair in light mode.
+    - **Nit:** `stages.test.ts` pins the token names, so renaming a token fails it with nothing changed on screen.
+  - **Harness, improved** after the review, following `docs/IMPROVE.md` for the first time. It looked at the review, this entry, and the owner's messages and the "Errors and fixes" in the build's session summaries.
+    - AGENTS.md has four new rules, each for a mistake made at least twice:
+      - When a change leaves something in the spec untrue, the spec says so at that point. Before: the sidebar's focus ring, the organization link on a card and the organization timeline's Edit and Delete in the MVP, and the bar chart's wording and Q8 here.
+      - Try a tool before a plan counts on how it works. This plan was wrong about it four times: Playwright would have run the look spec, Vitest's `css: false` blanks `?raw` imports, `toHaveScreenshot` ignored its `style` option, and the dev server loads the styles from `main.tsx`.
+      - A browser test that fails with `net::ERR_NETWORK_CHANGED` gets rerun, not investigated. It happened in the MVP, after the fix for the test that failed on CI, and again here, where the build read the Wi-Fi logs again to prove the cause.
+      - Don't end a turn while the end-to-end tests run in the background. The build did, the stop hook's checks ran beside them, and an accessibility test timed out. The build had noted the danger earlier, but lost that note when its context was summarized. This review session also ended a turn during a background test run, with no harm since that run had no browser tests.
+    - `docs/IMPROVE.md` now says where to look for what went wrong, since a new session doesn't remember the build, and keeps a "Seen once" list, so the next round can tell when a mistake happens twice. It also says to ask the owner before changing a check or hook, as AGENTS.md does.
+    - Suggested to the owner, not changed:
+      - `docs/STANDARDS.md`: say what a brittle test looks like, such as one that fails when a value is renamed or a script is reworded while the behavior stays the same. It has happened twice: `test_commands.py` pinned the script text in the MVP, and `stages.test.ts` pins the token names here.
+      - The stop hook could skip its checks while the end-to-end servers are up on port 5180, since the run in progress checks more than the hook does. That changes a hook, so it's the owner's call.
 
 ## Install and run
 

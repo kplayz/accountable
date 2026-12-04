@@ -14,7 +14,9 @@ Read `docs/spec.md` first. It describes the whole product as it stands: what it'
 
 Read only the current change's folder: the one named after the branch you're on (`git branch --show-current`). The other folders in `docs/changes/` are finished changes, so don't read them. If there's no folder for the current branch, the spec is all you need.
 
-A change updates `docs/spec.md` on its own branch, so that once it merges, the spec describes the product with it.
+A change updates `docs/spec.md` on its own branch, so that once it merges, the spec describes the product with it. If the change leaves something in the spec untrue, such as a gap left for the owner to decide, say so in the spec at that point, not only in `docs/STATUS.md`.
+
+Before a plan counts on a tool working a certain way, such as which files a config picks up or what an option does, try it.
 
 Update `docs/STATUS.md` when you finish a piece of work
 
@@ -29,6 +31,8 @@ At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`
 - `npm run test:e2e`: end-to-end tests in Chrome (Playwright, `e2e/`)
 
 It runs all three even if one fails, ends with a table of each suite's exit code, and exits non-zero if any failed. The end-to-end tests start their own servers on ports 8100, 5180 and 5181 with their own database, so nothing else needs to be running and your data is never touched.
+
+An end-to-end test that fails with Chrome's `net::ERR_NETWORK_CHANGED` was cut off by this computer's network reconnecting, which cancels even loads from 127.0.0.1. Rerun it on its own. The cause is already proven (`docs/STATUS.md`), so don't investigate the network again.
 
 ## Checks
 
@@ -45,5 +49,5 @@ Fix what a check finds instead of weakening it: no disable comments, ignores or 
 
 - Before each commit, a git hook (`lefthook.yml`, set up by `npm install`) formats the staged files and adds them back to the commit. Then it runs ESLint and ruff check on them, tsc and ty on the whole app, and gitleaks on the staged changes. It skips the tests. Don't skip the hook with `--no-verify`.
 - Claude Code has two hooks, set in `.claude/settings.json` with their scripts in `.claude/hooks/`:
-  - When you finish a turn, `npm run check:quick` runs, and if it fails you get the failing steps' output to fix. It blocks only once a turn, so after fixing, run the failing steps again yourself to confirm.
+  - When you finish a turn, `npm run check:quick` runs, and if it fails you get the failing steps' output to fix. It blocks only once a turn, so after fixing, run the failing steps again yourself to confirm. Don't end a turn while the end-to-end tests are running in the background, through `npm test`, `npm run test:e2e` or `npm run check`: the hook's checks would run beside them and slow them into timeouts. Keep the turn open until the run finishes.
   - Any edit to `.env` is refused, and so is any shell command that names it. Ask the owner to change `.env`.
