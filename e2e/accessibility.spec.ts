@@ -15,8 +15,21 @@ import {
 // Q8: keyboard access, a visible focus ring, labelled fields and readable contrast. axe checks
 // every screen and every dialog for serious and critical problems, contrast included.
 
-/** axe's serious and critical findings on the page as it is now, one line each. */
+/**
+ * axe's serious and critical findings on the page once it settles, one line each. Fades finish
+ * first: a toast that has just appeared is faint for a moment, and axe would fail its contrast.
+ */
 async function expectNoSeriousProblems(page: Page, where: string) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter(
+          (a) => a.playState === "running" && a.effect?.getComputedTiming().endTime !== Infinity,
+        )
+        .map((a) => a.finished.catch(() => {})), // An element removed mid-fade cancels its fade.
+    ),
+  );
   const results = await new AxeBuilder({ page }).analyze();
   const serious = results.violations
     .filter((v) => v.impact === "serious" || v.impact === "critical")

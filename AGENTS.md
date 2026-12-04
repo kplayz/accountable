@@ -18,6 +18,8 @@ A change updates `docs/spec.md` on its own branch, so that once it merges, the s
 
 Update `docs/STATUS.md` when you finish a piece of work
 
+At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md` to improve the harness.
+
 ## Tests
 
 `npm test` runs every test:

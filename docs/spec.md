@@ -301,6 +301,7 @@ docs/
   mockups/            the design mockups (3.11)
   STATUS.md           what's done, and how to install and run
   REVIEW.md           the review policy
+  IMPROVE.md          improving the harness at Deploy, before the merge
   TECH_STACK.md       the stack
 ```
 
@@ -585,7 +586,7 @@ Expected revenue is worked out in the backend for the dashboard and in the front
   - It starts its own backend on port 8100 and frontend on 5180, with its own database, freshly seeded before each test, so it never clashes with `npm run dev`. The speed checks use a production build of the frontend on port 5181.
   - It goes through every screen and action the way a salesperson would.
   - Any console error or warning fails the test, and so does any request that leaves the computer (Q1).
-  - axe checks every screen and dialog for accessibility problems (Q8).
+  - axe checks every screen and dialog for accessibility problems (Q8), once any fade on the page has finished, so it judges the colors people see.
   - On CI it also writes an HTML report, with the traces of failed tests, to `e2e/.tmp/report`.
 - No test touches `data/accountable.db`.
 
