@@ -18,11 +18,11 @@
     "test:api": "uv run pytest --cov",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "seed": "uv run python -m backend.seed",
-    "format": "prettier --write frontend e2e eslint.config.mjs && uv run ruff format backend",
+    "format": "prettier --write frontend e2e .claude/hooks eslint.config.mjs && uv run ruff format backend",
     "check": "concurrently --max-processes 1 --timings --names prettier,eslint,ruff-format,ruff,tsc,ty,gitleaks,web,api,e2e \"npm:check:prettier\" \"npm:check:eslint\" \"npm:check:ruff-format\" \"npm:check:ruff\" \"npm:check:tsc\" \"npm:check:ty\" \"npm:check:gitleaks\" \"npm:test:web\" \"npm:test:api\" \"npm:test:e2e\"",
     "check:quick": "concurrently --max-processes 1 --timings --names prettier,eslint,ruff-format,ruff,tsc,ty,gitleaks,web,api \"npm:check:prettier\" \"npm:check:eslint\" \"npm:check:ruff-format\" \"npm:check:ruff\" \"npm:check:tsc\" \"npm:check:ty\" \"npm:check:gitleaks\" \"npm:test:web\" \"npm:test:api\"",
-    "check:prettier": "prettier --check frontend e2e eslint.config.mjs",
-    "check:eslint": "eslint frontend e2e eslint.config.mjs",
+    "check:prettier": "prettier --check frontend e2e .claude/hooks eslint.config.mjs",
+    "check:eslint": "eslint frontend e2e .claude/hooks eslint.config.mjs",
     "check:ruff-format": "uv run ruff format --check backend",
     "check:ruff": "uv run ruff check backend",
     "check:tsc": "npm run typecheck -w frontend",
@@ -38,6 +38,7 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
+    "lefthook": "^2.2.4",
     "prettier": "^3.10.2",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.74.0",
@@ -47,5 +48,8 @@
     "eslint-plugin-jsx-a11y": {
       "eslint": "$eslint"
     }
+  },
+  "allowScripts": {
+    "lefthook@2.2.4": true
   }
 }

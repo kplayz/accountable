@@ -266,10 +266,15 @@ SQLite file: data/accountable.db
 ```
 package.json          npm scripts; workspaces: ["frontend"]
 pyproject.toml        Python project, ruff and coverage settings; uv.lock beside it
-eslint.config.mjs     ESLint for frontend/ and e2e/
+eslint.config.mjs     ESLint for frontend/, e2e/ and .claude/hooks/
 .prettierrc.json      Prettier
 .gitleaks-worktree.toml  what gitleaks skips on disk (3.9)
 .gitattributes        LF line endings everywhere
+lefthook.yml          the pre-commit hook (3.9)
+.claude/
+  settings.json       Claude Code's permissions and hooks (3.9)
+  hooks/              the hooks' scripts
+  skills/BRAND/       the brand skill
 backend/
   main.py             FastAPI app, routers, startup, the health check
   db.py               engine, table definitions, connection setup
@@ -530,7 +535,7 @@ Expected revenue is worked out in the backend for the dashboard and in the front
 
 | Command | Does |
 |---|---|
-| `npm install` | once, on a new computer: installs the frontend packages, then runs `uv sync` for the Python ones |
+| `npm install` | once, on a new computer: installs the frontend packages, then runs `uv sync` for the Python ones, and sets up the pre-commit hook |
 | `npm run dev` | starts the backend and the frontend together with `concurrently` and opens the browser on the dashboard at `http://127.0.0.1:5173`; Ctrl+C stops both |
 | `npm test` | runs Vitest, then pytest, then Playwright, all three even if one fails; it ends with a table of each suite's exit code and fails if any failed |
 | `npm run seed` | resets the data to the sample data |
@@ -540,13 +545,17 @@ Expected revenue is worked out in the backend for the dashboard and in the front
 
 - Before the first `npm install`, a computer needs Node.js 24 or later, uv, and Chrome or Edge. The tests need Chrome, and `npm run check` needs gitleaks.
 - The checks and their rules:
-  - Prettier, 100 characters wide, formats `frontend/` and `e2e/`; ruff format, also 100 wide, formats `backend/`.
-  - ESLint covers `frontend/` and `e2e/` with the recommended rules of ESLint, typescript-eslint, React Hooks and jsx-a11y. In `e2e/` only, an empty `{}` is allowed as a parameter, because Playwright needs one for a fixture that uses no other fixture.
+  - Prettier, 100 characters wide, formats `frontend/`, `e2e/` and `.claude/hooks/`; ruff format, also 100 wide, formats `backend/`.
+  - ESLint covers `frontend/`, `e2e/` and `.claude/hooks/` with the recommended rules of ESLint, typescript-eslint, React Hooks and jsx-a11y. In `e2e/` only, an empty `{}` is allowed as a parameter, because Playwright needs one for a fixture that uses no other fixture.
   - ruff check covers `backend/` with ruff's default rules.
   - No function may have a cyclomatic complexity over 15: ESLint's `complexity` rule and ruff's C901.
   - tsc checks the frontend's types and ty the backend's.
   - gitleaks scans git history with its default rules, then the files on disk with `.gitleaks-worktree.toml`, which skips only the git-ignored `.env` and `.venv/`. A committed `.env` still fails the history scan.
   - TypeScript 7 has no JavaScript API, so typescript-eslint reads the code with TypeScript 6, installed at the root as `typescript` (an alias of `@typescript/typescript6`). The frontend's own `tsc` is TypeScript 7.
+- The hooks:
+  - Before each commit, lefthook's pre-commit hook formats the staged files that `npm run format` covers and adds them back to the commit. Then, all at once, it runs ESLint and ruff check on the staged files, tsc and ty on the whole app, since a change in one file can break the types in another, and gitleaks with its default rules on the staged changes. It skips the tests, so it stays quick. A failure stops the commit. `git commit --no-verify` skips the hook.
+  - When Claude Code finishes a turn, `.claude/hooks/check-on-stop.mjs` runs `npm run check:quick`. If a step fails, Claude gets that step's output and carries on to fix it. It blocks once a turn at most: when Claude stops again, the hook lets it stop without running the checks again.
+  - Before Claude Code edits a file or runs a shell command, `.claude/hooks/protect-env.mjs` refuses any change to a file named `.env`, in any folder and in any case. It also refuses any shell command that names `.env`, because a command's text can't show whether it reads or writes. `.env.example` and other names are unaffected. If the hook itself fails, the edit or command is blocked.
 - `docs/STATUS.md` has an "Install and run" section with these steps, written for someone non-technical.
 
 ### 3.10 Testing
@@ -566,6 +575,7 @@ Expected revenue is worked out in the backend for the dashboard and in the front
   - startup, two saves at the same moment, and the hosts that are and aren't answered (Q7)
   - the sample data, on several awkward days such as the 1st of January and a leap day
   - a speed check at the full size in Q3, built by `backend/tests/fullsize.py`
+  - the Claude Code hooks in `.claude/hooks/`: which edits and commands the `.env` guard refuses and which it lets through, and that the stop hook sends back only the failing steps and blocks only once
 - **Playwright Test** uses the installed Chrome (`channel: "chrome"`).
   - It starts its own backend on port 8100 and frontend on 5180, with its own database, freshly seeded before each test, so it never clashes with `npm run dev`. The speed checks use a production build of the frontend on port 5181.
   - It goes through every screen and action the way a salesperson would.

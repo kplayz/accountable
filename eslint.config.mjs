@@ -19,7 +19,7 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ["frontend/vite.config.ts", "e2e/**/*.ts", "*.mjs"],
+    files: ["frontend/vite.config.ts", "e2e/**/*.ts", "*.mjs", ".claude/hooks/*.mjs"],
     languageOptions: { globals: globals.node },
   },
   {

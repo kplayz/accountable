@@ -1,0 +1,47 @@
+# Git hooks, installed by `npm install`. Before each commit, the pre-commit hook formats the staged
+# files and adds them back to the commit, then lints them, type-checks both halves of the app and
+# scans the staged changes for secrets. It leaves the tests to `npm run check`, so it stays quick.
+# `git commit --no-verify` skips it.
+
+glob_matcher: doublestar
+
+pre-commit:
+  piped: true
+  jobs:
+    - name: format
+      group:
+        piped: true
+        jobs:
+          # The same files `npm run format` covers.
+          - name: prettier
+            glob: ["frontend/**", "e2e/**", ".claude/hooks/**", "eslint.config.mjs"]
+            run: npx prettier --write --ignore-unknown {staged_files}
+            stage_fixed: true
+          - name: ruff format
+            glob: "backend/**/*.py"
+            run: uv run ruff format {staged_files}
+            stage_fixed: true
+
+    - name: lint, types and secrets
+      group:
+        parallel: true
+        jobs:
+          - name: eslint
+            glob:
+              [
+                "frontend/**/*.{ts,tsx,js,mjs,cjs}",
+                "e2e/**/*.{ts,tsx,js,mjs,cjs}",
+                ".claude/hooks/**/*.{js,mjs,cjs}",
+                "eslint.config.mjs",
+              ]
+            run: npx eslint --no-warn-ignored {staged_files}
+          - name: ruff check
+            glob: "backend/**/*.py"
+            run: uv run ruff check {staged_files}
+          # A change to one file can break the types in another, so these check the whole app.
+          - name: tsc
+            run: npm run check:tsc
+          - name: ty
+            run: npm run check:ty
+          - name: gitleaks
+            run: gitleaks git --pre-commit --staged --redact --verbose --no-banner

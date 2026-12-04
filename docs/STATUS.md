@@ -88,6 +88,19 @@ The MVP's Build stage is done: all eight phases in `docs/changes/mvp/plan.md`, e
     - The deal form's "Choose the organization first." hint isn't linked to the Main contact picker, so screen readers don't read it.
     - A card moved into another column is briefly announced as "place 1 of 1" before the correct "place 1 of 2".
   - `npm run check` passed afterwards: every check clean, then Vitest 317 (43 files), pytest 171 and Playwright 61. Frontend coverage is 98.8% of statements, 96.7% of branches, 99.4% of functions and 99.4% of lines; backend coverage is 98.1%.
+- **Hooks**, on the `harness` branch. Spec 3.9 describes them, and AGENTS.md tells agents about them.
+  - A git pre-commit hook, run by lefthook. It formats the staged files and adds them back to the commit, then runs ESLint and ruff check on them, tsc and ty on the whole app, and gitleaks on the staged changes. It skips the tests.
+    - `npm install` sets it up through lefthook's own install script. npm 12 runs a package's install script only once it's approved, so `package.json` approves lefthook's. The approval names the version, so after updating lefthook, approve it again with `npm install-scripts approve lefthook`.
+    - It formats only what `npm run format` covers, so it doesn't reformat the docs.
+  - Two Claude Code hooks, in `.claude/settings.json`:
+    - When Claude finishes a turn, `npm run check:quick` runs, and if a step fails, its output goes back to Claude to fix. It blocks once a turn at most, using Claude Code's `stop_hook_active` flag. It runs at the end of every turn, even one that changed nothing, and takes about two minutes.
+    - Any edit to a file named `.env` is refused, and so is any shell command that names it. A shell command can read or write a file in too many ways to tell which, and Claude isn't allowed to read `.env` anyway. A command that reaches `.env` without naming it, such as a script, gets through, because a hook only sees the command's text. The hook fails closed: if it can't run, the edit or command is blocked.
+  - Prettier and ESLint now also cover the hooks' scripts in `.claude/hooks/`. ESLint's `no-control-regex` flagged the regex that stripped colours from the check's output, so the stop hook uses Node's own `stripVTControlCharacters` instead.
+  - How they were tested:
+    - Pre-commit: real commits in a fresh clone, after `npm ci`, which installed the hook by itself. Badly formatted TypeScript and Python were formatted and committed formatted. In a partly staged file, only the staged lines were committed, and the rest stayed unstaged. An ESLint error, a ruff error, a tsc error, a ty error and a made-up GitHub token each stopped the commit. gitleaks named the file and rule and hid the token. A commit of docs alone took about 2 seconds, and one with code about 11 to 16 seconds, most of it ESLint starting up.
+    - `.env` guard: pytest runs it on 23 edits and commands, 15 refused and 8 let through. Live in Claude Code, writing a `.env` file was refused, and so were Bash and PowerShell commands writing one. Writing `.env.example` went through. The test of a link to `.env` is skipped on this computer, because Windows lets only administrators or developer mode make symbolic links.
+    - Stop hook: pytest runs it against a stand-in project. It sends back only the failing step's output, lets Claude stop when the checks pass, and doesn't run the checks when `stop_hook_active` is set. Live in Claude Code, Claude ended a turn with a deliberate formatting error in `money.ts`. The hook ran `npm run check:quick`, blocked, and sent back only Prettier's output. Claude fixed the error and stopped again, and the hook let it stop.
+  - `npm run check` passed afterwards: every check clean, then Vitest 317, pytest 198 with the link test skipped, and Playwright 61 in 5.0 minutes.
 
 ## Install and run
 
@@ -95,9 +108,10 @@ The MVP's Build stage is done: all eight phases in `docs/changes/mvp/plan.md`, e
    - Node.js 24 or later, from nodejs.org
    - uv, the Python tool, from docs.astral.sh/uv
    - Chrome or Edge. The tests use Chrome.
-   - gitleaks, for `npm run check` only, from github.com/gitleaks/gitleaks (on Windows, `winget install Gitleaks.Gitleaks`; on a Mac, `brew install gitleaks`)
+   - gitleaks, for `npm run check` and the check before each commit, from github.com/gitleaks/gitleaks (on Windows, `winget install Gitleaks.Gitleaks`; on a Mac, `brew install gitleaks`)
 2. In this folder, run `npm install` once. It installs everything else, Python included.
 3. Run `npm run dev`. The app opens in the browser at http://127.0.0.1:5173 with the sample data. Stop it with Ctrl+C.
 4. To start again from the sample data, run `npm run seed`. It works with the app running or stopped; refresh the page afterwards.
 5. To run every test, run `npm test`. It uses its own copy of the data, so it never changes yours. It runs all three suites even if one fails, and the table at the end shows which failed.
 6. To run every check as well as every test, run `npm run check`. `npm run format` fixes any formatting it finds.
+7. Each `git commit` first tidies the formatting of what you're committing and checks it, which takes a few seconds. If a check fails, nothing is committed: fix what it shows and commit again.

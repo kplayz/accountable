@@ -36,3 +36,10 @@ Run `npm run check` before calling a piece of work done, and make it pass. It ru
 - `npm run format`: fixes the formatting (Prettier and ruff format)
 
 Fix what a check finds instead of weakening it: no disable comments, ignores or config changes. If a rule doesn't suit the project, ask the owner first.
+
+## Hooks
+
+- Before each commit, a git hook (`lefthook.yml`, set up by `npm install`) formats the staged files and adds them back to the commit. Then it runs ESLint and ruff check on them, tsc and ty on the whole app, and gitleaks on the staged changes. It skips the tests. Don't skip the hook with `--no-verify`.
+- Claude Code has two hooks, set in `.claude/settings.json` with their scripts in `.claude/hooks/`:
+  - When you finish a turn, `npm run check:quick` runs, and if it fails you get the failing steps' output to fix. It blocks only once a turn, so after fixing, run the failing steps again yourself to confirm.
+  - Any edit to `.env` is refused, and so is any shell command that names it. Ask the owner to change `.env`.
