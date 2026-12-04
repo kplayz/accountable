@@ -19,11 +19,15 @@ const ENV_FILE = /^\.env[. ]*(:.*)?$/i;
 // ".env" on its own in a command, not part of a longer name such as .env.example or process.env.
 const ENV_IN_COMMAND = /(?<![\w.-])\.env(?![\w-]|\.[\w-])/i;
 
+// The last part of a path. path.win32 splits on both / and \, so a Windows path reads the same on
+// Linux and macOS, such as in the tests on CI.
+const fileName = (filePath) => path.win32.basename(filePath);
+
 function isEnvFile(filePath) {
-  if (ENV_FILE.test(path.basename(filePath))) return true;
+  if (ENV_FILE.test(fileName(filePath))) return true;
   try {
     // A link to .env under another name.
-    return ENV_FILE.test(path.basename(realpathSync(filePath)));
+    return ENV_FILE.test(fileName(realpathSync(filePath)));
   } catch {
     return false; // A file that doesn't exist yet links nowhere.
   }

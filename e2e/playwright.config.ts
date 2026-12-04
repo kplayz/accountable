@@ -10,6 +10,8 @@ export const APP_URL = "http://127.0.0.1:5180";
 /** A production build of the frontend, for timing screens without React's development mode. */
 export const BUILT_APP_URL = "http://127.0.0.1:5181";
 const BUILT_DIR = path.resolve(__dirname, ".tmp", "dist");
+/** The HTML report, written only on CI. */
+const REPORT_DIR = path.resolve(__dirname, ".tmp", "report");
 
 export default defineConfig({
   testDir: ".",
@@ -20,7 +22,10 @@ export default defineConfig({
   retries: 0,
   timeout: 45_000,
   expect: { timeout: 7_000 },
-  reporter: [["list"]],
+  // On CI, also an HTML report with the traces of failed tests, which the workflow uploads.
+  reporter: process.env.CI
+    ? [["list"], ["html", { outputFolder: REPORT_DIR, open: "never" }]]
+    : [["list"]],
   outputDir: path.resolve(__dirname, ".tmp", "results"),
   use: {
     baseURL: APP_URL,

@@ -271,6 +271,7 @@ eslint.config.mjs     ESLint for frontend/, e2e/ and .claude/hooks/
 .gitleaks-worktree.toml  what gitleaks skips on disk (3.9)
 .gitattributes        LF line endings everywhere
 lefthook.yml          the pre-commit hook (3.9)
+.github/workflows/ci.yml  CI on GitHub Actions (3.9)
 .claude/
   settings.json       Claude Code's permissions and hooks (3.9)
   hooks/              the hooks' scripts
@@ -556,6 +557,10 @@ Expected revenue is worked out in the backend for the dashboard and in the front
   - Before each commit, lefthook's pre-commit hook formats the staged files that `npm run format` covers and adds them back to the commit. Then, all at once, it runs ESLint and ruff check on the staged files, tsc and ty on the whole app, since a change in one file can break the types in another, and gitleaks with its default rules on the staged changes. It skips the tests, so it stays quick. A failure stops the commit. `git commit --no-verify` skips the hook.
   - When Claude Code finishes a turn, `.claude/hooks/check-on-stop.mjs` runs `npm run check:quick`. If a step fails, Claude gets that step's output and carries on to fix it. It blocks once a turn at most: when Claude stops again, the hook lets it stop without running the checks again.
   - Before Claude Code edits a file or runs a shell command, `.claude/hooks/protect-env.mjs` refuses any change to a file named `.env`, in any folder and in any case. It also refuses any shell command that names `.env`, because a command's text can't show whether it reads or writes. `.env.example` and other names are unaffected. If the hook itself fails, the edit or command is blocked.
+- CI: on every push to any branch, GitHub Actions runs `.github/workflows/ci.yml`, one job named `check` on GitHub's Ubuntu runner. It uses no secrets.
+  - First it installs gitleaks, a pinned version checked against its SHA-256, and scans the whole git history, so a leaked secret fails the run before anything else is installed.
+  - Then it installs Node.js 26 and the latest uv, runs `npm ci` and `npm run check`. The end-to-end tests use the Google Chrome already on the runner.
+  - If the run fails, it uploads Playwright's HTML report as the `playwright-report` artifact.
 - `docs/STATUS.md` has an "Install and run" section with these steps, written for someone non-technical.
 
 ### 3.10 Testing
@@ -581,6 +586,7 @@ Expected revenue is worked out in the backend for the dashboard and in the front
   - It goes through every screen and action the way a salesperson would.
   - Any console error or warning fails the test, and so does any request that leaves the computer (Q1).
   - axe checks every screen and dialog for accessibility problems (Q8).
+  - On CI it also writes an HTML report, with the traces of failed tests, to `e2e/.tmp/report`.
 - No test touches `data/accountable.db`.
 
 ### 3.11 Mockups
