@@ -15,14 +15,37 @@
     "dev:web": "wait-on http-get://127.0.0.1:8000/api/health && npm run dev -w frontend -- --open",
     "test": "concurrently --max-processes 1 --timings --names web,api,e2e \"npm:test:web\" \"npm:test:api\" \"npm:test:e2e\"",
     "test:web": "npm test -w frontend",
-    "test:api": "uv run pytest",
+    "test:api": "uv run pytest --cov",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
-    "seed": "uv run python -m backend.seed"
+    "seed": "uv run python -m backend.seed",
+    "format": "prettier --write frontend e2e eslint.config.mjs && uv run ruff format backend",
+    "check": "concurrently --max-processes 1 --timings --names prettier,eslint,ruff-format,ruff,tsc,ty,gitleaks,web,api,e2e \"npm:check:prettier\" \"npm:check:eslint\" \"npm:check:ruff-format\" \"npm:check:ruff\" \"npm:check:tsc\" \"npm:check:ty\" \"npm:check:gitleaks\" \"npm:test:web\" \"npm:test:api\" \"npm:test:e2e\"",
+    "check:quick": "concurrently --max-processes 1 --timings --names prettier,eslint,ruff-format,ruff,tsc,ty,gitleaks,web,api \"npm:check:prettier\" \"npm:check:eslint\" \"npm:check:ruff-format\" \"npm:check:ruff\" \"npm:check:tsc\" \"npm:check:ty\" \"npm:check:gitleaks\" \"npm:test:web\" \"npm:test:api\"",
+    "check:prettier": "prettier --check frontend e2e eslint.config.mjs",
+    "check:eslint": "eslint frontend e2e eslint.config.mjs",
+    "check:ruff-format": "uv run ruff format --check backend",
+    "check:ruff": "uv run ruff check backend",
+    "check:tsc": "npm run typecheck -w frontend",
+    "check:ty": "uv run ty check backend",
+    "check:gitleaks": "gitleaks git --redact --no-banner && gitleaks dir --redact --no-banner --config .gitleaks-worktree.toml"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.2",
     "concurrently": "^10.1.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.74.0",
     "wait-on": "^9.5.1"
+  },
+  "overrides": {
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    }
   }
 }

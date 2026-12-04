@@ -7,12 +7,18 @@ export function Command({ className, ...props }: ComponentProps<typeof CommandPr
   return <CommandPrimitive className={cn("flex flex-col", className)} {...props} />;
 }
 
-export function CommandInput({ className, ...props }: ComponentProps<typeof CommandPrimitive.Input>) {
+export function CommandInput({
+  className,
+  ...props
+}: ComponentProps<typeof CommandPrimitive.Input>) {
   return (
     <div className="flex items-center gap-2 rounded-[8px] bg-page px-3">
       <Search aria-hidden className="size-4 text-ink-muted" />
       <CommandPrimitive.Input
-        className={cn("h-9 w-full bg-transparent text-ink outline-none placeholder:text-ink-muted", className)}
+        className={cn(
+          "h-9 w-full bg-transparent text-ink outline-none placeholder:text-ink-muted",
+          className,
+        )}
         {...props}
       />
     </div>
@@ -20,7 +26,9 @@ export function CommandInput({ className, ...props }: ComponentProps<typeof Comm
 }
 
 export function CommandList({ className, ...props }: ComponentProps<typeof CommandPrimitive.List>) {
-  return <CommandPrimitive.List className={cn("mt-1 max-h-64 overflow-y-auto", className)} {...props} />;
+  return (
+    <CommandPrimitive.List className={cn("mt-1 max-h-64 overflow-y-auto", className)} {...props} />
+  );
 }
 
 export function CommandEmpty(props: ComponentProps<typeof CommandPrimitive.Empty>) {

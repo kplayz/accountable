@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, type RouteObject } from "react-router";
 import { Layout } from "@/app/Layout";
 import { ContactPage } from "@/pages/ContactPage";
 import { ContactsPage } from "@/pages/ContactsPage";
@@ -10,7 +10,8 @@ import { OrganizationPage } from "@/pages/OrganizationPage";
 import { OrganizationsPage } from "@/pages/OrganizationsPage";
 import { PipelinePage } from "@/pages/PipelinePage";
 
-export const router = createBrowserRouter([
+/** The addresses in spec 2.3, each shown beside the sidebar. Exported so tests can mount them. */
+export const routes: RouteObject[] = [
   {
     path: "/",
     element: <Layout />,
@@ -26,4 +27,6 @@ export const router = createBrowserRouter([
       { path: "*", element: <NotFoundPage /> },
     ],
   },
-]);
+];
+
+export const router = createBrowserRouter(routes);

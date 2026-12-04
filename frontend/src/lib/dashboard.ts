@@ -38,7 +38,9 @@ export function winRate(won: number, lost: number): number | null {
 
 /** Each funnel stage's share of the value at the stage before, as a whole percentage. */
 export function sharesOfPrevious(values: number[]): (number | null)[] {
-  return values.map((v, i) => (i === 0 || values[i - 1] === 0 ? null : Math.round((v / values[i - 1]) * 100)));
+  return values.map((v, i) =>
+    i === 0 || values[i - 1] === 0 ? null : Math.round((v / values[i - 1]) * 100),
+  );
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;

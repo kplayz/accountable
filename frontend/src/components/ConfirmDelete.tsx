@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { deleteActivity } from "@/api/activities";
@@ -16,7 +16,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { activityDeleteText, contactDeleteText, dealDeleteText, organizationDeleteText } from "@/lib/deleteImpact";
+import {
+  activityDeleteText,
+  contactDeleteText,
+  dealDeleteText,
+  organizationDeleteText,
+} from "@/lib/deleteImpact";
 
 export type DeleteKind = "organization" | "contact" | "deal" | "activity";
 
@@ -30,12 +35,11 @@ type Props = {
   onDeleted?: () => void;
 };
 
-async function loadImpact(kind: DeleteKind, id: number) {
-  if (kind === "organization") return organizationImpact(id);
-  if (kind === "contact") return contactImpact(id);
-  if (kind === "deal") return dealImpact(id);
-  return null;
-}
+const IMPACT = {
+  organization: organizationImpact,
+  contact: contactImpact,
+  deal: dealImpact,
+};
 
 function sentence(kind: DeleteKind, name: string, impact: unknown): string {
   if (kind === "organization") return organizationDeleteText(name, impact as OrganizationImpact);
@@ -44,15 +48,21 @@ function sentence(kind: DeleteKind, name: string, impact: unknown): string {
   return activityDeleteText(name);
 }
 
-const REMOVE = { organization: deleteOrganization, contact: deleteContact, deal: deleteDeal, activity: deleteActivity };
+const REMOVE = {
+  organization: deleteOrganization,
+  contact: deleteContact,
+  deal: deleteDeal,
+  activity: deleteActivity,
+};
 
 /** R13: asks first, names the record, and says what happens to the linked records, with counts. */
 export function ConfirmDelete({ open, onOpenChange, kind, record, onDeleted }: Props) {
   const [busy, setBusy] = useState(false);
   const impact = useQuery({
     queryKey: ["delete-impact", kind, record.id],
-    queryFn: () => loadImpact(kind, record.id),
-    enabled: open && kind !== "activity",
+    // An activity's sentence needs nothing from the server.
+    queryFn: kind === "activity" ? skipToken : () => IMPACT[kind](record.id),
+    enabled: open,
     gcTime: 0,
     staleTime: 0,
   });
@@ -65,7 +75,9 @@ export function ConfirmDelete({ open, onOpenChange, kind, record, onDeleted }: P
       await REMOVE[kind](record.id);
     } catch {
       setBusy(false);
-      toast.error(`Couldn't delete ${kind === "activity" ? `the ${record.name}` : record.name}. Try again.`);
+      toast.error(
+        `Couldn't delete ${kind === "activity" ? `the ${record.name}` : record.name}. Try again.`,
+      );
       return;
     }
     onOpenChange(false);
@@ -75,7 +87,8 @@ export function ConfirmDelete({ open, onOpenChange, kind, record, onDeleted }: P
     // Reload everything except the queries about the deleted record (its own and its delete
     // impact), which would only find a 404.
     const aboutDeleted = (key: readonly unknown[]) =>
-      (key[0] === kind && key[1] === record.id) || (key[0] === "delete-impact" && key[1] === kind && key[2] === record.id);
+      (key[0] === kind && key[1] === record.id) ||
+      (key[0] === "delete-impact" && key[1] === kind && key[2] === record.id);
     await queryClient.cancelQueries({ predicate: (query) => aboutDeleted(query.queryKey) });
     void queryClient.invalidateQueries({ predicate: (query) => !aboutDeleted(query.queryKey) });
   }
@@ -85,7 +98,11 @@ export function ConfirmDelete({ open, onOpenChange, kind, record, onDeleted }: P
       <AlertDialogContent>
         <AlertDialogTitle>{label}</AlertDialogTitle>
         <AlertDialogDescription>
-          {ready ? sentence(kind, record.name, impact.data) : impact.isError ? "Couldn't check what this deletes. Try again." : "Checking what this deletes"}
+          {ready
+            ? sentence(kind, record.name, impact.data)
+            : impact.isError
+              ? "Couldn't check what this deletes. Try again."
+              : "Checking what this deletes"}
         </AlertDialogDescription>
         <AlertDialogFooter>
           <AlertDialogCancel asChild>

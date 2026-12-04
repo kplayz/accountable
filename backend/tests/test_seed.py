@@ -1,11 +1,13 @@
 """Spec 3.8: the sample data, its exact counts, and the same data each run."""
 
 import threading
+from collections.abc import Sequence
 from datetime import date, timedelta
+from itertools import pairwise
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import event, select
+from sqlalchemy import Row, event, select
 
 from backend.db import activities, contacts, deals, make_engine, organizations
 from backend.main import create_app
@@ -15,7 +17,7 @@ from backend.seed import add_months, reset
 DAYS = [date(2026, 12, 3), date(2027, 1, 1), date(2026, 7, 31), date(2028, 2, 29)]
 
 
-def load(db_file, today: date) -> dict[str, list]:
+def load(db_file, today: date) -> dict[str, Sequence[Row]]:
     engine = make_engine(db_file)
     reset(engine, today)
     with engine.connect() as conn:
@@ -67,8 +69,17 @@ def test_values_in_range_and_in_steps_of_500(seeded):
     for deal in seeded["deals"]:
         assert 10_000 <= deal.value <= 250_000
         assert deal.value % 500 == 0
-        assert deal.probability == {"new": 10, "qualified": 25, "proposal": 50, "negotiation": 75,
-                                    "won": 100, "lost": 0}[deal.stage]
+        assert (
+            deal.probability
+            == {
+                "new": 10,
+                "qualified": 25,
+                "proposal": 50,
+                "negotiation": 75,
+                "won": 100,
+                "lost": 0,
+            }[deal.stage]
+        )
 
 
 def test_main_contacts_work_at_their_deals_organization(seeded):
@@ -80,7 +91,9 @@ def test_main_contacts_work_at_their_deals_organization(seeded):
 
 def test_every_won_deals_main_contact_is_a_customer_with_an_entry(seeded):
     status = {c.id: c.status for c in seeded["contacts"]}
-    customers = {d.main_contact_id for d in seeded["deals"] if d.stage == "won" and d.main_contact_id}
+    customers = {
+        d.main_contact_id for d in seeded["deals"] if d.stage == "won" and d.main_contact_id
+    }
     assert customers
     for contact_id in customers:
         assert status[contact_id] == "customer"
@@ -101,7 +114,7 @@ def test_furthest_stages_match_the_stage_entries(seeded):
         reached = ["new"] + [a.to_stage for a in entries if a.to_stage != "lost"]
         assert deal.furthest_stage == max(reached, key=FURTHEST_ORDER.index), deal.name
         assert (entries[-1].to_stage if entries else "new") == deal.stage, deal.name
-        for before, after in zip(entries, entries[1:]):
+        for before, after in pairwise(entries):
             assert before.to_stage == after.from_stage
         if entries:
             assert entries[0].from_stage == "new"
@@ -136,7 +149,10 @@ def test_activities_are_in_the_past_year_and_never_in_the_future(seeded):
 
 def test_two_runs_on_the_same_day_give_the_same_data(db_file, tmp_path):
     def strip(rows):
-        return [tuple(v for k, v in r._mapping.items() if k not in ("created_at", "updated_at")) for r in rows]
+        return [
+            tuple(v for k, v in r._mapping.items() if k not in ("created_at", "updated_at"))
+            for r in rows
+        ]
 
     first = load(db_file, date(2026, 12, 3))
     second = load(tmp_path / "second.db", date(2026, 12, 3))
@@ -153,7 +169,9 @@ def test_the_exact_counts_hold_on_awkward_days(db_file, monkeypatch, today):
     assert all(d.close_date <= today + timedelta(days=150) for d in open_deals)
     assert sum(d.stage == "won" and d.close_date >= cutoff for d in data["deals"]) == 4
     assert sum(d.stage == "lost" and d.close_date >= cutoff for d in data["deals"]) == 3
-    assert any(d.stage == "won" and today.replace(day=1) <= d.close_date <= today for d in data["deals"])
+    assert any(
+        d.stage == "won" and today.replace(day=1) <= d.close_date <= today for d in data["deals"]
+    )
 
     waiting = [a for a in data["activities"] if a.follow_up_date and not a.follow_up_done]
     assert sum(a.follow_up_date < today for a in waiting) == 5
@@ -170,7 +188,9 @@ def test_the_exact_counts_hold_on_awkward_days(db_file, monkeypatch, today):
     assert board["won_this_month"]["count"] >= 1
     revenue = [m["revenue"] for m in board["months"]]
     assert sum(revenue[6:]) > sum(revenue[:6])
-    assert [f["value"] for f in board["funnel"]] == sorted((f["value"] for f in board["funnel"]), reverse=True)
+    assert [f["value"] for f in board["funnel"]] == sorted(
+        (f["value"] for f in board["funnel"]), reverse=True
+    )
 
 
 def test_reset_replaces_existing_data(db_file):
@@ -199,7 +219,9 @@ def test_reset_waits_for_a_save_the_running_app_makes_at_the_same_moment(client,
     statuses: list[int] = []
     saver = threading.Thread(
         target=lambda: statuses.append(
-            client.patch(f"/api/organizations/{org_id}", json={"notes": "Saved during the seed"}).status_code
+            client.patch(
+                f"/api/organizations/{org_id}", json={"notes": "Saved during the seed"}
+            ).status_code
         )
     )
 

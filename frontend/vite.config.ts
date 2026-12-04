@@ -59,5 +59,15 @@ export default defineConfig(({ mode }) => ({
     // A time zone west of UTC, so a date that slips by a day shows up in the tests.
     env: { TZ: "America/Los_Angeles" },
     css: false,
+    // One worker per logical core overloads the CPU: on an 8-core laptop, tests that take 0.7s
+    // alone took over 5s and timed out. Half as many workers finish sooner, with no timeouts.
+    maxWorkers: "50%",
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/**/*.test.{ts,tsx}", "src/test/**"],
+      reporter: [["text", { skipFull: true }]],
+      thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },
+    },
   },
 }));

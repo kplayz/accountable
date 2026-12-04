@@ -58,8 +58,13 @@ export function DataTable<T extends { id: number }>({
   const navigate = useNavigate();
   const searchId = useId();
   const [query, setQuery] = useState("");
-  const [sorting, setSorting] = useState<SortingState>([{ id: initialSort.id, desc: !!initialSort.desc }]);
-  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: PAGE_SIZE });
+  const [sorting, setSorting] = useState<SortingState>([
+    { id: initialSort.id, desc: !!initialSort.desc },
+  ]);
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: PAGE_SIZE,
+  });
 
   const filtered = useMemo(
     () => searchRows(rows, query, (row) => columns.map((c) => c.text(row))),
@@ -111,7 +116,10 @@ export function DataTable<T extends { id: number }>({
           <label htmlFor={searchId} className="sr-only">
             Search {noun}
           </label>
-          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted"
+          />
           <input
             id={searchId}
             type="search"
@@ -137,7 +145,9 @@ export function DataTable<T extends { id: number }>({
                 return (
                   <th
                     key={header.id}
-                    aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none"}
+                    aria-sort={
+                      sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none"
+                    }
                     className={cn(
                       // 10px each side, as on the cells: with 12px, the seven columns of contacts
                       // run past their panel at 1280 wide.
@@ -230,16 +240,29 @@ export function DataTable<T extends { id: number }>({
       )}
 
       {pageCount > 1 && (
-        <nav aria-label="Pages" className="mt-4 flex items-center justify-end gap-3 text-[13px] text-ink-muted">
+        <nav
+          aria-label="Pages"
+          className="mt-4 flex items-center justify-end gap-3 text-[13px] text-ink-muted"
+        >
           <span>
             <span className="num">{first.toLocaleString("en-US")}</span> to{" "}
             <span className="num">{last.toLocaleString("en-US")}</span> of{" "}
             <span className="num">{filtered.length.toLocaleString("en-US")}</span>
           </span>
-          <Button variant="secondary" size="sm" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!table.getCanPreviousPage()}
+            onClick={() => table.previousPage()}
+          >
             Previous
           </Button>
-          <Button variant="secondary" size="sm" disabled={!table.getCanNextPage()} onClick={() => table.nextPage()}>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={!table.getCanNextPage()}
+            onClick={() => table.nextPage()}
+          >
             Next
           </Button>
         </nav>

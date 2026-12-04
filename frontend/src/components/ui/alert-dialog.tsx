@@ -6,7 +6,11 @@ export const AlertDialog = AlertPrimitive.Root;
 export const AlertDialogCancel = AlertPrimitive.Cancel;
 export const AlertDialogAction = AlertPrimitive.Action;
 
-export function AlertDialogContent({ className, children, ...props }: ComponentProps<typeof AlertPrimitive.Content>) {
+export function AlertDialogContent({
+  className,
+  children,
+  ...props
+}: ComponentProps<typeof AlertPrimitive.Content>) {
   return (
     <AlertPrimitive.Portal>
       <AlertPrimitive.Overlay className="fixed inset-0 z-40 bg-ink/40" />
@@ -23,12 +27,22 @@ export function AlertDialogContent({ className, children, ...props }: ComponentP
   );
 }
 
-export function AlertDialogTitle({ className, ...props }: ComponentProps<typeof AlertPrimitive.Title>) {
-  return <AlertPrimitive.Title className={cn("text-section font-semibold", className)} {...props} />;
+export function AlertDialogTitle({
+  className,
+  ...props
+}: ComponentProps<typeof AlertPrimitive.Title>) {
+  return (
+    <AlertPrimitive.Title className={cn("text-section font-semibold", className)} {...props} />
+  );
 }
 
-export function AlertDialogDescription({ className, ...props }: ComponentProps<typeof AlertPrimitive.Description>) {
-  return <AlertPrimitive.Description className={cn("mt-2 text-body text-ink", className)} {...props} />;
+export function AlertDialogDescription({
+  className,
+  ...props
+}: ComponentProps<typeof AlertPrimitive.Description>) {
+  return (
+    <AlertPrimitive.Description className={cn("mt-2 text-body text-ink", className)} {...props} />
+  );
 }
 
 export function AlertDialogFooter({ className, ...props }: ComponentProps<"div">) {

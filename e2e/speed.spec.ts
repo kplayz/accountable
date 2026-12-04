@@ -55,13 +55,19 @@ function pages(page: Page, total: string): Locator {
 
 /** A record page's timeline, or the line it shows when there's nothing logged. */
 function timeline(page: Page): Locator {
-  return page.getByRole("list", { name: "Timeline" }).or(page.getByText("Nothing logged yet.")).first();
+  return page
+    .getByRole("list", { name: "Timeline" })
+    .or(page.getByText("Nothing logged yet."))
+    .first();
 }
 
 test("every screen is ready within a second at full size", async ({ page }) => {
   test.setTimeout(120_000);
   const sections: [string, (page: Page) => Locator][] = [
-    ["Dashboard", (p) => p.getByRole("region", { name: "Recent activity" }).getByRole("listitem").first()],
+    [
+      "Dashboard",
+      (p) => p.getByRole("region", { name: "Recent activity" }).getByRole("listitem").first(),
+    ],
     ["Organizations", (p) => pages(p, "500")],
     ["Contacts", (p) => pages(p, "2,000")],
     ["Deals", (p) => pages(p, "1,000")],
@@ -97,7 +103,11 @@ test("every screen is ready within a second at full size", async ({ page }) => {
     await sidebar(page, section).click();
     const link = page.locator("tbody tr").first().getByRole("link").first();
     const name = (await link.textContent())!;
-    times[label] = await timed(link, page.getByRole("heading", { level: 1, name, exact: true }), timeline(page));
+    times[label] = await timed(
+      link,
+      page.getByRole("heading", { level: 1, name, exact: true }),
+      timeline(page),
+    );
   }
 
   console.log(

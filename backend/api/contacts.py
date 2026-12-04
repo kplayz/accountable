@@ -53,7 +53,9 @@ def contact_out(row: Any) -> dict[str, Any]:
 def load_contact(conn: Connection, contact_id: int) -> dict[str, Any]:
     require(conn, contacts, contact_id, "Contact")
     out = contact_out(conn.execute(contact_query().where(contacts.c.id == contact_id)).one())
-    their_deals = deal_query().where(deals.c.main_contact_id == contact_id).order_by(deals.c.close_date)
+    their_deals = (
+        deal_query().where(deals.c.main_contact_id == contact_id).order_by(deals.c.close_date)
+    )
     out["main_contact_deals"] = [deal_out(r) for r in conn.execute(their_deals)]
     return out
 
@@ -61,7 +63,9 @@ def load_contact(conn: Connection, contact_id: int) -> dict[str, Any]:
 def check_organization(conn: Connection, organization_id: int | None) -> None:
     if organization_id is None:
         return
-    found = conn.execute(select(organizations.c.id).where(organizations.c.id == organization_id)).first()
+    found = conn.execute(
+        select(organizations.c.id).where(organizations.c.id == organization_id)
+    ).first()
     if found is None:
         raise field_error("organization_id", "Choose an organization, or leave it empty.")
 
@@ -77,7 +81,9 @@ def list_contacts(conn: Conn, status: Status | None = None) -> list[dict[str, An
 @router.post("/contacts", status_code=201, response_model=ContactDetail)
 def create_contact(body: ContactIn, conn: Conn) -> dict[str, Any]:
     check_organization(conn, body.organization_id)
-    contact_id = conn.execute(insert(contacts).values(**body.model_dump())).inserted_primary_key[0]
+    contact_id = conn.execute(
+        insert(contacts).values(**body.model_dump()).returning(contacts.c.id)
+    ).scalar_one()
     return load_contact(conn, contact_id)
 
 

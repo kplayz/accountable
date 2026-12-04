@@ -20,7 +20,11 @@ export function DashboardPage() {
     <>
       <PageHeader
         title="Dashboard"
-        below={<p className="mt-0.5 font-serif text-[21px] text-ink-muted italic">{formatLongDay(today)}</p>}
+        below={
+          <p className="mt-0.5 font-serif text-[21px] text-ink-muted italic">
+            {formatLongDay(today)}
+          </p>
+        }
       />
       <QueryState query={dashboard} what="the dashboard">
         {(data) => (

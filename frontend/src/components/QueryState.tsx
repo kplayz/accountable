@@ -23,7 +23,10 @@ export function QueryState<T>({
       return <EmptyState line={`This ${what} doesn't exist any more.`} />;
     }
     return (
-      <div role="alert" className="flex items-center justify-between gap-4 rounded-panel bg-panel px-6 py-5">
+      <div
+        role="alert"
+        className="flex items-center justify-between gap-4 rounded-panel bg-panel px-6 py-5"
+      >
         <p>Couldn't load {what}. Try again.</p>
         <Button variant="secondary" onClick={() => query.refetch()}>
           Try again

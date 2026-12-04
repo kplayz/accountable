@@ -26,7 +26,9 @@ function deal(stage: Stage, position: number, fields: Partial<Deal> = {}): Deal 
     main_contact: null,
     stage,
     value: 10_000,
-    probability: { new: 10, qualified: 25, proposal: 50, negotiation: 75, won: 100, lost: 0 }[stage],
+    probability: { new: 10, qualified: 25, proposal: 50, negotiation: 75, won: 100, lost: 0 }[
+      stage
+    ],
     close_date: "2027-01-15",
     position,
     furthest_stage: stage,
@@ -74,7 +76,11 @@ describe("figures", () => {
       deal("won", 0, { value: 74_000, close_date: "2026-12-02" }),
       deal("won", 1, { value: 50_000, close_date: "2026-06-01" }),
     ];
-    expect(columnTotals(deals, "won", TODAY)).toEqual({ count: 1, value: 74_000, expected: 74_000 });
+    expect(columnTotals(deals, "won", TODAY)).toEqual({
+      count: 1,
+      value: 74_000,
+      expected: 74_000,
+    });
   });
 });
 
@@ -118,7 +124,10 @@ describe("applyMove", () => {
 
     const atBottom = applyMove(all, moving.id, "won", null);
     const wonOrder = (deals: Deal[]) =>
-      deals.filter((d) => d.stage === "won").sort((a, b) => a.position - b.position).map((d) => d.name);
+      deals
+        .filter((d) => d.stage === "won")
+        .sort((a, b) => a.position - b.position)
+        .map((d) => d.name);
     expect(wonOrder(atBottom)).toEqual(["Recent", "Hidden", "Moving"]);
 
     const atTop = applyMove(all, moving.id, "won", recent.id);
@@ -154,7 +163,10 @@ describe("board columns while dragging", () => {
 
   it("places a card in another column, or at a new place in its own", () => {
     const columns = { ...empty, new: [1, 2, 3], qualified: [4, 5] };
-    expect(placeCard(columns, 2, "qualified", 1)).toMatchObject({ new: [1, 3], qualified: [4, 2, 5] });
+    expect(placeCard(columns, 2, "qualified", 1)).toMatchObject({
+      new: [1, 3],
+      qualified: [4, 2, 5],
+    });
     expect(placeCard(columns, 1, "new", 2)).toMatchObject({ new: [2, 3, 1] });
     expect(placeCard(columns, 3, "lost", 9)).toMatchObject({ new: [1, 2], lost: [3] });
     expect(columns.new).toEqual([1, 2, 3]);

@@ -40,7 +40,9 @@ def create_app(db_path: Path | str | None = None) -> FastAPI:
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
-        return JSONResponse(status_code=422, content={"detail": friendly_errors(list(exc.errors()))})
+        return JSONResponse(
+            status_code=422, content={"detail": friendly_errors(list(exc.errors()))}
+        )
 
     from backend.api import activities, contacts, dashboard, deals, organizations
 

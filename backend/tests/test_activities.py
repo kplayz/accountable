@@ -1,6 +1,6 @@
 """R17, R22, R23: notes, calls and emails, automatic entries, and follow-ups."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -10,22 +10,30 @@ from backend.tests.conftest import ok
 def test_a_note_call_or_email_can_be_logged_edited_and_deleted(client, make_contact):
     contact = make_contact()
     for kind in ("note", "call", "email"):
-        body = {"kind": kind, "contact_id": contact["id"], "description": f"A {kind}",
-                "occurred_at": "2026-12-01T17:15:00Z"}
+        body = {
+            "kind": kind,
+            "contact_id": contact["id"],
+            "description": f"A {kind}",
+            "occurred_at": "2026-12-01T17:15:00Z",
+        }
         entry = ok(client.post("/api/activities", json=body), 201)
         assert entry["kind"] == kind and entry["occurred_at"] == "2026-12-01T17:15:00Z"
         assert entry["contact"]["name"] == "Dana Reyes" and entry["deal"] is None
-        edited = ok(client.patch(f"/api/activities/{entry['id']}", json={"description": "Changed", "kind": "email"}))
+        edited = ok(
+            client.patch(
+                f"/api/activities/{entry['id']}", json={"description": "Changed", "kind": "email"}
+            )
+        )
         assert edited["description"] == "Changed" and edited["kind"] == "email"
         ok(client.delete(f"/api/activities/{entry['id']}"), 204)
     assert ok(client.get(f"/api/contacts/{contact['id']}/timeline")) == []
 
 
 def test_when_defaults_to_now_in_utc(log_activity, make_contact):
-    before = datetime.now(timezone.utc).replace(microsecond=0)
+    before = datetime.now(UTC).replace(microsecond=0)
     entry = log_activity(make_contact())
-    when = datetime.strptime(entry["occurred_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-    assert before - timedelta(seconds=1) <= when <= datetime.now(timezone.utc) + timedelta(seconds=1)
+    when = datetime.strptime(entry["occurred_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+    assert before - timedelta(seconds=1) <= when <= datetime.now(UTC) + timedelta(seconds=1)
 
 
 def test_a_time_with_an_offset_is_stored_in_utc(log_activity, make_contact):

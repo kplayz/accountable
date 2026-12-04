@@ -62,6 +62,32 @@ The MVP's Build stage is done: all eight phases in `docs/changes/mvp/plan.md`, e
   - AGENTS.md says to read `docs/spec.md` first, and only the current branch's change folder. REVIEW.md has a new pass that flags code the spec doesn't describe.
   - `npm test` passed afterwards: Vitest 100, pytest 169, Playwright 61.
 - **Coding standards:** the project owner wrote `docs/STANDARDS.md`. AGENTS.md points to it, and REVIEW.md has a pass that checks each change against it.
+- **`npm run check`**, on the `harness` branch: every check, then every test, in one command. Spec 3.9 lists the checks and their rules, and AGENTS.md says to run it before calling work done.
+  - It runs Prettier, ESLint, ruff format, ruff check, tsc, ty and gitleaks, then `npm test`'s three suites. Vitest and pytest now fail below 80% coverage. `npm run check:quick` skips the end-to-end tests, and `npm run format` fixes the formatting.
+  - Setup choices:
+    - ESLint is version 10. jsx-a11y hasn't added 10 to its supported versions, but it uses none of the APIs that 10 removed, so `package.json` overrides its peer range.
+    - TypeScript 7 has no JavaScript API, so typescript-eslint reads the code with TypeScript 6. That's installed at the root under the name `typescript`, while the frontend's `tsc` stays on 7.
+    - `.gitattributes` keeps LF line endings on every computer. Git for Windows' default `autocrlf` checked files out with CRLF, and Prettier's check rejects those, so a fresh clone on Windows would have failed.
+    - gitleaks scans git history with its default rules, then the files on disk, skipping the git-ignored `.env` and `.venv/`. Its own list already skips installed Python packages on Mac and Linux, but not Windows' `.venv\Lib\site-packages`, where it flagged two lines of SQLAlchemy.
+    - In `e2e/` only, ESLint's `no-empty-pattern` allows an empty `{}` as a parameter. Playwright needs one for a fixture that uses no other fixture. The owner chose this.
+    - Vitest runs on half the logical cores. With one worker per core, the CPU was overloaded: on this 8-core laptop, dialog tests that take 0.7s alone took over 5s and timed out, with or without coverage. With half as many workers, the whole suite finishes a little sooner and its slowest test takes about 2s.
+  - What the checks found, all fixed with no disable comments or ignores:
+    - Formatting: Prettier changed most frontend and e2e files, mostly wrapping lines past 100 characters, and ruff format changed 25 backend files.
+    - ESLint: four form functions had a complexity over 15: the contact form at 35, the deal form at 33, the organization form at 19, and the activity form at 16. They now get their starting values from a plain function, and the organization pickers moved into their own components.
+    - ESLint, autoFocus: the four dialogs no longer use the autoFocus prop. Radix puts focus on Name by itself. In the activity dialog it would land on the Note radio, even when editing a call, so that dialog uses Radix's own focus hook to start on Description, as before.
+    - ESLint, other findings: the record picker's combobox now says which list it controls. The three forms use `useWatch` in place of `watch`. The one warning left is TanStack Table's `useReactTable`, which has no alternative; warnings don't fail the check.
+    - ruff: 24 findings under ruff 0.17's default rules. The biggest was `build` in `seed.py`, at complexity 47. It's now a list of steps, and the sample data is identical before and after, compared table by table on four days, leap day included.
+    - ty, 31 findings:
+      - New ids are read back with `RETURNING`.
+      - The PATCH models type their fields as `X | None`. The API behaves the same: 1,703 request bodies gave the same answers before and after. The one difference is that `/openapi.json` now lists null as allowed for those fields, although the API still refuses it with the same message.
+      - The 13 `# type: ignore` comments in `schemas.py` are gone.
+    - Coverage: frontend unit tests covered 36%. 26 new test files cover every page, dialog, the dashboard and its charts, the board by keyboard and mouse, the routes and the API client, through what a person sees, with only `fetch` stubbed. The backend was already at 98%.
+  - A bug found by the new board tests and fixed: after a drop, the board ignores clicks for 60ms, because a mouse drag ends with one. If the board closed in that time, its timer outlived it and could stop the next board ignoring the click that ends a drag, which then opened the deal. The board now clears the timer when it closes. A new test fails without the fix.
+  - Noticed, not changed:
+    - Spec 2.5 says every note, call and email in a timeline has Edit and Delete, but an organization's timeline is read-only on purpose, according to a comment in `Timeline.tsx`.
+    - The deal form's "Choose the organization first." hint isn't linked to the Main contact picker, so screen readers don't read it.
+    - A card moved into another column is briefly announced as "place 1 of 1" before the correct "place 1 of 2".
+  - `npm run check` passed afterwards: every check clean, then Vitest 317 (43 files), pytest 171 and Playwright 61. Frontend coverage is 98.8% of statements, 96.7% of branches, 99.4% of functions and 99.4% of lines; backend coverage is 98.1%.
 
 ## Install and run
 
@@ -69,7 +95,9 @@ The MVP's Build stage is done: all eight phases in `docs/changes/mvp/plan.md`, e
    - Node.js 24 or later, from nodejs.org
    - uv, the Python tool, from docs.astral.sh/uv
    - Chrome or Edge. The tests use Chrome.
+   - gitleaks, for `npm run check` only, from github.com/gitleaks/gitleaks (on Windows, `winget install Gitleaks.Gitleaks`; on a Mac, `brew install gitleaks`)
 2. In this folder, run `npm install` once. It installs everything else, Python included.
 3. Run `npm run dev`. The app opens in the browser at http://127.0.0.1:5173 with the sample data. Stop it with Ctrl+C.
 4. To start again from the sample data, run `npm run seed`. It works with the app running or stopped; refresh the page afterwards.
 5. To run every test, run `npm test`. It uses its own copy of the data, so it never changes yours. It runs all three suites even if one fails, and the table at the end shows which failed.
+6. To run every check as well as every test, run `npm run check`. `npm run format` fixes any formatting it finds.

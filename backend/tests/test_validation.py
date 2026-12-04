@@ -31,7 +31,9 @@ def test_names_are_trimmed_and_200_characters_is_fine(client):
 
 def test_an_edit_cannot_clear_a_name(client, make_org):
     org = make_org()
-    assert field_errors(client.patch(f"/api/organizations/{org['id']}", json={"name": None}))["name"]
+    assert field_errors(client.patch(f"/api/organizations/{org['id']}", json={"name": None}))[
+        "name"
+    ]
 
 
 def test_a_website_gets_https_when_it_has_no_scheme(make_org):
@@ -40,7 +42,9 @@ def test_a_website_gets_https_when_it_has_no_scheme(make_org):
     assert make_org("C", website="  ")["website"] is None
 
 
-@pytest.mark.parametrize("email", ["dana", "dana@", "dana@harbor", "@harbor.example", "da na@harbor.example"])
+@pytest.mark.parametrize(
+    "email", ["dana", "dana@", "dana@harbor", "@harbor.example", "da na@harbor.example"]
+)
 def test_a_bad_email_gets_a_message(client, email):
     errors = field_errors(client.post("/api/contacts", json={"name": "Dana", "email": email}))
     assert errors["email"] == "Enter an email address like dana@example.com."
@@ -54,16 +58,33 @@ def test_a_good_email_or_none_is_fine(make_contact):
 def test_unknown_stage_status_or_kind(client, make_org, make_contact):
     org = make_org()
     contact = make_contact(organization=org)
-    assert "status" in field_errors(client.post("/api/contacts", json={"name": "X", "status": "vip"}))
-    body = {"name": "D", "organization_id": org["id"], "stage": "maybe", "value": 1, "close_date": "2027-01-01"}
+    assert "status" in field_errors(
+        client.post("/api/contacts", json={"name": "X", "status": "vip"})
+    )
+    body = {
+        "name": "D",
+        "organization_id": org["id"],
+        "stage": "maybe",
+        "value": 1,
+        "close_date": "2027-01-01",
+    }
     assert field_errors(client.post("/api/deals", json=body))["stage"] == "Choose a stage."
     activity = {"kind": "meeting", "contact_id": contact["id"], "description": "Hi"}
-    assert field_errors(client.post("/api/activities", json=activity))["kind"] == "Choose note, call or email."
+    assert (
+        field_errors(client.post("/api/activities", json=activity))["kind"]
+        == "Choose note, call or email."
+    )
 
 
 def deal_body(org: dict, **fields) -> dict:
-    return {"name": "Website rebuild", "organization_id": org["id"], "stage": "new", "value": 1000,
-            "close_date": "2027-01-01", **fields}
+    return {
+        "name": "Website rebuild",
+        "organization_id": org["id"],
+        "stage": "new",
+        "value": 1000,
+        "close_date": "2027-01-01",
+        **fields,
+    }
 
 
 @pytest.mark.parametrize(
@@ -98,20 +119,31 @@ def test_value_and_probability_limits_are_accepted(make_org, make_deal):
     assert make_deal(org, value=100_000_000, probability=100)["probability"] == 100
 
 
-def test_a_main_contact_from_another_organization_is_refused(client, make_org, make_contact, make_deal):
+def test_a_main_contact_from_another_organization_is_refused(
+    client, make_org, make_contact, make_deal
+):
     harbor = make_org()
     fernhill = make_org("Fernhill Bank")
     priya = make_contact("Priya Natarajan", fernhill)
-    errors = field_errors(client.post("/api/deals", json=deal_body(harbor, main_contact_id=priya["id"])))
+    errors = field_errors(
+        client.post("/api/deals", json=deal_body(harbor, main_contact_id=priya["id"]))
+    )
     assert errors["main_contact_id"] == "Choose a contact who works at this organization."
     deal = make_deal(harbor)
-    errors = field_errors(client.patch(f"/api/deals/{deal['id']}", json={"main_contact_id": priya["id"]}))
+    errors = field_errors(
+        client.patch(f"/api/deals/{deal['id']}", json={"main_contact_id": priya["id"]})
+    )
     assert "main_contact_id" in errors
 
 
 def test_done_needs_a_follow_up_date(client, make_contact):
     contact = make_contact()
-    body = {"kind": "call", "contact_id": contact["id"], "description": "Hi", "follow_up_done": True}
+    body = {
+        "kind": "call",
+        "contact_id": contact["id"],
+        "description": "Hi",
+        "follow_up_done": True,
+    }
     errors = field_errors(client.post("/api/activities", json=body))
     assert errors["follow_up_done"] == "Set a follow-up date before marking it done."
 
@@ -129,14 +161,19 @@ def test_an_activity_is_on_exactly_one_contact_or_deal(client, make_org, make_co
 def test_an_activity_needs_a_description(client, make_contact):
     contact = make_contact()
     body = {"kind": "note", "contact_id": contact["id"], "description": "  "}
-    assert field_errors(client.post("/api/activities", json=body))["description"] == "Enter a description."
+    assert (
+        field_errors(client.post("/api/activities", json=body))["description"]
+        == "Enter a description."
+    )
 
 
 def test_a_before_id_from_another_column_is_refused(client, make_org, make_deal):
     org = make_org()
     moving = make_deal(org, "Moving", stage="new")
     elsewhere = make_deal(org, "Elsewhere", stage="proposal")
-    response = client.post(f"/api/deals/{moving['id']}/move", json={"stage": "qualified", "before_id": elsewhere["id"]})
+    response = client.post(
+        f"/api/deals/{moving['id']}/move", json={"stage": "qualified", "before_id": elsewhere["id"]}
+    )
     assert "before_id" in field_errors(response)
     assert ok(client.get(f"/api/deals/{moving['id']}"))["stage"] == "new"
     assert ok(client.get(f"/api/deals/{moving['id']}/timeline")) == []

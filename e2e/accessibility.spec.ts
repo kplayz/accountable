@@ -1,7 +1,16 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { apiGet, card, column, contactByName, type Deal, dealByName, dragCard, orgByName } from "./helpers";
+import {
+  apiGet,
+  card,
+  column,
+  contactByName,
+  type Deal,
+  dealByName,
+  dragCard,
+  orgByName,
+} from "./helpers";
 
 // Q8: keyboard access, a visible focus ring, labelled fields and readable contrast. axe checks
 // every screen and every dialog for serious and critical problems, contrast included.
@@ -11,7 +20,13 @@ async function expectNoSeriousProblems(page: Page, where: string) {
   const results = await new AxeBuilder({ page }).analyze();
   const serious = results.violations
     .filter((v) => v.impact === "serious" || v.impact === "critical")
-    .map((v) => `${v.id} (${v.impact}): ${v.help}, at ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join("; ")}`);
+    .map(
+      (v) =>
+        `${v.id} (${v.impact}): ${v.help}, at ${v.nodes
+          .map((n) => n.target.join(" "))
+          .slice(0, 3)
+          .join("; ")}`,
+    );
   expect(serious, `axe on ${where}`).toEqual([]);
 }
 
@@ -86,7 +101,11 @@ test("axe finds no serious problems in any dialog or picker", async ({ page }) =
   await page.getByRole("button", { name: "Add organization" }).click();
   await check(page.getByRole("dialog", { name: "Add organization" }), "Add organization");
   await close(page.getByRole("dialog", { name: "Add organization" }));
-  await page.locator("tbody tr").first().getByRole("button", { name: /^Delete / }).click();
+  await page
+    .locator("tbody tr")
+    .first()
+    .getByRole("button", { name: /^Delete / })
+    .click();
   await check(page.getByRole("alertdialog"), "the delete question");
   await close(page.getByRole("alertdialog"));
 
@@ -115,7 +134,11 @@ test("axe finds no serious problems in any dialog or picker", async ({ page }) =
   await log.getByLabel("Description").fill("Checked the dialog");
   await log.getByRole("button", { name: "Log activity" }).click();
   await expect(log).toBeHidden();
-  await page.getByRole("list", { name: "Timeline" }).getByRole("button", { name: "Edit note" }).first().click();
+  await page
+    .getByRole("list", { name: "Timeline" })
+    .getByRole("button", { name: "Edit note" })
+    .first()
+    .click();
   await check(page.getByRole("dialog", { name: "Edit note" }), "Edit note");
   await close(page.getByRole("dialog", { name: "Edit note" }));
 
@@ -134,19 +157,19 @@ test("axe finds no serious problems in any dialog or picker", async ({ page }) =
   await open(page, "/pipeline", "Pipeline");
   const moving = (await apiGet<Deal[]>("/deals")).find((d) => d.stage === "negotiation")!;
   await dragCard(page, card(page, moving.name), column(page, "Won").getByRole("link").first());
-  await check(page.getByRole("dialog", { name: "Set the close date to today?" }), "the close date question");
+  await check(
+    page.getByRole("dialog", { name: "Set the close date to today?" }),
+    "the close date question",
+  );
 });
 
-test("Tab reaches the sidebar and the table's actions, with a visible focus ring", async ({ page }) => {
+test("Tab reaches the sidebar and the table's actions, with a visible focus ring", async ({
+  page,
+}) => {
   await open(page, "/organizations", "Organizations");
   const first = (await page.locator("tbody tr").first().getByRole("link").first().textContent())!;
   const sidebar = ["Dashboard", "Organizations", "Contacts", "Deals", "Pipeline"];
-  const wanted = [
-    ...sidebar,
-    "Add organization",
-    `Edit ${first}`,
-    `Delete ${first}`,
-  ];
+  const wanted = [...sidebar, "Add organization", `Edit ${first}`, `Delete ${first}`];
   const reached: string[] = [];
   for (let i = 0; i < 40 && reached.length < wanted.length; i++) {
     await page.keyboard.press("Tab");
@@ -162,7 +185,9 @@ test("Tab reaches the sidebar and the table's actions, with a visible focus ring
   expect(reached).toEqual(wanted);
 });
 
-test("every field in every form has a label, and Tab reaches each one with a focus ring", async ({ page }) => {
+test("every field in every form has a label, and Tab reaches each one with a focus ring", async ({
+  page,
+}) => {
   const deal = await dealByName("Website rebuild");
   const forms: [string, string, string][] = [
     ["/organizations", "Add organization", "Add organization"],
@@ -188,7 +213,9 @@ test("every field in every form has a label, and Tab reaches each one with a foc
     const enabled = fields(dialog).and(dialog.locator(":enabled"));
     const keys = await enabled.evaluateAll((els) =>
       els.map((el, i) => {
-        const key = el.matches('input[type="radio"]') ? `radios ${el.getAttribute("name")}` : String(i);
+        const key = el.matches('input[type="radio"]')
+          ? `radios ${el.getAttribute("name")}`
+          : String(i);
         el.setAttribute("data-field", key);
         return key;
       }),
@@ -199,7 +226,9 @@ test("every field in every form has a label, and Tab reaches each one with a foc
     const reached = new Set<string>();
     for (let i = 0; i < 30 && reached.size < count; i++) {
       await page.keyboard.press("Tab");
-      const field = await page.evaluate(() => document.activeElement?.getAttribute("data-field") ?? null);
+      const field = await page.evaluate(
+        () => document.activeElement?.getAttribute("data-field") ?? null,
+      );
       if (field !== null && !reached.has(field)) {
         reached.add(field);
         await expectFocusRing(page, `${name}, ${field}`);

@@ -10,25 +10,22 @@ from backend.db import activities, contacts, deals
 def entries_query() -> Select:
     contact = contacts.alias("entry_contact")
     deal = deals.alias("entry_deal")
-    return (
-        select(
-            activities.c.id,
-            activities.c.kind,
-            activities.c.description,
-            activities.c.occurred_at,
-            activities.c.follow_up_date,
-            activities.c.follow_up_done,
-            activities.c.from_stage,
-            activities.c.to_stage,
-            contact.c.id.label("contact_id"),
-            contact.c.name.label("contact_name"),
-            deal.c.id.label("deal_id"),
-            deal.c.name.label("deal_name"),
-        )
-        .select_from(
-            activities.outerjoin(contact, activities.c.contact_id == contact.c.id).outerjoin(
-                deal, activities.c.deal_id == deal.c.id
-            )
+    return select(
+        activities.c.id,
+        activities.c.kind,
+        activities.c.description,
+        activities.c.occurred_at,
+        activities.c.follow_up_date,
+        activities.c.follow_up_done,
+        activities.c.from_stage,
+        activities.c.to_stage,
+        contact.c.id.label("contact_id"),
+        contact.c.name.label("contact_name"),
+        deal.c.id.label("deal_id"),
+        deal.c.name.label("deal_name"),
+    ).select_from(
+        activities.outerjoin(contact, activities.c.contact_id == contact.c.id).outerjoin(
+            deal, activities.c.deal_id == deal.c.id
         )
     )
 

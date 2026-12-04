@@ -1,6 +1,12 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, reloadEverything } from "@/api/client";
-import type { Contact, ContactDetail, ContactImpact, ContactInput, TimelineEntry } from "@/api/types";
+import type {
+  Contact,
+  ContactDetail,
+  ContactImpact,
+  ContactInput,
+  TimelineEntry,
+} from "@/api/types";
 
 /** Every contact. The status filter works on this list, so its counts come from the same data. */
 export function useContacts() {

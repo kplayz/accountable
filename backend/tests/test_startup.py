@@ -6,16 +6,17 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, insert, inspect
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError
 
 from backend import settings
 from backend.db import activities, contacts, deals, make_engine, organizations
 from backend.main import create_app
 
 
-def start(path: Path) -> tuple[TestClient, object]:
+def start(path: Path) -> tuple[TestClient, FastAPI]:
     app = create_app(path)
     return TestClient(app, base_url="http://127.0.0.1"), app
 
@@ -51,7 +52,9 @@ def test_an_emptied_database_is_not_filled_again(db_file):
     app.state.engine.dispose()
 
 
-def test_a_first_start_that_stops_while_loading_sample_data_loads_it_next_time(db_file, monkeypatch):
+def test_a_first_start_that_stops_while_loading_sample_data_loads_it_next_time(
+    db_file, monkeypatch
+):
     """The tables and the sample data go in together, so a first start that stops halfway, such as
     with Ctrl+C, leaves nothing behind, and the next start sees a new database and fills it."""
     import backend.seed
@@ -148,20 +151,86 @@ def test_the_indexes_in_3_3_exist(engine):
     ("table", "values"),
     [
         (contacts, {"name": "X", "status": "vip"}),
-        (deals, {"name": "X", "organization_id": 1, "stage": "maybe", "value": 1, "probability": 10,
-                 "close_date": "2027-01-01", "furthest_stage": "new"}),
-        (deals, {"name": "X", "organization_id": 1, "stage": "new", "value": -1, "probability": 10,
-                 "close_date": "2027-01-01", "furthest_stage": "new"}),
-        (deals, {"name": "X", "organization_id": 1, "stage": "new", "value": 1, "probability": 101,
-                 "close_date": "2027-01-01", "furthest_stage": "new"}),
-        (deals, {"name": "X", "organization_id": 1, "stage": "lost", "value": 1, "probability": 0,
-                 "close_date": "2027-01-01", "furthest_stage": "lost"}),
-        (deals, {"name": "X", "organization_id": 999, "stage": "new", "value": 1, "probability": 10,
-                 "close_date": "2027-01-01", "furthest_stage": "new"}),
-        (activities, {"kind": "meeting", "contact_id": 1, "description": "x", "occurred_at": "2026-12-01T10:00:00Z"}),
+        (
+            deals,
+            {
+                "name": "X",
+                "organization_id": 1,
+                "stage": "maybe",
+                "value": 1,
+                "probability": 10,
+                "close_date": "2027-01-01",
+                "furthest_stage": "new",
+            },
+        ),
+        (
+            deals,
+            {
+                "name": "X",
+                "organization_id": 1,
+                "stage": "new",
+                "value": -1,
+                "probability": 10,
+                "close_date": "2027-01-01",
+                "furthest_stage": "new",
+            },
+        ),
+        (
+            deals,
+            {
+                "name": "X",
+                "organization_id": 1,
+                "stage": "new",
+                "value": 1,
+                "probability": 101,
+                "close_date": "2027-01-01",
+                "furthest_stage": "new",
+            },
+        ),
+        (
+            deals,
+            {
+                "name": "X",
+                "organization_id": 1,
+                "stage": "lost",
+                "value": 1,
+                "probability": 0,
+                "close_date": "2027-01-01",
+                "furthest_stage": "lost",
+            },
+        ),
+        (
+            deals,
+            {
+                "name": "X",
+                "organization_id": 999,
+                "stage": "new",
+                "value": 1,
+                "probability": 10,
+                "close_date": "2027-01-01",
+                "furthest_stage": "new",
+            },
+        ),
+        (
+            activities,
+            {
+                "kind": "meeting",
+                "contact_id": 1,
+                "description": "x",
+                "occurred_at": "2026-12-01T10:00:00Z",
+            },
+        ),
         (activities, {"kind": "note", "description": "x", "occurred_at": "2026-12-01T10:00:00Z"}),
-        (activities, {"kind": "note", "contact_id": 1, "deal_id": 1, "description": "x",
-                      "occurred_at": "2026-12-01T10:00:00Z"}),
+        (
+            activities,
+            {
+                "kind": "note",
+                "contact_id": 1,
+                "deal_id": 1,
+                "description": "x",
+                "occurred_at": "2026-12-01T10:00:00Z",
+            },
+        ),
     ],
 )
 def test_the_tables_check_their_columns(engine, table, values):
@@ -171,15 +240,23 @@ def test_the_tables_check_their_columns(engine, table, values):
         values = {**values, "close_date": date.fromisoformat(values["close_date"])}
     with engine.begin() as conn:
         org = conn.execute(insert(organizations).values(name="Org")).inserted_primary_key[0]
-        contact = conn.execute(insert(contacts).values(name="C", organization_id=org)).inserted_primary_key[0]
+        contact = conn.execute(
+            insert(contacts).values(name="C", organization_id=org)
+        ).inserted_primary_key[0]
         conn.execute(
-            insert(deals).values(name="D", organization_id=org, stage="new", value=1, probability=10,
-                                 close_date=date(2027, 1, 1), furthest_stage="new")
+            insert(deals).values(
+                name="D",
+                organization_id=org,
+                stage="new",
+                value=1,
+                probability=10,
+                close_date=date(2027, 1, 1),
+                furthest_stage="new",
+            )
         )
         assert contact == 1
-    with pytest.raises(IntegrityError):
-        with engine.begin() as conn:
-            conn.execute(insert(table).values(**values))
+    with pytest.raises(IntegrityError), engine.begin() as conn:
+        conn.execute(insert(table).values(**values))
     with engine.begin() as conn:
         conn.execute(delete(organizations))
 
@@ -195,8 +272,10 @@ def test_saves_that_arrive_together_both_succeed(client, make_contact, log_activ
     def mark(activity_id: int, done: bool) -> int | str:
         together.wait()
         try:
-            return client.patch(f"/api/activities/{activity_id}", json={"follow_up_done": done}).status_code
-        except Exception as error:  # the test client raises the server's error rather than a 500
+            return client.patch(
+                f"/api/activities/{activity_id}", json={"follow_up_done": done}
+            ).status_code
+        except OperationalError as error:  # the test client raises it rather than sending a 500
             return type(error).__name__
 
     results = []

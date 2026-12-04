@@ -26,7 +26,8 @@ export async function apiSend<T>(method: string, path: string, body?: unknown): 
     headers: { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (!response.ok) throw new Error(`${method} ${path} gave ${response.status}: ${await response.text()}`);
+  if (!response.ok)
+    throw new Error(`${method} ${path} gave ${response.status}: ${await response.text()}`);
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
@@ -83,7 +84,9 @@ export function column(page: Page, stage: string): Locator {
 }
 
 export function card(page: Page, name: string): Locator {
-  return page.getByRole("link", { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`) });
+  return page.getByRole("link", {
+    name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`),
+  });
 }
 
 /**
@@ -94,7 +97,12 @@ export function card(page: Page, name: string): Locator {
  * target's column. A slot opens wherever the pointer first meets a card in another column and
  * pushes the cards below it down, so a diagonal glide could open it above an earlier card.
  */
-export async function dragCard(page: Page, source: Locator, target: Locator, where: "above" | "below" | "inside" = "above") {
+export async function dragCard(
+  page: Page,
+  source: Locator,
+  target: Locator,
+  where: "above" | "below" | "inside" = "above",
+) {
   await source.scrollIntoViewIfNeeded();
   const from = await source.boundingBox();
   if (!from) throw new Error("The card to drag isn't on screen.");
@@ -108,7 +116,11 @@ export async function dragCard(page: Page, source: Locator, target: Locator, whe
   if (!to) throw new Error("The drop target isn't on screen.");
   const x = to.x + to.width / 2;
   const y =
-    where === "above" ? to.y + Math.min(8, to.height / 4) : where === "below" ? to.y + to.height - 6 : to.y + to.height / 2;
+    where === "above"
+      ? to.y + Math.min(8, to.height / 4)
+      : where === "below"
+        ? to.y + to.height - 6
+        : to.y + to.height / 2;
   await page.mouse.move(startX, y, { steps: 12 });
   await page.mouse.move(x, y, { steps: 16 });
   await page.waitForTimeout(150); // let dnd-kit settle the slot under the pointer
@@ -118,11 +130,15 @@ export async function dragCard(page: Page, source: Locator, target: Locator, whe
 
 /** The page doesn't scroll sideways, and no table runs out past the panel it sits in. */
 export async function expectNoHorizontalScroll(page: Page) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
-  const tables = await page.locator("table").evaluateAll((all) =>
-    all.map((table) => table.getBoundingClientRect().width - table.parentElement!.clientWidth),
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
+  expect(overflow).toBeLessThanOrEqual(0);
+  const tables = await page
+    .locator("table")
+    .evaluateAll((all) =>
+      all.map((table) => table.getBoundingClientRect().width - table.parentElement!.clientWidth),
+    );
   for (const [i, past] of tables.entries()) {
     expect(past, `table ${i + 1} runs ${past}px past its panel`).toBeLessThanOrEqual(0);
   }
@@ -144,19 +160,18 @@ export async function chooseOption(scope: Page | Locator, label: string, option:
   await page.getByRole("option", { name: option, exact: true }).click();
 }
 
-export async function orgByName(name: string): Promise<{ id: number; name: string }> {
-  const orgs = await apiGet<{ id: number; name: string }[]>("/organizations");
+type Ref = { id: number; name: string };
+type ContactRow = Ref & { status: string; organization: Ref | null };
+
+export async function orgByName(name: string): Promise<Ref> {
+  const orgs = await apiGet<Ref[]>("/organizations");
   const org = orgs.find((o) => o.name === name);
   if (!org) throw new Error(`No organization called ${name}`);
   return org;
 }
 
-export async function contactByName(
-  name: string,
-): Promise<{ id: number; name: string; status: string; organization: { id: number; name: string } | null }> {
-  const contacts = await apiGet<{ id: number; name: string; status: string; organization: { id: number; name: string } | null }[]>(
-    "/contacts",
-  );
+export async function contactByName(name: string): Promise<ContactRow> {
+  const contacts = await apiGet<ContactRow[]>("/contacts");
   const contact = contacts.find((c) => c.name === name);
   if (!contact) throw new Error(`No contact called ${name}`);
   return contact;

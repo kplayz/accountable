@@ -1,0 +1,2 @@
+# Keep LF line endings on every computer, as Prettier and ruff format expect.
+* text=auto eol=lf

@@ -1,9 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { isOpen, OPEN_STAGES, STAGES, STATUSES, stageInfo, statusInfo, usualProbability } from "./stages";
+import {
+  isOpen,
+  OPEN_STAGES,
+  STAGES,
+  STATUSES,
+  stageInfo,
+  statusInfo,
+  usualProbability,
+} from "./stages";
 
 describe("stages (R1, R2)", () => {
   it("are in order, with the first four open", () => {
-    expect(STAGES.map((s) => s.name)).toEqual(["New", "Qualified", "Proposal", "Negotiation", "Won", "Lost"]);
+    expect(STAGES.map((s) => s.name)).toEqual([
+      "New",
+      "Qualified",
+      "Proposal",
+      "Negotiation",
+      "Won",
+      "Lost",
+    ]);
     expect(OPEN_STAGES).toEqual(["new", "qualified", "proposal", "negotiation"]);
     expect(isOpen("won")).toBe(false);
     expect(isOpen("lost")).toBe(false);

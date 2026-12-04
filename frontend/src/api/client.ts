@@ -33,7 +33,10 @@ function readError(status: number, data: unknown): ApiError {
 }
 
 /** JSON in and out of `/api`. Throws ApiError for any status that isn't a success. */
-export async function api<T>(path: string, options: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+export async function api<T>(
+  path: string,
+  options: { method?: string; body?: unknown; signal?: AbortSignal } = {},
+): Promise<T> {
   const { method = "GET", body, signal } = options;
   let response: Response;
   try {

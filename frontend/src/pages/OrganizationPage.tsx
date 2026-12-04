@@ -45,7 +45,13 @@ function OrganizationContent({ org }: { org: OrganizationDetail }) {
       <PageHeader
         title={org.name}
         below={org.industry && <p className="mt-1 text-ink-muted">{org.industry}</p>}
-        actions={<RecordActions noun="organization" onEdit={() => setDialog("edit")} onDelete={() => setDialog("delete")} />}
+        actions={
+          <RecordActions
+            noun="organization"
+            onEdit={() => setDialog("edit")}
+            onDelete={() => setDialog("delete")}
+          />
+        }
       />
       <RecordColumns>
         <div className="grid gap-5">
@@ -55,7 +61,10 @@ function OrganizationContent({ org }: { org: OrganizationDetail }) {
               items={[
                 { label: "Website", value: org.website && <WebsiteLink url={org.website} /> },
                 { label: "Industry", value: org.industry },
-                { label: "Notes", value: org.notes && <span className="whitespace-pre-line">{org.notes}</span> },
+                {
+                  label: "Notes",
+                  value: org.notes && <span className="whitespace-pre-line">{org.notes}</span>,
+                },
               ]}
             />
           </Panel>
@@ -87,7 +96,11 @@ function OrganizationContent({ org }: { org: OrganizationDetail }) {
           </Panel>
         </div>
         <Panel aria-labelledby="org-timeline">
-          <PanelHeader id="org-timeline" title="Timeline" sub="Activity on its contacts and deals" />
+          <PanelHeader
+            id="org-timeline"
+            title="Timeline"
+            sub="Activity on its contacts and deals"
+          />
           <QueryState query={timeline} what="the timeline">
             {(entries) => <Timeline entries={entries} context="organization" />}
           </QueryState>
@@ -95,8 +108,16 @@ function OrganizationContent({ org }: { org: OrganizationDetail }) {
       </RecordColumns>
 
       <OrganizationDialog open={dialog === "edit"} onOpenChange={close} organization={org} />
-      <ContactDialog open={dialog === "contact"} onOpenChange={close} defaults={{ organizationId: org.id }} />
-      <DealDialog open={dialog === "deal"} onOpenChange={close} defaults={{ organizationId: org.id }} />
+      <ContactDialog
+        open={dialog === "contact"}
+        onOpenChange={close}
+        defaults={{ organizationId: org.id }}
+      />
+      <DealDialog
+        open={dialog === "deal"}
+        onOpenChange={close}
+        defaults={{ organizationId: org.id }}
+      />
       {dialog === "delete" && (
         <ConfirmDelete
           open

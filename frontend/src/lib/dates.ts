@@ -61,7 +61,10 @@ export function toDateTimeLocal(date: Date): string {
 }
 
 /** R7: a deal is late when it's open and its close date is before today. */
-export function isLate(deal: { stage: Stage; close_date: string }, today: string = todayISO()): boolean {
+export function isLate(
+  deal: { stage: Stage; close_date: string },
+  today: string = todayISO(),
+): boolean {
   return isOpen(deal.stage) && deal.close_date < today;
 }
 

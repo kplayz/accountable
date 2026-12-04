@@ -4,12 +4,19 @@ import { cn } from "@/lib/utils";
 
 export const TooltipProvider = TooltipPrimitive.Provider;
 
-export function TooltipContent({ className, sideOffset = 6, ...props }: ComponentProps<typeof TooltipPrimitive.Content>) {
+export function TooltipContent({
+  className,
+  sideOffset = 6,
+  ...props
+}: ComponentProps<typeof TooltipPrimitive.Content>) {
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
         sideOffset={sideOffset}
-        className={cn("z-50 rounded-control bg-panel px-3 py-2 text-[13px] text-ink shadow-pop", className)}
+        className={cn(
+          "z-50 rounded-control bg-panel px-3 py-2 text-[13px] text-ink shadow-pop",
+          className,
+        )}
         {...props}
       />
     </TooltipPrimitive.Portal>

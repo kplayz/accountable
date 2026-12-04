@@ -1,6 +1,17 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { apiGet, apiSend, column, type Deal, dealByName, dragCard, formatDay, money, pickRecord, todayISO } from "./helpers";
+import {
+  apiGet,
+  apiSend,
+  column,
+  type Deal,
+  dealByName,
+  dragCard,
+  formatDay,
+  money,
+  pickRecord,
+  todayISO,
+} from "./helpers";
 
 // Criterion 4: the board. Dragging by mouse and keyboard, the figures, the order of the cards,
 // late cards, the 30-day window for Won and Lost, the close date question, and failed saves.
@@ -30,7 +41,9 @@ function shift(iso: string, days: number): string {
 async function columnFromApi(stage: string): Promise<Deal[]> {
   const today = todayISO();
   const deals = await apiGet<Deal[]>("/deals");
-  return deals.filter((d) => d.stage === stage && onBoard(d, today)).sort((a, b) => a.position - b.position || a.id - b.id);
+  return deals
+    .filter((d) => d.stage === stage && onBoard(d, today))
+    .sort((a, b) => a.position - b.position || a.id - b.id);
 }
 
 function expected(deals: Deal[]): number {
@@ -43,11 +56,16 @@ function names(col: Locator): Locator {
 }
 
 function cardIn(col: Locator, name: string): Locator {
-  return col.getByRole("link", { name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`) });
+  return col.getByRole("link", {
+    name: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`),
+  });
 }
 
 function figure(page: Page, label: string): Locator {
-  return page.locator("dl > div").filter({ has: page.getByText(label, { exact: true }) }).locator("dd");
+  return page
+    .locator("dl > div")
+    .filter({ has: page.getByText(label, { exact: true }) })
+    .locator("dd");
 }
 
 /**
@@ -60,7 +78,9 @@ function figure(page: Page, label: string): Locator {
  */
 async function pickUp(page: Page, name: string) {
   await page.keyboard.press("Space");
-  await expect(page.getByText(new RegExp(`^(Picked up ${name}|${name} is over New)`))).toBeAttached();
+  await expect(
+    page.getByText(new RegExp(`^(Picked up ${name}|${name} is over New)`)),
+  ).toBeAttached();
   await page.evaluate(() => new Promise((resolve) => setTimeout(resolve)));
 }
 
@@ -75,7 +95,11 @@ test("dragging a card from Proposal to Negotiation changes its stage and probabi
   const [moving] = await columnFromApi("proposal");
   await openBoard(page);
   const negotiation = column(page, "Negotiation");
-  await dragCard(page, cardIn(column(page, "Proposal"), moving.name), negotiation.getByRole("link").first());
+  await dragCard(
+    page,
+    cardIn(column(page, "Proposal"), moving.name),
+    negotiation.getByRole("link").first(),
+  );
 
   await expect(cardIn(negotiation, moving.name)).toBeVisible();
   await expect(cardIn(column(page, "Proposal"), moving.name)).toHaveCount(0);
@@ -89,11 +113,15 @@ test("dragging a card from Proposal to Negotiation changes its stage and probabi
   await expect(row).toContainText("75%");
 });
 
-test("the figures change as soon as the card is dropped, before the save comes back", async ({ page }) => {
+test("the figures change as soon as the card is dropped, before the save comes back", async ({
+  page,
+}) => {
   const deals = await apiGet<Deal[]>("/deals");
   const [moving] = await columnFromApi("proposal");
   const open = deals.filter((d) => OPEN.includes(d.stage));
-  const after = open.map((d) => (d.id === moving.id ? { ...d, stage: "negotiation", probability: 75 } : d));
+  const after = open.map((d) =>
+    d.id === moving.id ? { ...d, stage: "negotiation", probability: 75 } : d,
+  );
   const negotiationAfter = after.filter((d) => d.stage === "negotiation");
   const proposalAfter = after.filter((d) => d.stage === "proposal");
   expect(expected(after)).not.toBe(expected(open));
@@ -108,15 +136,25 @@ test("the figures change as soon as the card is dropped, before the save comes b
   await openBoard(page);
   await expect(figure(page, "Expected revenue")).toHaveText(money(expected(open)));
   const negotiation = column(page, "Negotiation");
-  await dragCard(page, cardIn(column(page, "Proposal"), moving.name), negotiation.getByRole("link").first());
+  await dragCard(
+    page,
+    cardIn(column(page, "Proposal"), moving.name),
+    negotiation.getByRole("link").first(),
+  );
 
   // The save is still held back here.
   await expect(figure(page, "Expected revenue")).toHaveText(money(expected(after)));
-  await expect(figure(page, "Open pipeline")).toHaveText(money(open.reduce((s, d) => s + d.value, 0)));
-  await expect(negotiation.getByRole("heading", { level: 2 })).toHaveText(`Negotiation${negotiationAfter.length} deals`);
+  await expect(figure(page, "Open pipeline")).toHaveText(
+    money(open.reduce((s, d) => s + d.value, 0)),
+  );
+  await expect(negotiation.getByRole("heading", { level: 2 })).toHaveText(
+    `Negotiation${negotiationAfter.length} deals`,
+  );
   await expect(negotiation).toContainText(money(negotiationAfter.reduce((s, d) => s + d.value, 0)));
   await expect(negotiation).toContainText(`Expected ${money(expected(negotiationAfter))}`);
-  await expect(column(page, "Proposal")).toContainText(money(proposalAfter.reduce((s, d) => s + d.value, 0)));
+  await expect(column(page, "Proposal")).toContainText(
+    money(proposalAfter.reduce((s, d) => s + d.value, 0)),
+  );
   expect((await dealByName(moving.name)).stage).toBe("proposal");
 
   release();
@@ -130,17 +168,39 @@ test("a card dropped between two cards in another column, and one moved up in it
   const negotiation = await columnFromApi("negotiation");
   const proposal = await columnFromApi("proposal");
   const moving = qualified[0];
-  const negotiationOrder = [negotiation[0].name, negotiation[1].name, moving.name, ...negotiation.slice(2).map((d) => d.name)];
-  const proposalOrder = [proposal[2].name, proposal[0].name, proposal[1].name, ...proposal.slice(3).map((d) => d.name)];
+  const negotiationOrder = [
+    negotiation[0].name,
+    negotiation[1].name,
+    moving.name,
+    ...negotiation.slice(2).map((d) => d.name),
+  ];
+  const proposalOrder = [
+    proposal[2].name,
+    proposal[0].name,
+    proposal[1].name,
+    ...proposal.slice(3).map((d) => d.name),
+  ];
 
   await openBoard(page);
-  await dragCard(page, cardIn(column(page, "Qualified"), moving.name), cardIn(column(page, "Negotiation"), negotiation[2].name));
+  await dragCard(
+    page,
+    cardIn(column(page, "Qualified"), moving.name),
+    cardIn(column(page, "Negotiation"), negotiation[2].name),
+  );
   await expect(names(column(page, "Negotiation"))).toHaveText(negotiationOrder);
-  await expect.poll(async () => (await columnFromApi("negotiation")).map((d) => d.name)).toEqual(negotiationOrder);
+  await expect
+    .poll(async () => (await columnFromApi("negotiation")).map((d) => d.name))
+    .toEqual(negotiationOrder);
 
-  await dragCard(page, cardIn(column(page, "Proposal"), proposal[2].name), cardIn(column(page, "Proposal"), proposal[0].name));
+  await dragCard(
+    page,
+    cardIn(column(page, "Proposal"), proposal[2].name),
+    cardIn(column(page, "Proposal"), proposal[0].name),
+  );
   await expect(names(column(page, "Proposal"))).toHaveText(proposalOrder);
-  await expect.poll(async () => (await columnFromApi("proposal")).map((d) => d.name)).toEqual(proposalOrder);
+  await expect
+    .poll(async () => (await columnFromApi("proposal")).map((d) => d.name))
+    .toEqual(proposalOrder);
   expect((await dealByName(proposal[2].name)).probability).toBe(proposal[2].probability);
 
   await page.reload();
@@ -148,7 +208,9 @@ test("a card dropped between two cards in another column, and one moved up in it
   await expect(names(column(page, "Proposal"))).toHaveText(proposalOrder);
 });
 
-test("a card can be moved with the keyboard: Space, the arrow keys, then Space", async ({ page }) => {
+test("a card can be moved with the keyboard: Space, the arrow keys, then Space", async ({
+  page,
+}) => {
   const [moving] = await columnFromApi("new");
   await openBoard(page);
   await cardIn(column(page, "New"), moving.name).focus();
@@ -176,7 +238,9 @@ test("Escape puts a held card back where it was", async ({ page }) => {
   expect((await dealByName(moving.name)).stage).toBe("new");
 });
 
-test("Add deal in a column starts the deal at that stage, and it goes to the top", async ({ page }) => {
+test("Add deal in a column starts the deal at that stage, and it goes to the top", async ({
+  page,
+}) => {
   await openBoard(page);
   await column(page, "Qualified").getByRole("button", { name: "Add deal in Qualified" }).click();
   const dialog = page.getByRole("dialog", { name: "Add deal" });
@@ -225,7 +289,9 @@ test("clicking a card opens the deal's page", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: deal.name })).toBeVisible();
 });
 
-test("Won and Lost show only the last 30 days, with figures for the cards they show", async ({ page }) => {
+test("Won and Lost show only the last 30 days, with figures for the cards they show", async ({
+  page,
+}) => {
   const today = todayISO();
   const deals = await apiGet<Deal[]>("/deals");
   await openBoard(page);
@@ -237,19 +303,29 @@ test("Won and Lost show only the last 30 days, with figures for the cards they s
 
     const col = column(page, STAGE_NAME[stage]);
     await expect(names(col)).toHaveText(shown.map((d) => d.name));
-    await expect(col.getByRole("heading", { level: 2 })).toHaveText(`${STAGE_NAME[stage]}${shown.length} deals`);
+    await expect(col.getByRole("heading", { level: 2 })).toHaveText(
+      `${STAGE_NAME[stage]}${shown.length} deals`,
+    );
     await expect(col).toContainText(money(shown.reduce((s, d) => s + d.value, 0)));
     await expect(col).toContainText("Last 30 days");
   }
 });
 
-test("a drop in Won asks about the close date: Keep leaves it, Set to changes it to today", async ({ page }) => {
+test("a drop in Won asks about the close date: Keep leaves it, Set to changes it to today", async ({
+  page,
+}) => {
   const today = todayISO();
-  const [first, second] = (await columnFromApi("negotiation")).filter((d) => d.close_date !== today);
+  const [first, second] = (await columnFromApi("negotiation")).filter(
+    (d) => d.close_date !== today,
+  );
 
   await openBoard(page);
   const won = column(page, "Won");
-  await dragCard(page, cardIn(column(page, "Negotiation"), first.name), won.getByRole("link").first());
+  await dragCard(
+    page,
+    cardIn(column(page, "Negotiation"), first.name),
+    won.getByRole("link").first(),
+  );
   let dialog = page.getByRole("dialog", { name: "Set the close date to today?" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("button", { name: `Set to ${formatDay(today)}` })).toBeVisible();
@@ -258,7 +334,11 @@ test("a drop in Won asks about the close date: Keep leaves it, Set to changes it
   const kept = await dealByName(first.name);
   expect([kept.stage, kept.close_date]).toEqual(["won", first.close_date]);
 
-  await dragCard(page, cardIn(column(page, "Negotiation"), second.name), won.getByRole("link").first());
+  await dragCard(
+    page,
+    cardIn(column(page, "Negotiation"), second.name),
+    won.getByRole("link").first(),
+  );
   dialog = page.getByRole("dialog", { name: "Set the close date to today?" });
   await dialog.getByRole("button", { name: `Set to ${formatDay(today)}` }).click();
   await expect(dialog).toBeHidden();
@@ -294,15 +374,22 @@ test.describe("when the save fails", () => {
     const [moving] = await columnFromApi("proposal");
     const proposalBefore = (await columnFromApi("proposal")).map((d) => d.name);
     await page.route("**/api/deals/*/move", (route) =>
-      route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ detail: "Database is locked" }) }),
+      route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "Database is locked" }),
+      }),
     );
 
     await openBoard(page);
-    await dragCard(page, cardIn(column(page, "Proposal"), moving.name), column(page, "Negotiation").getByRole("link").first());
+    await dragCard(
+      page,
+      cardIn(column(page, "Proposal"), moving.name),
+      column(page, "Negotiation").getByRole("link").first(),
+    );
     await expect(page.getByText("Couldn't move the deal. Try again.")).toBeVisible();
     await expect(names(column(page, "Proposal"))).toHaveText(proposalBefore);
     await expect(cardIn(column(page, "Negotiation"), moving.name)).toHaveCount(0);
     expect((await dealByName(moving.name)).stage).toBe("proposal");
   });
 });
-

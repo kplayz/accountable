@@ -38,7 +38,11 @@ export function Field({
 
 /** Props that tie an input to its Field's label and error. */
 export function fieldProps(id: string, error?: string) {
-  return { id, "aria-invalid": error ? true : undefined, "aria-describedby": error ? `${id}-error` : undefined };
+  return {
+    id,
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": error ? `${id}-error` : undefined,
+  };
 }
 
 /**

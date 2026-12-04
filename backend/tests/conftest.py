@@ -18,7 +18,9 @@ TODAY = "2026-12-03"
 def guard(path: Path | str) -> None:
     """No test may touch the real database."""
     if Path(path).resolve() == settings.DEFAULT_DB.resolve():
-        pytest.exit("A test tried to use data/accountable.db. Tests must use their own database.", 2)
+        pytest.exit(
+            "A test tried to use data/accountable.db. Tests must use their own database.", 2
+        )
 
 
 @pytest.fixture(autouse=True)
@@ -70,7 +72,11 @@ def make_org(client: TestClient):
 @pytest.fixture
 def make_contact(client: TestClient):
     def make(name: str = "Dana Reyes", organization: dict | None = None, **fields: Any) -> dict:
-        body = {"name": name, "organization_id": organization["id"] if organization else None, **fields}
+        body = {
+            "name": name,
+            "organization_id": organization["id"] if organization else None,
+            **fields,
+        }
         return ok(client.post("/api/contacts", json=body), 201)
 
     return make

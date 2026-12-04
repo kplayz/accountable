@@ -34,7 +34,11 @@ test("npm run seed, run while the app is open, brings back the sample data", asy
   await expect(page).toHaveURL(/\/deals$/);
   await page.getByPlaceholder("Search deals").fill("Website rebuild");
   await expect(page.getByText('No deals match "Website rebuild".')).toBeVisible();
-  expect(await counts()).toEqual({ ...sample, organizations: sample.organizations + 1, deals: sample.deals - 1 });
+  expect(await counts()).toEqual({
+    ...sample,
+    organizations: sample.organizations + 1,
+    deals: sample.deals - 1,
+  });
 
   // The servers keep running while the seed replaces the data.
   resetData();
@@ -44,7 +48,10 @@ test("npm run seed, run while the app is open, brings back the sample data", asy
   await page.getByPlaceholder("Search deals").fill("Website rebuild");
   await expect(page.getByRole("link", { name: "Website rebuild", exact: true })).toBeVisible();
 
-  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Organizations" }).click();
+  await page
+    .getByRole("navigation", { name: "Sections" })
+    .getByRole("link", { name: "Organizations" })
+    .click();
   await page.getByPlaceholder("Search organizations").fill("Quietwater");
   await expect(page.getByText('No organizations match "Quietwater".')).toBeVisible();
 });

@@ -1,9 +1,9 @@
 """The engine, the four tables, and one transaction per request."""
 
 from collections.abc import Iterator
-from typing import Annotated
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy import (
@@ -39,13 +39,13 @@ TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 
 def utcnow() -> str:
     """Now, in UTC, as ISO 8601 with a Z, to the second."""
-    return datetime.now(timezone.utc).strftime(TIMESTAMP_FORMAT)
+    return datetime.now(UTC).strftime(TIMESTAMP_FORMAT)
 
 
 def to_utc_text(value: datetime) -> str:
     if value.tzinfo is None:
-        value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc).strftime(TIMESTAMP_FORMAT)
+        value = value.replace(tzinfo=UTC)
+    return value.astimezone(UTC).strftime(TIMESTAMP_FORMAT)
 
 
 class UTCTimestamp(TypeDecorator):

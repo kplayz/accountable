@@ -10,7 +10,14 @@ from backend.schemas import field_error
 STAGES = ("new", "qualified", "proposal", "negotiation", "won", "lost")
 OPEN_STAGES = ("new", "qualified", "proposal", "negotiation")
 FURTHEST_ORDER = ("new", "qualified", "proposal", "negotiation", "won")
-USUAL_PROBABILITY = {"new": 10, "qualified": 25, "proposal": 50, "negotiation": 75, "won": 100, "lost": 0}
+USUAL_PROBABILITY = {
+    "new": 10,
+    "qualified": 25,
+    "proposal": 50,
+    "negotiation": 75,
+    "won": 100,
+    "lost": 0,
+}
 STAGE_NAMES = {
     "new": "New",
     "qualified": "Qualified",
@@ -56,7 +63,9 @@ def make_customer(conn: Connection, contact_id: int | None, deal_name: str) -> N
     )
 
 
-def change_stage(conn: Connection, deal: Any, to_stage: str, probability: int | None = None) -> bool:
+def change_stage(
+    conn: Connection, deal: Any, to_stage: str, probability: int | None = None
+) -> bool:
     """Apply R3, R5 and R6 to a deal moving to another stage. Returns False if the stage is the same.
 
     `deal` is the deal's row as it stands after any other changes in the same request, so the
@@ -123,7 +132,9 @@ def place(conn: Connection, deal_id: int, stage: str, before: int | None | Liter
         )
 
 
-def drop_main_contact_elsewhere(conn: Connection, contact_id: int, organization_id: int | None) -> int:
+def drop_main_contact_elsewhere(
+    conn: Connection, contact_id: int, organization_id: int | None
+) -> int:
     """R12: a contact who changes organization stops being main contact on deals elsewhere."""
     condition = deals.c.main_contact_id == contact_id
     if organization_id is not None:

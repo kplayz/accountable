@@ -5,7 +5,11 @@ import { expect, test } from "./fixtures";
 test("the dashboard is the landing page, with today's date", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
-  const today = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const today = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
   await expect(page.getByText(today, { exact: true })).toBeVisible();
 });
 

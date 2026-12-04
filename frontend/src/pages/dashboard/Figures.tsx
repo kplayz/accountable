@@ -36,7 +36,11 @@ export function Figures({ data }: { data: Dashboard }) {
       <Tile
         label="Won this month"
         value={<ShortMoney value={data.won_this_month.value} />}
-        sub={wonThisMonthLine(data.won_this_month.count, previousMonth(thisMonth), data.won_last_month.value)}
+        sub={wonThisMonthLine(
+          data.won_this_month.count,
+          previousMonth(thisMonth),
+          data.won_last_month.value,
+        )}
       />
       <Tile
         label="Win rate"

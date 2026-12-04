@@ -63,7 +63,15 @@ type Held = { id: number; stage: Stage; index: number };
  * is held, the board works on its own copy of the columns and ignores reloaded data. On drop it
  * saves the move, which shows in the cache at once (useMoveDeal), then lets go of its copy.
  */
-export function Board({ deals, today, onAdd }: { deals: Deal[]; today: string; onAdd: (stage: Stage) => void }) {
+export function Board({
+  deals,
+  today,
+  onAdd,
+}: {
+  deals: Deal[];
+  today: string;
+  onAdd: (stage: Stage) => void;
+}) {
   const move = useMoveDeal();
   const byId = useMemo(() => new Map(deals.map((d) => [d.id, d])), [deals]);
   const saved = useMemo(() => boardColumns(deals, today), [deals, today]);
@@ -100,7 +108,14 @@ export function Board({ deals, today, onAdd }: { deals: Deal[]; today: string; o
       clickGuard.current = null;
     }, 60);
   };
-  useEffect(() => () => window.removeEventListener("click", swallowClick, true), []);
+  // swallowClick is shared by every board, so a timer left by this one mustn't outlive it.
+  useEffect(
+    () => () => {
+      if (clickGuard.current !== null) window.clearTimeout(clickGuard.current);
+      window.removeEventListener("click", swallowClick, true);
+    },
+    [],
+  );
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -190,7 +205,8 @@ export function Board({ deals, today, onAdd }: { deals: Deal[]; today: string; o
     const to = targetStage(cols, over.id);
     if (to) {
       const index = isColumn(over.id) ? cols[to].length : cols[to].indexOf(over.id as number);
-      if (to !== stageOf(cols, id) || index !== cols[to].indexOf(id)) next = placeCard(cols, id, to, index);
+      if (to !== stageOf(cols, id) || index !== cols[to].indexOf(id))
+        next = placeCard(cols, id, to, index);
     }
     const stage = stageOf(next, id)!;
     const ids = next[stage];
@@ -201,7 +217,12 @@ export function Board({ deals, today, onAdd }: { deals: Deal[]; today: string; o
 
     setDragColumns(next);
     move
-      .mutateAsync({ id, stage, beforeId: beforeIdAfterDrop(ids, id), onShown: () => setDragColumns(null) })
+      .mutateAsync({
+        id,
+        stage,
+        beforeId: beforeIdAfterDrop(ids, id),
+        onShown: () => setDragColumns(null),
+      })
       .then(() => {
         // Concern 1: the move is saved; now ask about the close date if it's a new Won or Lost.
         if (closeDateQuestion(start.stage, stage, deal.close_date, today)) {
@@ -222,10 +243,15 @@ export function Board({ deals, today, onAdd }: { deals: Deal[]; today: string; o
   const announcements: Announcements = {
     onDragStart: ({ active }) => `Picked up ${nameOf(active.id)}, ${placeOf(active.id)}.`,
     onDragOver: ({ active, over }) =>
-      over ? `${nameOf(active.id)} is over ${placeOf(over.id)}.` : `${nameOf(active.id)} is no longer over a column.`,
+      over
+        ? `${nameOf(active.id)} is over ${placeOf(over.id)}.`
+        : `${nameOf(active.id)} is no longer over a column.`,
     onDragEnd: ({ active, over }) =>
-      over ? `${nameOf(active.id)} was dropped in ${placeOf(over.id)}.` : `${nameOf(active.id)} was put back.`,
-    onDragCancel: ({ active }) => `Moving ${nameOf(active.id)} was cancelled. It's back where it was.`,
+      over
+        ? `${nameOf(active.id)} was dropped in ${placeOf(over.id)}.`
+        : `${nameOf(active.id)} was put back.`,
+    onDragCancel: ({ active }) =>
+      `Moving ${nameOf(active.id)} was cancelled. It's back where it was.`,
   };
 
   function nameOf(id: UniqueIdentifier): string {
@@ -271,7 +297,11 @@ export function Board({ deals, today, onAdd }: { deals: Deal[]; today: string; o
                 byId={byId}
                 totals={columnTotals(deals, stage, today)}
                 today={today}
-                ghost={held && heldDeal && held.stage === stage && heldNow !== stage ? { deal: heldDeal, index: held.index } : null}
+                ghost={
+                  held && heldDeal && held.stage === stage && heldNow !== stage
+                    ? { deal: heldDeal, index: held.index }
+                    : null
+                }
                 onAdd={onAdd}
               />
             ))}

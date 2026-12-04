@@ -1,7 +1,8 @@
 import { type Stage, type Status, stageInfo, statusInfo } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 
-const pill = "inline-flex h-[22px] items-center rounded-full px-[9px] text-small font-semibold whitespace-nowrap";
+const pill =
+  "inline-flex h-[22px] items-center rounded-full px-[9px] text-small font-semibold whitespace-nowrap";
 
 /** A stage on a light tint of its color, with text in the color's darker shade. */
 export function StagePill({ stage, className }: { stage: Stage; className?: string }) {

@@ -1,20 +1,37 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { Toaster } from "@/components/ui/sonner";
 import { mockApi, writes } from "@/test/api";
 import { renderApp } from "@/test/render";
 import { ConfirmDelete } from "./ConfirmDelete";
 
-function setup(kind: "organization" | "contact" | "deal" | "activity", record: { id: number; name: string }) {
+function setup(
+  kind: "organization" | "contact" | "deal" | "activity",
+  record: { id: number; name: string },
+) {
   const onOpenChange = vi.fn();
   const onDeleted = vi.fn();
-  renderApp(<ConfirmDelete open kind={kind} record={record} onOpenChange={onOpenChange} onDeleted={onDeleted} />);
+  renderApp(
+    <>
+      <ConfirmDelete
+        open
+        kind={kind}
+        record={record}
+        onOpenChange={onOpenChange}
+        onDeleted={onDeleted}
+      />
+      <Toaster />
+    </>,
+  );
   return { onOpenChange, onDeleted, user: userEvent.setup() };
 }
 
 describe("ConfirmDelete", () => {
   it("shows the sentence from the delete impact", async () => {
-    mockApi({ "GET /organizations/7/delete-impact": { deals: 4, activities: 23, contacts_kept: 6 } });
+    mockApi({
+      "GET /organizations/7/delete-impact": { deals: 4, activities: 23, contacts_kept: 6 },
+    });
     setup("organization", { id: 7, name: "Harbor Health" });
     expect(
       await screen.findByText(
@@ -32,6 +49,7 @@ describe("ConfirmDelete", () => {
     const { user, onOpenChange, onDeleted } = setup("contact", { id: 3, name: "Dana Reyes" });
     await screen.findByText(/The 9 activities logged on this contact are deleted/);
     await user.click(screen.getByRole("button", { name: "Delete contact" }));
+    expect(await screen.findByText("Deleted Dana Reyes")).toBeInTheDocument();
     expect(writes(calls)).toEqual([{ method: "DELETE", path: "/contacts/3", body: undefined }]);
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(onDeleted).toHaveBeenCalled();
@@ -69,8 +87,31 @@ describe("ConfirmDelete", () => {
     const { user, onOpenChange, onDeleted } = setup("deal", { id: 5, name: "Website rebuild" });
     await screen.findByText("Delete Website rebuild? This can't be undone.");
     await user.click(screen.getByRole("button", { name: "Delete deal" }));
+    expect(
+      await screen.findByText("Couldn't delete Website rebuild. Try again."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete deal" })).toBeEnabled();
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(onDeleted).not.toHaveBeenCalled();
+  });
+
+  it("says so when it can't check what the delete would take with it, and won't delete", async () => {
+    const calls = mockApi({
+      "GET /deals/5/delete-impact": Response.json({ detail: "Server error" }, { status: 500 }),
+    });
+    setup("deal", { id: 5, name: "Website rebuild" });
+    expect(screen.getByText("Checking what this deletes")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete deal" })).toBeDisabled();
+    // The first try and the automatic retry both fail.
+    expect(
+      await screen.findByText(
+        "Couldn't check what this deletes. Try again.",
+        {},
+        { timeout: 4000 },
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete deal" })).toBeDisabled();
+    expect(writes(calls)).toEqual([]);
   });
 
   it("asks about an activity without loading anything", async () => {
@@ -78,6 +119,17 @@ describe("ConfirmDelete", () => {
     const { user } = setup("activity", { id: 12, name: "note" });
     expect(screen.getByText("Delete this note? This can't be undone.")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Delete note" }));
+    expect(await screen.findByText("Deleted the note")).toBeInTheDocument();
     expect(calls).toEqual([{ method: "DELETE", path: "/activities/12", body: undefined }]);
+  });
+
+  it("names an activity's kind when its delete fails", async () => {
+    mockApi({
+      "DELETE /activities/12": Response.json({ detail: "Server error" }, { status: 500 }),
+    });
+    const { user, onOpenChange } = setup("activity", { id: 12, name: "call" });
+    await user.click(screen.getByRole("button", { name: "Delete call" }));
+    expect(await screen.findByText("Couldn't delete the call. Try again.")).toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });

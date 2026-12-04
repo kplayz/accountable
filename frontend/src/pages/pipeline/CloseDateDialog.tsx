@@ -3,7 +3,13 @@ import { toast } from "sonner";
 import { api, reloadEverything } from "@/api/client";
 import type { Deal } from "@/api/types";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { closeDateQuestion } from "@/lib/closeDate";
 import { formatDay } from "@/lib/dates";
 import type { Stage } from "@/lib/stages";
@@ -18,9 +24,19 @@ export type CloseDateAsk = {
  * Concern 1: after a card is dropped in Won or Lost, ask whether to set the close date to today.
  * The move is already saved. "Keep …", or closing the dialog, leaves the date as it is.
  */
-export function CloseDateDialog({ ask, today, onClose }: { ask: CloseDateAsk | null; today: string; onClose: () => void }) {
+export function CloseDateDialog({
+  ask,
+  today,
+  onClose,
+}: {
+  ask: CloseDateAsk | null;
+  today: string;
+  onClose: () => void;
+}) {
   const [saving, setSaving] = useState(false);
-  const question = ask ? closeDateQuestion(ask.fromStage, ask.toStage, ask.deal.close_date, today) : null;
+  const question = ask
+    ? closeDateQuestion(ask.fromStage, ask.toStage, ask.deal.close_date, today)
+    : null;
 
   async function setToToday() {
     if (!ask) return;

@@ -1,26 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { activityDeleteText, contactDeleteText, dealDeleteText, organizationDeleteText } from "./deleteImpact";
+import {
+  activityDeleteText,
+  contactDeleteText,
+  dealDeleteText,
+  organizationDeleteText,
+} from "./deleteImpact";
 
 describe("organizationDeleteText", () => {
   it("matches the spec's sentence", () => {
-    expect(organizationDeleteText("Harbor Health", { deals: 4, activities: 23, contacts_kept: 6 })).toBe(
+    expect(
+      organizationDeleteText("Harbor Health", { deals: 4, activities: 23, contacts_kept: 6 }),
+    ).toBe(
       "Delete Harbor Health? This also deletes its 4 deals and the 23 activities on them. " +
         "Its 6 contacts are kept, with no organization. This can't be undone.",
     );
   });
   it("handles one of each", () => {
-    expect(organizationDeleteText("Harbor Health", { deals: 1, activities: 1, contacts_kept: 1 })).toBe(
+    expect(
+      organizationDeleteText("Harbor Health", { deals: 1, activities: 1, contacts_kept: 1 }),
+    ).toBe(
       "Delete Harbor Health? This also deletes its 1 deal and the 1 activity on it. " +
         "Its 1 contact is kept, with no organization. This can't be undone.",
     );
   });
   it("handles none", () => {
-    expect(organizationDeleteText("Harbor Health", { deals: 0, activities: 0, contacts_kept: 0 })).toBe(
-      "Delete Harbor Health? This can't be undone.",
-    );
-    expect(organizationDeleteText("Harbor Health", { deals: 2, activities: 0, contacts_kept: 0 })).toBe(
-      "Delete Harbor Health? This also deletes its 2 deals. This can't be undone.",
-    );
+    expect(
+      organizationDeleteText("Harbor Health", { deals: 0, activities: 0, contacts_kept: 0 }),
+    ).toBe("Delete Harbor Health? This can't be undone.");
+    expect(
+      organizationDeleteText("Harbor Health", { deals: 2, activities: 0, contacts_kept: 0 }),
+    ).toBe("Delete Harbor Health? This also deletes its 2 deals. This can't be undone.");
   });
 });
 
@@ -50,7 +59,9 @@ describe("dealDeleteText", () => {
     expect(dealDeleteText("Website rebuild", { activities: 1 })).toBe(
       "Delete Website rebuild? The 1 activity logged on this deal is deleted. This can't be undone.",
     );
-    expect(dealDeleteText("Website rebuild", { activities: 0 })).toBe("Delete Website rebuild? This can't be undone.");
+    expect(dealDeleteText("Website rebuild", { activities: 0 })).toBe(
+      "Delete Website rebuild? This can't be undone.",
+    );
   });
 });
 

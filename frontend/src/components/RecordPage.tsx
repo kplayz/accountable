@@ -10,14 +10,26 @@ export function useRecordId(): number | null {
 }
 
 /** Edit and Delete, in a record page's header. */
-export function RecordActions({ noun, onEdit, onDelete }: { noun: string; onEdit: () => void; onDelete: () => void }) {
+export function RecordActions({
+  noun,
+  onEdit,
+  onDelete,
+}: {
+  noun: string;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
   return (
     <>
       <Button variant="onPage" onClick={onEdit}>
         <Pencil aria-hidden />
         Edit {noun}
       </Button>
-      <Button variant="onPage" className="hover:bg-rasp-tint hover:text-rasp-ink" onClick={onDelete}>
+      <Button
+        variant="onPage"
+        className="hover:bg-rasp-tint hover:text-rasp-ink"
+        onClick={onDelete}
+      >
         <Trash2 aria-hidden />
         Delete {noun}
       </Button>
@@ -27,5 +39,7 @@ export function RecordActions({ noun, onEdit, onDelete }: { noun: string; onEdit
 
 /** A record page's two columns: details and lists on the left, the timeline on the right. */
 export function RecordColumns({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-start gap-5">{children}</div>;
+  return (
+    <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-start gap-5">{children}</div>
+  );
 }

@@ -50,7 +50,9 @@ def deal_out(row: Any) -> dict[str, Any]:
         "id": row.id,
         "name": row.name,
         "organization": {"id": row.org_id, "name": row.org_name},
-        "main_contact": {"id": row.contact_id, "name": row.contact_name} if row.contact_id else None,
+        "main_contact": {"id": row.contact_id, "name": row.contact_name}
+        if row.contact_id
+        else None,
         "stage": row.stage,
         "value": row.value,
         "probability": row.probability,
@@ -66,7 +68,9 @@ def load_deal(conn: Connection, deal_id: int) -> dict[str, Any]:
 
 
 def check_organization(conn: Connection, organization_id: int) -> None:
-    found = conn.execute(select(organizations.c.id).where(organizations.c.id == organization_id)).first()
+    found = conn.execute(
+        select(organizations.c.id).where(organizations.c.id == organization_id)
+    ).first()
     if found is None:
         raise field_error("organization_id", "Choose an organization.")
 
@@ -75,7 +79,9 @@ def check_main_contact(conn: Connection, contact_id: int | None, organization_id
     """R11: the main contact must work at the deal's organization."""
     if contact_id is None:
         return
-    org = conn.execute(select(contacts.c.organization_id).where(contacts.c.id == contact_id)).first()
+    org = conn.execute(
+        select(contacts.c.organization_id).where(contacts.c.id == contact_id)
+    ).first()
     if org is None or org.organization_id != organization_id:
         raise field_error("main_contact_id", "Choose a contact who works at this organization.")
 
@@ -90,7 +96,8 @@ def create_deal(body: DealIn, conn: Conn) -> dict[str, Any]:
     check_organization(conn, body.organization_id)
     check_main_contact(conn, body.main_contact_id, body.organization_id)
     deal_id = conn.execute(
-        insert(deals).values(
+        insert(deals)
+        .values(
             name=body.name,
             organization_id=body.organization_id,
             main_contact_id=body.main_contact_id,
@@ -101,7 +108,8 @@ def create_deal(body: DealIn, conn: Conn) -> dict[str, Any]:
             position=0,
             furthest_stage=rules.first_furthest(body.stage),
         )
-    ).inserted_primary_key[0]
+        .returning(deals.c.id)
+    ).scalar_one()
     rules.place(conn, deal_id, body.stage, "top")
     if body.stage == "won":
         rules.make_customer(conn, body.main_contact_id, body.name)

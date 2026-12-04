@@ -9,7 +9,9 @@ import { cn } from "@/lib/utils";
 export function DealRows({ deals, empty }: { deals: Deal[]; empty: string }) {
   const today = todayISO();
   if (deals.length === 0) return <p className="text-ink-muted">{empty}</p>;
-  const sorted = [...deals].sort((a, b) => a.close_date.localeCompare(b.close_date) || a.name.localeCompare(b.name));
+  const sorted = [...deals].sort(
+    (a, b) => a.close_date.localeCompare(b.close_date) || a.name.localeCompare(b.name),
+  );
   return (
     <ul className="grid gap-0.5">
       {sorted.map((deal) => {
@@ -29,7 +31,10 @@ export function DealRows({ deals, empty }: { deals: Deal[]; empty: string }) {
             <Money value={deal.value} className="text-right" />
             <DateText
               value={deal.close_date}
-              className={cn("w-[96px] text-right text-[13px]", late ? "font-medium text-rasp-ink" : "text-ink-muted")}
+              className={cn(
+                "w-[96px] text-right text-[13px]",
+                late ? "font-medium text-rasp-ink" : "text-ink-muted",
+              )}
             />
           </li>
         );
@@ -51,7 +56,9 @@ export function ContactRows({ contacts, empty }: { contacts: Contact[]; empty: s
         >
           <div className="min-w-0">
             <RecordLink kind="contact" record={contact} className="block truncate" />
-            {contact.job_title && <p className="truncate text-[13px] text-ink-muted">{contact.job_title}</p>}
+            {contact.job_title && (
+              <p className="truncate text-[13px] text-ink-muted">{contact.job_title}</p>
+            )}
           </div>
           <StatusPill status={contact.status} />
         </li>

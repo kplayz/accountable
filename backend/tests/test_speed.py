@@ -1,6 +1,7 @@
 """Q3: at the full size, every request answers in under 300 ms, leaving the rest of the second for the browser."""
 
 import time
+from collections.abc import Iterator
 from datetime import date
 
 import pytest
@@ -13,7 +14,7 @@ BUDGET_SECONDS = 0.3
 
 
 @pytest.fixture(scope="module")
-def big(tmp_path_factory) -> TestClient:
+def big(tmp_path_factory) -> Iterator[TestClient]:
     path = tmp_path_factory.mktemp("fullsize") / "full.db"
     fullsize.load(path, date(2026, 12, 3))
     app = create_app(path)
@@ -63,7 +64,9 @@ def test_a_move_is_quick(big):
     won = sorted((d for d in deals if d["stage"] == "won"), key=lambda d: d["position"])
     moving = next(d for d in deals if d["stage"] == "proposal")
     start = time.perf_counter()
-    response = big.post(f"/api/deals/{moving['id']}/move", json={"stage": "won", "before_id": won[0]["id"]})
+    response = big.post(
+        f"/api/deals/{moving['id']}/move", json={"stage": "won", "before_id": won[0]["id"]}
+    )
     elapsed = time.perf_counter() - start
     assert response.status_code == 200
     assert elapsed < BUDGET_SECONDS

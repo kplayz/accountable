@@ -77,18 +77,22 @@ def dashboard(conn: Conn) -> dict[str, Any]:
         *((deals.c.furthest_stage == s, i) for i, s in enumerate(rules.FURTHEST_ORDER)),
         else_=0,
     )
-    reached = dict(
-        (r.reach, (r.value, r.count))
-        for r in conn.execute(
-            select(reach.label("reach"), func.sum(deals.c.value).label("value"), func.count().label("count"))
-            .where(or_(is_open, and_(deals.c.stage.in_(("won", "lost")), in_window)))
-            .group_by(reach)
+    reach_rows = conn.execute(
+        select(
+            reach.label("reach"),
+            func.sum(deals.c.value).label("value"),
+            func.count().label("count"),
         )
+        .where(or_(is_open, and_(deals.c.stage.in_(("won", "lost")), in_window)))
+        .group_by(reach)
     )
+    reached = {r.reach: (r.value, r.count) for r in reach_rows}
     funnel = []
     for i, stage in enumerate(rules.FURTHEST_ORDER):
         later = [reached.get(j, (0, 0)) for j in range(i, len(rules.FURTHEST_ORDER))]
-        funnel.append({"stage": stage, "value": sum(v for v, _ in later), "count": sum(c for _, c in later)})
+        funnel.append(
+            {"stage": stage, "value": sum(v for v, _ in later), "count": sum(c for _, c in later)}
+        )
 
     waiting = and_(activities.c.follow_up_date.is_not(None), activities.c.follow_up_done.is_(False))
     entries = timeline.entries_query()

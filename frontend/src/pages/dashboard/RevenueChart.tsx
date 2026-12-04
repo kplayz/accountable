@@ -13,7 +13,11 @@ type Point = { month: string; label: string; revenue: number };
  * their point and full amount on hover.
  */
 export function RevenueChart({ months }: { months: Dashboard["months"] }) {
-  const data: Point[] = months.map((m) => ({ month: m.month, label: monthShort(m.month), revenue: m.revenue }));
+  const data: Point[] = months.map((m) => ({
+    month: m.month,
+    label: monthShort(m.month),
+    revenue: m.revenue,
+  }));
   const current = data.length - 1;
   const best = bestIndex(data.map((d) => d.revenue));
   const total = data.reduce((sum, d) => sum + d.revenue, 0);
@@ -21,7 +25,11 @@ export function RevenueChart({ months }: { months: Dashboard["months"] }) {
 
   return (
     <section aria-labelledby="revenue-heading" className="rounded-panel bg-panel px-6 py-[22px]">
-      <PanelHeader id="revenue-heading" title="Revenue won by month" sub="Last 12 months, by close date">
+      <PanelHeader
+        id="revenue-heading"
+        title="Revenue won by month"
+        sub="Last 12 months, by close date"
+      >
         <p className="text-right text-[13px] text-ink-muted">
           <span className="num block text-[18px] font-semibold text-ink">{money(total)}</span>
           won in 12 months
@@ -35,7 +43,14 @@ export function RevenueChart({ months }: { months: Dashboard["months"] }) {
         title="Revenue won by month"
       >
         <CartesianGrid vertical={false} stroke={CHART.grid} />
-        <XAxis dataKey="label" axisLine={false} tickLine={false} tick={axisTick} tickMargin={10} interval={0} />
+        <XAxis
+          dataKey="label"
+          axisLine={false}
+          tickLine={false}
+          tick={axisTick}
+          tickMargin={10}
+          interval={0}
+        />
         <YAxis
           axisLine={false}
           tickLine={false}
@@ -50,7 +65,11 @@ export function RevenueChart({ months }: { months: Dashboard["months"] }) {
           content={({ active, payload }) => {
             const point = payload?.[0]?.payload as Point | undefined;
             if (!active || !point) return null;
-            return <ChartTooltipBox title={monthWithYear(point.month)}>{money(point.revenue)} won</ChartTooltipBox>;
+            return (
+              <ChartTooltipBox title={monthWithYear(point.month)}>
+                {money(point.revenue)} won
+              </ChartTooltipBox>
+            );
           }}
         />
         <Area
@@ -63,7 +82,15 @@ export function RevenueChart({ months }: { months: Dashboard["months"] }) {
           isAnimationActive={false}
           dot={({ cx, cy, index }) =>
             noted(index) ? (
-              <circle key={index} cx={cx} cy={cy} r={4.5} fill={CHART.sea} stroke={CHART.panel} strokeWidth={2} />
+              <circle
+                key={index}
+                cx={cx}
+                cy={cy}
+                r={4.5}
+                fill={CHART.sea}
+                stroke={CHART.panel}
+                strokeWidth={2}
+              />
             ) : (
               <g key={index} />
             )
@@ -80,7 +107,14 @@ export function RevenueChart({ months }: { months: Dashboard["months"] }) {
               if (index === current) {
                 return (
                   <g>
-                    <text x={px + 12} y={py - 1} className="num" fontSize={13} fontWeight={600} fill={CHART.ink}>
+                    <text
+                      x={px + 12}
+                      y={py - 1}
+                      className="num"
+                      fontSize={13}
+                      fontWeight={600}
+                      fill={CHART.ink}
+                    >
                       {value}
                     </text>
                     <text x={px + 12} y={py + 15} fontSize={12} fill={CHART.muted}>
@@ -91,7 +125,15 @@ export function RevenueChart({ months }: { months: Dashboard["months"] }) {
               }
               return (
                 <g>
-                  <text x={px} y={py - 28} textAnchor="middle" className="num" fontSize={13} fontWeight={600} fill={CHART.ink}>
+                  <text
+                    x={px}
+                    y={py - 28}
+                    textAnchor="middle"
+                    className="num"
+                    fontSize={13}
+                    fontWeight={600}
+                    fill={CHART.ink}
+                  >
                     {value}
                   </text>
                   <text x={px} y={py - 13} textAnchor="middle" fontSize={12} fill={CHART.muted}>

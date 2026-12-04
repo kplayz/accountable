@@ -18,7 +18,12 @@ import { STAGE_KEYS, stageName } from "@/lib/stages";
 
 function columns(today: string): Column<Deal>[] {
   return [
-    { id: "name", header: "Name", text: (d) => d.name, cell: (d) => <RecordLink kind="deal" record={d} /> },
+    {
+      id: "name",
+      header: "Name",
+      text: (d) => d.name,
+      cell: (d) => <RecordLink kind="deal" record={d} />,
+    },
     {
       id: "organization",
       header: "Organization",
@@ -38,7 +43,13 @@ function columns(today: string): Column<Deal>[] {
       sortValue: (d) => STAGE_KEYS.indexOf(d.stage),
       cell: (d) => <StagePill stage={d.stage} />,
     },
-    { id: "value", header: "Value", text: (d) => money(d.value), sortValue: (d) => d.value, numeric: true },
+    {
+      id: "value",
+      header: "Value",
+      text: (d) => money(d.value),
+      sortValue: (d) => d.value,
+      numeric: true,
+    },
     {
       id: "probability",
       header: "Probability",
@@ -99,8 +110,19 @@ export function DealsPage() {
         )}
       </QueryState>
       <DealDialog open={adding} onOpenChange={setAdding} />
-      <DealDialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} deal={editing ?? undefined} />
-      {deleting && <ConfirmDelete open onOpenChange={(open) => !open && setDeleting(null)} kind="deal" record={deleting} />}
+      <DealDialog
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        deal={editing ?? undefined}
+      />
+      {deleting && (
+        <ConfirmDelete
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+          kind="deal"
+          record={deleting}
+        />
+      )}
     </>
   );
 }

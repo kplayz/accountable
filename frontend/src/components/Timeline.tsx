@@ -8,7 +8,14 @@ import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { RecordLink } from "@/components/RecordLink";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { dueLabel, followUpState, formatDay, formatWhen, overdueLabel, todayISO } from "@/lib/dates";
+import {
+  dueLabel,
+  followUpState,
+  formatDay,
+  formatWhen,
+  overdueLabel,
+  todayISO,
+} from "@/lib/dates";
 import { stageInfo } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 
@@ -61,7 +68,11 @@ export function FollowUpBox({ entry, className }: { entry: TimelineEntry; classN
     <Checkbox
       checked={entry.follow_up_done}
       disabled={mark.isPending}
-      aria-label={entry.follow_up_done ? `Mark not done: ${entry.description}` : `Mark done: ${entry.description}`}
+      aria-label={
+        entry.follow_up_done
+          ? `Mark not done: ${entry.description}`
+          : `Mark done: ${entry.description}`
+      }
       className={className}
       onCheckedChange={(checked) =>
         mark.mutate(
@@ -80,7 +91,8 @@ function FollowUpLine({ entry, today }: { entry: TimelineEntry; today: string })
   const due = dueLabel(date, today);
   let text: string;
   if (entry.follow_up_done) text = `Follow-up on ${formatDay(date)} done`;
-  else if (state === "overdue") text = `Follow up by ${formatDay(date)}, ${overdueLabel(date, today)}`;
+  else if (state === "overdue")
+    text = `Follow up by ${formatDay(date)}, ${overdueLabel(date, today)}`;
   else if (due === "Today" || due === "Tomorrow") text = `Follow up ${due.toLowerCase()}`;
   else text = `Follow up on ${formatDay(date)}`;
   return (
@@ -119,7 +131,10 @@ export function Timeline({ entries, context }: { entries: TimelineEntry[]; conte
     <>
       <ol className="grid gap-1" aria-label="Timeline">
         {entries.map((entry) => (
-          <li key={entry.id} className="group flex gap-3 rounded-control px-2 py-2.5 -mx-2 hover:bg-hover">
+          <li
+            key={entry.id}
+            className="group flex gap-3 rounded-control px-2 py-2.5 -mx-2 hover:bg-hover"
+          >
             <EntryIcon entry={entry} />
             <div className="min-w-0 flex-1">
               <p className="break-words whitespace-pre-line">{entry.description}</p>
@@ -131,7 +146,12 @@ export function Timeline({ entries, context }: { entries: TimelineEntry[]; conte
             </div>
             {editable && isManual(entry) && (
               <div className="flex shrink-0 items-start gap-0.5">
-                <Button variant="ghost" size="icon" aria-label={`Edit ${entry.kind}`} onClick={() => setEditing(entry)}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`Edit ${entry.kind}`}
+                  onClick={() => setEditing(entry)}
+                >
                   <Pencil aria-hidden />
                 </Button>
                 <Button
@@ -148,7 +168,11 @@ export function Timeline({ entries, context }: { entries: TimelineEntry[]; conte
           </li>
         ))}
       </ol>
-      <ActivityDialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} entry={editing ?? undefined} />
+      <ActivityDialog
+        open={editing !== null}
+        onOpenChange={(open) => !open && setEditing(null)}
+        entry={editing ?? undefined}
+      />
       {deleting && (
         <ConfirmDelete
           open

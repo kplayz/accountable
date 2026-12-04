@@ -31,7 +31,11 @@ export function StatusFilter({ contacts }: { contacts: Pick<Contact, "status">[]
   const [status, setStatus] = useStatusParam();
   const choices: { key: Status | null; label: string; count: number }[] = [
     { key: null, label: "All", count: contacts.length },
-    ...STATUSES.map((s) => ({ key: s.key, label: s.plural, count: contacts.filter((c) => c.status === s.key).length })),
+    ...STATUSES.map((s) => ({
+      key: s.key,
+      label: s.plural,
+      count: contacts.filter((c) => c.status === s.key).length,
+    })),
   ];
 
   return (

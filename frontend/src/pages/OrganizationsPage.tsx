@@ -14,7 +14,12 @@ import { Button } from "@/components/ui/button";
 import { displayWebsite } from "@/lib/website";
 
 const COLUMNS: Column<Organization>[] = [
-  { id: "name", header: "Name", text: (o) => o.name, cell: (o) => <RecordLink kind="organization" record={o} /> },
+  {
+    id: "name",
+    header: "Name",
+    text: (o) => o.name,
+    cell: (o) => <RecordLink kind="organization" record={o} />,
+  },
   { id: "industry", header: "Industry", text: (o) => o.industry },
   {
     id: "website",
@@ -22,7 +27,13 @@ const COLUMNS: Column<Organization>[] = [
     text: (o) => (o.website ? displayWebsite(o.website) : null),
     cell: (o) => (o.website ? <WebsiteLink url={o.website} /> : null),
   },
-  { id: "contacts", header: "Contacts", text: (o) => String(o.contact_count), sortValue: (o) => o.contact_count, numeric: true },
+  {
+    id: "contacts",
+    header: "Contacts",
+    text: (o) => String(o.contact_count),
+    sortValue: (o) => o.contact_count,
+    numeric: true,
+  },
   {
     id: "open_deals",
     header: "Open deals",
@@ -72,7 +83,12 @@ export function OrganizationsPage() {
         organization={editing ?? undefined}
       />
       {deleting && (
-        <ConfirmDelete open onOpenChange={(open) => !open && setDeleting(null)} kind="organization" record={deleting} />
+        <ConfirmDelete
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+          kind="organization"
+          record={deleting}
+        />
       )}
     </>
   );

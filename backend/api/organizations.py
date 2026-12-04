@@ -77,7 +77,9 @@ def list_organizations(conn: Conn) -> list[dict[str, Any]]:
 
 @router.post("/organizations", status_code=201, response_model=OrganizationDetail)
 def create_organization(body: OrganizationIn, conn: Conn) -> dict[str, Any]:
-    new_id = conn.execute(insert(organizations).values(**body.model_dump())).inserted_primary_key[0]
+    new_id = conn.execute(
+        insert(organizations).values(**body.model_dump()).returning(organizations.c.id)
+    ).scalar_one()
     return load_organization(conn, new_id)
 
 

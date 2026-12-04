@@ -51,7 +51,13 @@ describe("win rate", () => {
 
 describe("funnel shares", () => {
   it("gives each stage's share of the stage before", () => {
-    expect(sharesOfPrevious([4_000_000, 3_400_000, 1_700_000, 0, 0])).toEqual([null, 85, 50, 0, null]);
+    expect(sharesOfPrevious([4_000_000, 3_400_000, 1_700_000, 0, 0])).toEqual([
+      null,
+      85,
+      50,
+      0,
+      null,
+    ]);
   });
 });
 

@@ -17,9 +17,21 @@ const ROWS: Row[] = Array.from({ length: 120 }, (_, i) => ({
 }));
 
 const COLUMNS: Column<Row>[] = [
-  { id: "name", header: "Name", text: (r) => r.name, cell: (r) => <RecordLink kind="deal" record={r} /> },
+  {
+    id: "name",
+    header: "Name",
+    text: (r) => r.name,
+    cell: (r) => <RecordLink kind="deal" record={r} />,
+  },
   { id: "organization", header: "Organization", text: (r) => r.organization },
-  { id: "value", header: "Value", text: (r) => String(r.value), sortValue: (r) => r.value, cell: (r) => <Money value={r.value} />, numeric: true },
+  {
+    id: "value",
+    header: "Value",
+    text: (r) => String(r.value),
+    sortValue: (r) => r.value,
+    cell: (r) => <Money value={r.value} />,
+    numeric: true,
+  },
 ];
 
 function setup(rows: Row[] = ROWS) {
@@ -48,7 +60,10 @@ describe("DataTable", () => {
   it("starts sorted by the given column", () => {
     setup();
     expect(firstName()).toBe("Deal 001");
-    expect(screen.getByRole("columnheader", { name: /Name/ })).toHaveAttribute("aria-sort", "ascending");
+    expect(screen.getByRole("columnheader", { name: /Name/ })).toHaveAttribute(
+      "aria-sort",
+      "ascending",
+    );
   });
 
   it("sorts on a heading click, and reverses on a second click", async () => {
@@ -57,7 +72,10 @@ describe("DataTable", () => {
     expect(within(bodyRows()[0]).getAllByRole("cell")[2]).toHaveTextContent("$0");
     await user.click(screen.getByRole("button", { name: "Value" }));
     expect(within(bodyRows()[0]).getAllByRole("cell")[2]).toHaveTextContent("$119,000");
-    expect(screen.getByRole("columnheader", { name: /Value/ })).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByRole("columnheader", { name: /Value/ })).toHaveAttribute(
+      "aria-sort",
+      "descending",
+    );
 
     await user.click(screen.getByRole("button", { name: "Name" }));
     expect(firstName()).toBe("Deal 001");
@@ -78,6 +96,10 @@ describe("DataTable", () => {
     await user.click(within(pages).getByRole("button", { name: "Next" }));
     expect(bodyRows()).toHaveLength(20);
     expect(within(pages).getByRole("button", { name: "Next" })).toBeDisabled();
+
+    await user.click(within(pages).getByRole("button", { name: "Previous" }));
+    expect(pages).toHaveTextContent("51 to 100 of 120");
+    expect(firstName()).toBe("Deal 051");
   });
 
   it("hides the page controls when everything fits on one page", () => {

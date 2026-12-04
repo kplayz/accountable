@@ -20,7 +20,9 @@ def setup_harbor(make_org, make_contact, make_deal, log_activity, client):
     log_activity(deal=one)
     log_activity(deal=one)
     log_activity(deal=two)
-    ok(client.post(f"/api/deals/{two['id']}/move", json={"stage": "won"}))  # stage entry and customer entry
+    ok(
+        client.post(f"/api/deals/{two['id']}/move", json={"stage": "won"})
+    )  # stage entry and customer entry
     log_activity(contact=dana)
     log_activity(contact=omar)
     return harbor, dana, omar, one, two
@@ -34,7 +36,7 @@ def count_activities(engine) -> int:
 def test_deleting_an_organization_deletes_its_deals_and_their_activities(
     client, engine, make_org, make_contact, make_deal, log_activity
 ):
-    harbor, dana, omar, one, two = setup_harbor(make_org, make_contact, make_deal, log_activity, client)
+    harbor, dana, omar, _, _ = setup_harbor(make_org, make_contact, make_deal, log_activity, client)
     impact = ok(client.get(f"/api/organizations/{harbor['id']}/delete-impact"))
     assert impact == {"deals": 2, "activities": 4, "contacts_kept": 2}
     before = count_activities(engine)
@@ -52,7 +54,7 @@ def test_deleting_an_organization_deletes_its_deals_and_their_activities(
 def test_deleting_a_contact_deletes_their_activities_and_keeps_their_deals(
     client, engine, make_org, make_contact, make_deal, log_activity
 ):
-    harbor, dana, omar, one, two = setup_harbor(make_org, make_contact, make_deal, log_activity, client)
+    _, dana, _, one, two = setup_harbor(make_org, make_contact, make_deal, log_activity, client)
     impact = ok(client.get(f"/api/contacts/{dana['id']}/delete-impact"))
     assert impact == {"activities": 2, "deals_kept": 2}  # her call and the automatic entry
     before = count_activities(engine)
@@ -64,8 +66,10 @@ def test_deleting_a_contact_deletes_their_activities_and_keeps_their_deals(
     assert len(ok(client.get(f"/api/deals/{one['id']}/timeline"))) == 2
 
 
-def test_deleting_a_deal_deletes_its_activities(client, engine, make_org, make_contact, make_deal, log_activity):
-    harbor, dana, omar, one, two = setup_harbor(make_org, make_contact, make_deal, log_activity, client)
+def test_deleting_a_deal_deletes_its_activities(
+    client, engine, make_org, make_contact, make_deal, log_activity
+):
+    *_, two = setup_harbor(make_org, make_contact, make_deal, log_activity, client)
     impact = ok(client.get(f"/api/deals/{two['id']}/delete-impact"))
     assert impact == {"activities": 2}  # the call and the stage entry
     before = count_activities(engine)
@@ -79,7 +83,12 @@ def test_counts_are_zero_for_a_bare_record(client, make_org, make_contact, make_
     contact = make_contact("Bare", org)
     deal = make_deal(org)
     assert ok(client.get(f"/api/organizations/{org['id']}/delete-impact")) == {
-        "deals": 1, "activities": 0, "contacts_kept": 1,
+        "deals": 1,
+        "activities": 0,
+        "contacts_kept": 1,
     }
-    assert ok(client.get(f"/api/contacts/{contact['id']}/delete-impact")) == {"activities": 0, "deals_kept": 0}
+    assert ok(client.get(f"/api/contacts/{contact['id']}/delete-impact")) == {
+        "activities": 0,
+        "deals_kept": 0,
+    }
     assert ok(client.get(f"/api/deals/{deal['id']}/delete-impact")) == {"activities": 0}

@@ -30,10 +30,32 @@ def test_npm_test_runs_vitest_then_pytest_then_playwright():
     assert test.endswith('"npm:test:web" "npm:test:api" "npm:test:e2e"')
     assert "--kill-others" not in test and "--success" not in test
     assert SCRIPTS["test:web"] == "npm test -w frontend"
-    assert SCRIPTS["test:api"] == "uv run pytest"
     assert SCRIPTS["test:e2e"].startswith("playwright test")
-    frontend = json.loads((REPO_ROOT / "frontend" / "package.json").read_text(encoding="utf-8"))["scripts"]
-    assert "vitest run" in frontend["test"]
+
+
+def test_the_unit_tests_measure_coverage():
+    # The 80% floor itself is set in pyproject.toml and frontend/vite.config.ts.
+    assert SCRIPTS["test:api"] == "uv run pytest --cov"
+    frontend = json.loads((REPO_ROOT / "frontend" / "package.json").read_text(encoding="utf-8"))
+    assert "vitest run --coverage" in frontend["scripts"]["test"]
+
+
+def steps(script: str) -> list[str]:
+    return re.findall(r'"npm:([^"]+)"', SCRIPTS[script])
+
+
+def test_npm_run_check_runs_every_check_then_every_test():
+    # Like npm test: one step at a time, every step even if one fails, failing if any failed.
+    for script in ("check", "check:quick"):
+        assert SCRIPTS[script].startswith("concurrently --max-processes 1 ")
+        assert "--kill-others" not in SCRIPTS[script] and "--success" not in SCRIPTS[script]
+    checks = [s for s in steps("check") if s.startswith("check:")]
+    assert {c.split(":")[1] for c in checks} >= {"prettier", "eslint", "ruff", "tsc", "ty"}
+    assert "check:gitleaks" in checks
+    assert steps("check") == checks + ["test:web", "test:api", "test:e2e"]
+    assert steps("check:quick") == checks + ["test:web", "test:api"]
+    for check in checks:
+        assert check in SCRIPTS
 
 
 def test_install_dev_and_seed():

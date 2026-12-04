@@ -14,7 +14,9 @@ def move(client, deal: dict, stage: str, before: dict | None = None) -> dict:
     return ok(client.post(f"/api/deals/{deal['id']}/move", json=body))
 
 
-def test_a_move_to_another_column_adds_an_entry_and_sets_the_probability(client, make_org, make_deal):
+def test_a_move_to_another_column_adds_an_entry_and_sets_the_probability(
+    client, make_org, make_deal
+):
     deal = make_deal(make_org(), stage="proposal")
     moved = move(client, deal, "negotiation")
     assert moved["stage"] == "negotiation" and moved["probability"] == 75
@@ -50,7 +52,9 @@ def test_a_card_lands_just_above_before_id(client, make_org, make_deal):
     assert column(client, "negotiation") == ["C", "X", "B", "A"]
 
 
-def test_a_move_with_no_before_id_goes_to_the_bottom_below_hidden_old_cards(client, make_org, make_deal):
+def test_a_move_with_no_before_id_goes_to_the_bottom_below_hidden_old_cards(
+    client, make_org, make_deal
+):
     org = make_org()
     old = make_deal(org, "Old win", stage="won", close_date="2026-06-01")  # hidden on the board
     recent = make_deal(org, "Recent win", stage="won", close_date="2026-12-01")
@@ -70,7 +74,9 @@ def test_a_new_deal_goes_to_the_top_of_its_column(client, make_org, make_deal):
     assert column(client, "qualified") == ["Second", "First"]
 
 
-def test_a_stage_change_through_the_edit_route_adds_the_entry_and_goes_to_the_top(client, make_org, make_deal):
+def test_a_stage_change_through_the_edit_route_adds_the_entry_and_goes_to_the_top(
+    client, make_org, make_deal
+):
     org = make_org()
     make_deal(org, "Already there", stage="negotiation")
     deal = make_deal(org, "Edited", stage="proposal")

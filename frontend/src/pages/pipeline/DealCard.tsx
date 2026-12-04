@@ -21,12 +21,17 @@ const CardContent = memo(function CardContent({ deal, today }: { deal: Deal; tod
   const shortDate = late && deal.close_date.slice(0, 4) === today.slice(0, 4);
   return (
     <>
-      <h3 className={cn("text-[13.5px] leading-[1.3] font-semibold", late && "pr-11")}>{deal.name}</h3>
+      <h3 className={cn("text-[13.5px] leading-[1.3] font-semibold", late && "pr-11")}>
+        {deal.name}
+      </h3>
       {late && <LateLabel className="absolute top-[9px] right-2.5 h-5 px-[7px] text-[11px]" />}
       <p className="mt-px text-small text-ink-muted">{deal.organization.name}</p>
       <p className="mt-1.5 flex items-baseline justify-between gap-2">
         <span className="num text-[12.5px] font-semibold">{money(deal.value)}</span>
-        <time dateTime={deal.close_date} className={cn("text-small", late ? "font-semibold text-rasp-ink" : "text-ink-muted")}>
+        <time
+          dateTime={deal.close_date}
+          className={cn("text-small", late ? "font-semibold text-rasp-ink" : "text-ink-muted")}
+        >
           {shortDate ? formatShortDay(deal.close_date) : formatDay(deal.close_date)}
         </time>
       </p>
@@ -39,7 +44,13 @@ const CardContent = memo(function CardContent({ deal, today }: { deal: Deal; tod
  * less than 5px is a click. While it's being dragged, it stays behind as the grey slot where it
  * will land, and the lifted copy follows the pointer.
  */
-export const SortableDealCard = memo(function SortableDealCard({ deal, today }: { deal: Deal; today: string }) {
+export const SortableDealCard = memo(function SortableDealCard({
+  deal,
+  today,
+}: {
+  deal: Deal;
+  today: string;
+}) {
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
     id: deal.id,
     attributes: { role: "link" },

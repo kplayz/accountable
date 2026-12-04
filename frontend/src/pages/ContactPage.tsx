@@ -49,7 +49,13 @@ function ContactContent({ contact }: { contact: ContactDetail }) {
             <StatusPill status={contact.status} />
           </p>
         }
-        actions={<RecordActions noun="contact" onEdit={() => setDialog("edit")} onDelete={() => setDialog("delete")} />}
+        actions={
+          <RecordActions
+            noun="contact"
+            onEdit={() => setDialog("edit")}
+            onDelete={() => setDialog("delete")}
+          />
+        }
       />
       <RecordColumns>
         <div className="grid gap-5">
@@ -80,11 +86,18 @@ function ContactContent({ contact }: { contact: ContactDetail }) {
           </Panel>
           <Panel aria-labelledby="contact-deals">
             <PanelHeader id="contact-deals" title="Deals" sub="Where they're the main contact" />
-            <DealRows deals={contact.main_contact_deals} empty="Not the main contact on any deal." />
+            <DealRows
+              deals={contact.main_contact_deals}
+              empty="Not the main contact on any deal."
+            />
           </Panel>
         </div>
         <Panel aria-labelledby="contact-timeline">
-          <PanelHeader id="contact-timeline" title="Timeline" sub="Their activity, and their deals'">
+          <PanelHeader
+            id="contact-timeline"
+            title="Timeline"
+            sub="Their activity, and their deals'"
+          >
             <Button size="sm" onClick={() => setDialog("log")}>
               <Plus aria-hidden />
               Log activity
@@ -97,9 +110,19 @@ function ContactContent({ contact }: { contact: ContactDetail }) {
       </RecordColumns>
 
       <ContactDialog open={dialog === "edit"} onOpenChange={close} contact={contact} />
-      <ActivityDialog open={dialog === "log"} onOpenChange={close} target={{ contactId: contact.id }} />
+      <ActivityDialog
+        open={dialog === "log"}
+        onOpenChange={close}
+        target={{ contactId: contact.id }}
+      />
       {dialog === "delete" && (
-        <ConfirmDelete open onOpenChange={close} kind="contact" record={contact} onDeleted={() => navigate("/contacts")} />
+        <ConfirmDelete
+          open
+          onOpenChange={close}
+          kind="contact"
+          record={contact}
+          onDeleted={() => navigate("/contacts")}
+        />
       )}
     </>
   );

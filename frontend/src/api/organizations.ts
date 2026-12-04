@@ -1,6 +1,12 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, reloadEverything } from "@/api/client";
-import type { Organization, OrganizationDetail, OrganizationImpact, OrganizationInput, TimelineEntry } from "@/api/types";
+import type {
+  Organization,
+  OrganizationDetail,
+  OrganizationImpact,
+  OrganizationInput,
+  TimelineEntry,
+} from "@/api/types";
 
 export function useOrganizations() {
   return useQuery({
@@ -33,5 +39,7 @@ export function useSaveOrganization() {
   });
 }
 
-export const organizationImpact = (id: number) => api<OrganizationImpact>(`/organizations/${id}/delete-impact`);
-export const deleteOrganization = (id: number) => api<void>(`/organizations/${id}`, { method: "DELETE" });
+export const organizationImpact = (id: number) =>
+  api<OrganizationImpact>(`/organizations/${id}/delete-impact`);
+export const deleteOrganization = (id: number) =>
+  api<void>(`/organizations/${id}`, { method: "DELETE" });

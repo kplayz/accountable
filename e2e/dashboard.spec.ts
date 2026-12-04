@@ -61,7 +61,8 @@ function figuresFrom(deals: Deal[]) {
   const lastMonth = monthStart(1).slice(0, 7);
   const since = monthStart(11);
   const open = deals.filter((d) => OPEN.includes(d.stage));
-  const won = (month: string) => deals.filter((d) => d.stage === "won" && d.close_date.startsWith(month));
+  const won = (month: string) =>
+    deals.filter((d) => d.stage === "won" && d.close_date.startsWith(month));
   const closed = deals.filter((d) => d.close_date >= since && d.close_date < monthStart(-1));
   return {
     openValue: open.reduce((s, d) => s + d.value, 0),
@@ -77,7 +78,9 @@ function figuresFrom(deals: Deal[]) {
 
 test("the four figures equal what the deals add up to", async ({ page }) => {
   const f = figuresFrom(await apiGet<Deal[]>("/deals"));
-  const lastMonthName = new Date(`${monthStart(1)}T12:00:00`).toLocaleString("en-US", { month: "long" });
+  const lastMonthName = new Date(`${monthStart(1)}T12:00:00`).toLocaleString("en-US", {
+    month: "long",
+  });
   const wonCount = f.wonThisMonth.length;
 
   await openDashboard(page);
@@ -90,14 +93,18 @@ test("the four figures equal what the deals add up to", async ({ page }) => {
   const wonValue = f.wonThisMonth.reduce((s, d) => s + d.value, 0);
   const won = region(page, "Won this month");
   await expectShortMoney(won, wonValue);
-  await expect(won).toContainText(`${wonCount} ${wonCount === 1 ? "deal" : "deals"} so far. ${lastMonthName}: ${money(f.wonLastMonth)}`);
+  await expect(won).toContainText(
+    `${wonCount} ${wonCount === 1 ? "deal" : "deals"} so far. ${lastMonthName}: ${money(f.wonLastMonth)}`,
+  );
 
   const rate = region(page, "Win rate");
   await expect(rate).toContainText(`${Math.round((f.won12 / (f.won12 + f.lost12)) * 100)}%`);
   await expect(rate).toContainText(`${f.won12} won and ${f.lost12} lost in 12 months`);
 });
 
-test("the line chart, the bar chart and the funnel are drawn with their labels", async ({ page }) => {
+test("the line chart, the bar chart and the funnel are drawn with their labels", async ({
+  page,
+}) => {
   const f = figuresFrom(await apiGet<Deal[]>("/deals"));
   const data = await apiGet<Dashboard>("/dashboard");
   await openDashboard(page);
@@ -109,7 +116,9 @@ test("the line chart, the bar chart and the funnel are drawn with their labels",
   await expect(revenue.getByText("Best month", { exact: true })).toBeVisible();
   await expect(revenue.getByText("So far", { exact: true })).toBeVisible();
   const current = data.months[data.months.length - 1];
-  await expect(revenue.locator(".recharts-label-list")).toContainText(`${moneyShort(current.revenue)}So far`);
+  await expect(revenue.locator(".recharts-label-list")).toContainText(
+    `${moneyShort(current.revenue)}So far`,
+  );
 
   const bars = region(page, "Deals won by month");
   await expect(bars.locator(".recharts-bar-rectangle")).toHaveCount(12);
@@ -117,7 +126,9 @@ test("the line chart, the bar chart and the funnel are drawn with their labels",
 
   const funnel = region(page, "Value reaching each stage");
   await expect(funnel.locator("polygon")).toHaveCount(5);
-  const rows = funnel.getByRole("list", { name: "Value reaching each stage" }).getByRole("listitem");
+  const rows = funnel
+    .getByRole("list", { name: "Value reaching each stage" })
+    .getByRole("listitem");
   await expect(rows).toHaveCount(5);
   const names = ["New", "Qualified", "Proposal", "Negotiation", "Won"];
   for (const [i, stage] of data.funnel.entries()) {
@@ -125,10 +136,14 @@ test("the line chart, the bar chart and the funnel are drawn with their labels",
     await expectShortMoney(rows.nth(i), stage.value);
     await expect(rows.nth(i)).toContainText(`${stage.count} deals`);
     if (i > 0) {
-      await expect(rows.nth(i)).toContainText(`${Math.round((stage.value / data.funnel[i - 1].value) * 100)}%`);
+      await expect(rows.nth(i)).toContainText(
+        `${Math.round((stage.value / data.funnel[i - 1].value) * 100)}%`,
+      );
     }
   }
-  await expect(funnel).toContainText("Percentages show how much of the value at the stage before got this far.");
+  await expect(funnel).toContainText(
+    "Percentages show how much of the value at the stage before got this far.",
+  );
 });
 
 test("the overdue and coming-up lists match the data, in order", async ({ page }) => {
@@ -162,7 +177,9 @@ test("marking a follow-up done takes it off the dashboard", async ({ page }) => 
   await expect(overdue.getByText(first.description)).toHaveCount(0);
   await expect(overdue.getByRole("listitem")).toHaveCount(4);
   await expect(overdue.getByRole("heading")).toHaveText(/^Overdue\s*4$/);
-  expect((await apiGet<Dashboard>("/dashboard")).follow_ups.overdue.map((e) => e.id)).not.toContain(first.id);
+  expect((await apiGet<Dashboard>("/dashboard")).follow_ups.overdue.map((e) => e.id)).not.toContain(
+    first.id,
+  );
 });
 
 test("the names in follow-ups and recent activity link to their pages", async ({ page }) => {
@@ -170,14 +187,23 @@ test("the names in follow-ups and recent activity link to their pages", async ({
   const followUp = data.follow_ups.overdue[0];
   const record = followUp.deal ?? followUp.contact!;
   await openDashboard(page);
-  await (await followUpList(page, "Overdue")).first().getByRole("link", { name: record.name }).click();
+  await (
+    await followUpList(page, "Overdue")
+  )
+    .first()
+    .getByRole("link", { name: record.name })
+    .click();
   await expect(page).toHaveURL(new RegExp(`/(deals|contacts)/${record.id}$`));
   await expect(page.getByRole("heading", { level: 1, name: record.name })).toBeVisible();
 
   const recent = data.recent[0];
   const target = recent.deal ?? recent.contact!;
   await openDashboard(page);
-  await region(page, "Recent activity").getByRole("listitem").first().getByRole("link", { name: target.name }).click();
+  await region(page, "Recent activity")
+    .getByRole("listitem")
+    .first()
+    .getByRole("link", { name: target.name })
+    .click();
   await expect(page.getByRole("heading", { level: 1, name: target.name })).toBeVisible();
 });
 
@@ -192,14 +218,23 @@ test("a new follow-up due tomorrow appears under Coming up", async ({ page }) =>
   await dialog.getByRole("button", { name: "Log activity" }).click();
   await expect(dialog).toBeHidden();
 
-  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Dashboard" }).click();
-  const item = (await followUpList(page, "Coming up")).filter({ hasText: "Ask about the second warehouse" });
+  await page
+    .getByRole("navigation", { name: "Sections" })
+    .getByRole("link", { name: "Dashboard" })
+    .click();
+  const item = (await followUpList(page, "Coming up")).filter({
+    hasText: "Ask about the second warehouse",
+  });
   await expect(item).toContainText("Tomorrow");
   await expect(item.getByRole("link", { name: "Marcus Bell" })).toBeVisible();
-  await expect(region(page, "Recent activity").getByRole("listitem").first()).toContainText("Ask about the second warehouse");
+  await expect(region(page, "Recent activity").getByRole("listitem").first()).toContainText(
+    "Ask about the second warehouse",
+  );
 });
 
-test("marking a deal won updates Won this month, and this month's point and bar", async ({ page }) => {
+test("marking a deal won updates Won this month, and this month's point and bar", async ({
+  page,
+}) => {
   const deals = await apiGet<Deal[]>("/deals");
   const before = figuresFrom(deals);
   const data = await apiGet<Dashboard>("/dashboard");
@@ -216,14 +251,21 @@ test("marking a deal won updates Won this month, and this month's point and bar"
   await expect(dialog).toBeHidden();
   expect((await dealByName(deal.name)).stage).toBe("won");
 
-  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Dashboard" }).click();
+  await page
+    .getByRole("navigation", { name: "Sections" })
+    .getByRole("link", { name: "Dashboard" })
+    .click();
   const won = region(page, "Won this month");
   await expectShortMoney(won, wonValue);
   await expect(won).toContainText(`${before.wonThisMonth.length + 1} deals so far`);
   await expect(region(page, "Revenue won by month").locator(".recharts-label-list")).toContainText(
     `${moneyShort(current.revenue + deal.value)}So far`,
   );
-  await expect(region(page, "Deals won by month").locator(".recharts-label-list text").last()).toHaveText(String(current.deals + 1));
+  await expect(
+    region(page, "Deals won by month").locator(".recharts-label-list text").last(),
+  ).toHaveText(String(current.deals + 1));
   const recent = region(page, "Recent activity").getByRole("listitem");
-  await expect(recent.nth(0).or(recent.nth(1)).filter({ hasText: "Moved from Negotiation to Won" })).toBeVisible();
+  await expect(
+    recent.nth(0).or(recent.nth(1)).filter({ hasText: "Moved from Negotiation to Won" }),
+  ).toBeVisible();
 });

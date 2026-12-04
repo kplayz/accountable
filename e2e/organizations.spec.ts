@@ -3,7 +3,9 @@ import { apiGet, contactByName, orgByName, tableRows } from "./helpers";
 
 // Criteria 2 and 3: add, search, sort, edit and delete organizations; linked records on the page.
 
-test("add an organization, find it by searching, and edit it; it's still there after a refresh", async ({ page }) => {
+test("add an organization, find it by searching, and edit it; it's still there after a refresh", async ({
+  page,
+}) => {
   await page.goto("/organizations");
   await page.getByRole("button", { name: "Add organization" }).click();
   const dialog = page.getByRole("dialog", { name: "Add organization" });
@@ -17,7 +19,10 @@ test("add an organization, find it by searching, and edit it; it's still there a
   await expect(tableRows(page)).toHaveCount(1);
   const row = tableRows(page).first();
   await expect(row.getByRole("link", { name: "Quietwater Studios" })).toBeVisible();
-  await expect(row.getByRole("link", { name: "quietwater.example" })).toHaveAttribute("href", "https://quietwater.example");
+  await expect(row.getByRole("link", { name: "quietwater.example" })).toHaveAttribute(
+    "href",
+    "https://quietwater.example",
+  );
 
   await row.getByRole("button", { name: "Edit Quietwater Studios" }).click();
   const edit = page.getByRole("dialog", { name: "Edit organization" });
@@ -39,19 +44,30 @@ test("search says so when nothing matches", async ({ page }) => {
 
 test("sorts by name both ways", async ({ page }) => {
   await page.goto("/organizations");
-  const names = (await apiGet<{ name: string }[]>("/organizations")).map((o) => o.name).sort((a, b) => a.localeCompare(b));
+  const names = (await apiGet<{ name: string }[]>("/organizations"))
+    .map((o) => o.name)
+    .sort((a, b) => a.localeCompare(b));
   const firstName = tableRows(page).first().getByRole("link").first();
   await expect(firstName).toHaveText(names[0]);
   await page.getByRole("button", { name: "Name" }).click();
   await expect(firstName).toHaveText(names[names.length - 1]);
-  await expect(page.getByRole("columnheader", { name: "Name" })).toHaveAttribute("aria-sort", "descending");
+  await expect(page.getByRole("columnheader", { name: "Name" })).toHaveAttribute(
+    "aria-sort",
+    "descending",
+  );
   await page.getByRole("button", { name: "Name" }).click();
   await expect(firstName).toHaveText(names[0]);
 });
 
-test("a row opens the organization's page, with its website, contacts, deals and timeline", async ({ page }) => {
+test("a row opens the organization's page, with its website, contacts, deals and timeline", async ({
+  page,
+}) => {
   await page.goto("/organizations");
-  await page.getByRole("row", { name: /Coldwater Logistics/ }).getByRole("cell").nth(1).click();
+  await page
+    .getByRole("row", { name: /Coldwater Logistics/ })
+    .getByRole("cell")
+    .nth(1)
+    .click();
   await expect(page).toHaveURL(/\/organizations\/\d+$/);
   await expect(page.getByRole("heading", { level: 1, name: "Coldwater Logistics" })).toBeVisible();
 
@@ -61,12 +77,18 @@ test("a row opens the organization's page, with its website, contacts, deals and
   await expect(website).toHaveAttribute("target", "_blank");
 
   const org = await orgByName("Coldwater Logistics");
-  const detail = await apiGet<{ contacts: { name: string }[]; deals: { name: string }[] }>(`/organizations/${org.id}`);
+  const detail = await apiGet<{ contacts: { name: string }[]; deals: { name: string }[] }>(
+    `/organizations/${org.id}`,
+  );
   const contacts = page.getByRole("region", { name: "Contacts" });
-  for (const c of detail.contacts) await expect(contacts.getByRole("link", { name: c.name })).toBeVisible();
+  for (const c of detail.contacts)
+    await expect(contacts.getByRole("link", { name: c.name })).toBeVisible();
   const deals = page.getByRole("region", { name: "Deals" });
-  for (const d of detail.deals) await expect(deals.getByRole("link", { name: d.name })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Timeline" }).getByRole("listitem").first()).toBeVisible();
+  for (const d of detail.deals)
+    await expect(deals.getByRole("link", { name: d.name })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Timeline" }).getByRole("listitem").first(),
+  ).toBeVisible();
 });
 
 test("Add contact on an organization's page starts at that organization", async ({ page }) => {
@@ -78,16 +100,22 @@ test("Add contact on an organization's page starts at that organization", async 
   await dialog.getByLabel("Name").fill("Nora Quint");
   await dialog.getByRole("button", { name: "Add contact" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole("region", { name: "Contacts" }).getByRole("link", { name: "Nora Quint" })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Contacts" }).getByRole("link", { name: "Nora Quint" }),
+  ).toBeVisible();
   expect((await contactByName("Nora Quint")).organization?.name).toBe("Tidewell Labs");
 });
 
-test("deleting an organization spells out what happens, deletes its deals and keeps its contacts", async ({ page }) => {
+test("deleting an organization spells out what happens, deletes its deals and keeps its contacts", async ({
+  page,
+}) => {
   const org = await orgByName("Harbor Health");
   const impact = await apiGet<{ deals: number; activities: number; contacts_kept: number }>(
     `/organizations/${org.id}/delete-impact`,
   );
-  const detail = await apiGet<{ contacts: { name: string }[]; deals: { name: string }[] }>(`/organizations/${org.id}`);
+  const detail = await apiGet<{ contacts: { name: string }[]; deals: { name: string }[] }>(
+    `/organizations/${org.id}`,
+  );
 
   await page.goto(`/organizations/${org.id}`);
   await page.getByRole("button", { name: "Delete organization" }).click();
@@ -107,13 +135,17 @@ test("deleting an organization spells out what happens, deletes its deals and ke
   await page.getByRole("link", { name: "Contacts", exact: true }).click();
   for (const c of detail.contacts) {
     await page.getByPlaceholder("Search contacts").fill(c.name);
-    await expect(page.getByRole("row", { name: new RegExp(c.name) }).getByText("No organization")).toBeVisible();
+    await expect(
+      page.getByRole("row", { name: new RegExp(c.name) }).getByText("No organization"),
+    ).toBeVisible();
   }
 });
 
 test("the industry box suggests the industries already in use", async ({ page }) => {
   const orgs = await apiGet<{ industry: string | null }[]>("/organizations");
-  const industries = [...new Set(orgs.map((o) => o.industry).filter((i): i is string => Boolean(i)))].sort();
+  const industries = [
+    ...new Set(orgs.map((o) => o.industry).filter((i): i is string => Boolean(i))),
+  ].sort();
   await page.goto("/organizations");
   await page.getByRole("button", { name: "Add organization" }).click();
   const industry = page.getByRole("dialog", { name: "Add organization" }).getByLabel("Industry");

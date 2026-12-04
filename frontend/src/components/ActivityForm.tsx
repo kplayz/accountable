@@ -1,12 +1,18 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { useSaveActivity } from "@/api/activities";
 import type { ActivityInput, ManualKind, TimelineEntry } from "@/api/types";
 import { changedFields, Field, fieldProps, showSaveError } from "@/components/Field";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toDateTimeLocal } from "@/lib/dates";
@@ -33,16 +39,45 @@ export function ActivityDialog({ open, onOpenChange, target, entry }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {open && (
-        <DialogContent>
+        <DialogContent onOpenAutoFocus={focusDescription}>
           <DialogTitle>{entry ? `Edit ${entry.kind}` : "Log activity"}</DialogTitle>
           <DialogDescription>
-            {entry ? "Change what happened, or its follow-up." : "Add a follow-up date if something needs doing next."}
+            {entry
+              ? "Change what happened, or its follow-up."
+              : "Add a follow-up date if something needs doing next."}
           </DialogDescription>
           <ActivityForm target={target} entry={entry} onDone={() => onOpenChange(false)} />
         </DialogContent>
       )}
     </Dialog>
   );
+}
+
+/**
+ * Radix would focus the first field, the Note pill, even when editing a call. Start on the
+ * description instead: it's what people open the dialog to write.
+ */
+function focusDescription(event: Event) {
+  event.preventDefault();
+  const content = event.currentTarget as HTMLElement;
+  content.querySelector<HTMLElement>('[name="description"]')?.focus();
+}
+
+function initialValues(entry?: TimelineEntry): ActivityFormValues {
+  if (!entry) {
+    return {
+      kind: "note",
+      description: "",
+      occurred_at: toDateTimeLocal(new Date()),
+      follow_up_date: "",
+    };
+  }
+  return {
+    kind: entry.kind as ManualKind,
+    description: entry.description,
+    occurred_at: toDateTimeLocal(new Date(entry.occurred_at)),
+    follow_up_date: entry.follow_up_date ?? "",
+  };
 }
 
 function toInput(values: ActivityFormValues) {
@@ -66,15 +101,13 @@ export function ActivityForm({
 }) {
   const uid = useId();
   const save = useSaveActivity();
-  const initial: ActivityFormValues = {
-    kind: (entry?.kind as ManualKind | undefined) ?? "note",
-    description: entry?.description ?? "",
-    occurred_at: toDateTimeLocal(entry ? new Date(entry.occurred_at) : new Date()),
-    follow_up_date: entry?.follow_up_date ?? "",
-  };
-  const form = useForm<ActivityFormValues>({ resolver: zodResolver(activitySchema), defaultValues: initial });
+  const initial = initialValues(entry);
+  const form = useForm<ActivityFormValues>({
+    resolver: zodResolver(activitySchema),
+    defaultValues: initial,
+  });
   const errors = form.formState.errors;
-  const kind = form.watch("kind");
+  const kind = useWatch({ control: form.control, name: "kind" });
 
   const onSubmit = form.handleSubmit(async (values) => {
     let body: Partial<ActivityInput>;
@@ -84,7 +117,8 @@ export function ActivityForm({
       const input = toInput(values);
       body = {};
       if (changed.kind !== undefined) body.kind = input.kind;
-      if (changed.description !== undefined && input.description !== entry.description) body.description = input.description;
+      if (changed.description !== undefined && input.description !== entry.description)
+        body.description = input.description;
       if (changed.occurred_at !== undefined) body.occurred_at = input.occurred_at;
       if (changed.follow_up_date !== undefined) body.follow_up_date = input.follow_up_date;
       if (Object.keys(body).length === 0) return onDone();
@@ -133,7 +167,6 @@ export function ActivityForm({
         <Textarea
           {...fieldProps(`${uid}-description`, errors.description?.message)}
           rows={3}
-          autoFocus
           {...form.register("description")}
         />
       </Field>
@@ -145,7 +178,12 @@ export function ActivityForm({
             {...form.register("occurred_at")}
           />
         </Field>
-        <Field id={`${uid}-follow-up`} label="Follow-up date" error={errors.follow_up_date?.message} hint="Optional">
+        <Field
+          id={`${uid}-follow-up`}
+          label="Follow-up date"
+          error={errors.follow_up_date?.message}
+          hint="Optional"
+        >
           <Input
             {...fieldProps(`${uid}-follow-up`, errors.follow_up_date?.message)}
             type="date"

@@ -52,7 +52,8 @@ export function useMoveDeal() {
     onMutate: async ({ id, stage, beforeId, onShown }) => {
       await queryClient.cancelQueries({ queryKey: ["deals"] });
       const previous = queryClient.getQueryData<Deal[]>(["deals"]);
-      if (previous) queryClient.setQueryData<Deal[]>(["deals"], applyMove(previous, id, stage, beforeId));
+      if (previous)
+        queryClient.setQueryData<Deal[]>(["deals"], applyMove(previous, id, stage, beforeId));
       onShown?.();
       return { previous };
     },

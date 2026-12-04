@@ -52,14 +52,23 @@ function DealContent({ deal }: { deal: Deal }) {
             {late && <LateLabel />}
           </p>
         }
-        actions={<RecordActions noun="deal" onEdit={() => setDialog("edit")} onDelete={() => setDialog("delete")} />}
+        actions={
+          <RecordActions
+            noun="deal"
+            onEdit={() => setDialog("edit")}
+            onDelete={() => setDialog("delete")}
+          />
+        }
       />
       <RecordColumns>
         <Panel aria-labelledby="deal-details">
           <PanelHeader id="deal-details" title="Details" />
           <Details
             items={[
-              { label: "Organization", value: <RecordLink kind="organization" record={deal.organization} /> },
+              {
+                label: "Organization",
+                value: <RecordLink kind="organization" record={deal.organization} />,
+              },
               {
                 label: "Main contact",
                 value: deal.main_contact ? (
@@ -74,7 +83,12 @@ function DealContent({ deal }: { deal: Deal }) {
               { label: "Expected revenue", value: <Money value={expectedRevenue([deal])} /> },
               {
                 label: "Close date",
-                value: <DateText value={deal.close_date} className={late ? "font-medium text-rasp-ink" : undefined} />,
+                value: (
+                  <DateText
+                    value={deal.close_date}
+                    className={late ? "font-medium text-rasp-ink" : undefined}
+                  />
+                ),
               },
             ]}
           />
@@ -95,7 +109,13 @@ function DealContent({ deal }: { deal: Deal }) {
       <DealDialog open={dialog === "edit"} onOpenChange={close} deal={deal} />
       <ActivityDialog open={dialog === "log"} onOpenChange={close} target={{ dealId: deal.id }} />
       {dialog === "delete" && (
-        <ConfirmDelete open onOpenChange={close} kind="deal" record={deal} onDeleted={() => navigate("/deals")} />
+        <ConfirmDelete
+          open
+          onOpenChange={close}
+          kind="deal"
+          record={deal}
+          onDeleted={() => navigate("/deals")}
+        />
       )}
     </>
   );

@@ -1,0 +1,9 @@
+# For `gitleaks dir`, the scan of the files on disk in `npm run check`. The scan of git history,
+# `gitleaks git`, uses gitleaks' defaults with neither allowance, so a committed .env still fails.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Git-ignored and never committed: .env holds the local secrets, .venv the installed Python packages"
+# gitleaks already skips lib/python3.x/site-packages, but not Windows' .venv\Lib\site-packages.
+paths = ['''^\.env$''', '''^\.venv[\\/]''']

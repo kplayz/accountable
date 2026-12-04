@@ -1,4 +1,13 @@
-import { Bar, BarChart, CartesianGrid, LabelList, Rectangle, Tooltip, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  LabelList,
+  Rectangle,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import type { Dashboard } from "@/api/types";
 import { PanelHeader } from "@/components/Panel";
 import { bestIndex, monthName, monthShort, monthWithYear } from "@/lib/dashboard";
@@ -11,14 +20,22 @@ type Point = { month: string; initial: string; deals: number };
  * it isn't over, and only the best and current months show their numbers.
  */
 export function WonChart({ months }: { months: Dashboard["months"] }) {
-  const data: Point[] = months.map((m) => ({ month: m.month, initial: monthShort(m.month).charAt(0), deals: m.deals }));
+  const data: Point[] = months.map((m) => ({
+    month: m.month,
+    initial: monthShort(m.month).charAt(0),
+    deals: m.deals,
+  }));
   const current = data.length - 1;
   const best = bestIndex(data.map((d) => d.deals));
   const currentName = data.length > 0 ? monthName(data[current].month) : "This month";
 
   return (
     <section aria-labelledby="won-heading" className="rounded-panel bg-panel px-6 py-[22px]">
-      <PanelHeader id="won-heading" title="Deals won by month" sub={`${currentName} so far is lighter`} />
+      <PanelHeader
+        id="won-heading"
+        title="Deals won by month"
+        sub={`${currentName} so far is lighter`}
+      />
       <BarChart
         responsive
         style={{ width: "100%", height: 190 }}
@@ -29,8 +46,22 @@ export function WonChart({ months }: { months: Dashboard["months"] }) {
         title="Deals won by month"
       >
         <CartesianGrid vertical={false} stroke={CHART.grid} />
-        <XAxis dataKey="initial" axisLine={false} tickLine={false} tick={axisTick} tickMargin={10} interval={0} />
-        <YAxis axisLine={false} tickLine={false} tick={numberTick} allowDecimals={false} tickMargin={12} width={32} />
+        <XAxis
+          dataKey="initial"
+          axisLine={false}
+          tickLine={false}
+          tick={axisTick}
+          tickMargin={10}
+          interval={0}
+        />
+        <YAxis
+          axisLine={false}
+          tickLine={false}
+          tick={numberTick}
+          allowDecimals={false}
+          tickMargin={12}
+          width={32}
+        />
         <Tooltip
           cursor={{ fill: CHART.page }}
           content={({ active, payload }) => {
@@ -59,7 +90,12 @@ export function WonChart({ months }: { months: Dashboard["months"] }) {
           <LabelList
             dataKey="deals"
             content={({ x, y, width, index }) => {
-              if (typeof index !== "number" || (index !== current && index !== best) || data[index].deals === 0) return null;
+              if (
+                typeof index !== "number" ||
+                (index !== current && index !== best) ||
+                data[index].deals === 0
+              )
+                return null;
               return (
                 <text
                   x={Number(x) + Number(width) / 2}

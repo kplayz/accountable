@@ -7,7 +7,17 @@ export function Panel({ className, ...props }: ComponentProps<"section">) {
 }
 
 /** A panel's heading row: the title, an optional line under it, and anything on the right. */
-export function PanelHeader({ title, sub, children, id }: { title: string; sub?: ReactNode; children?: ReactNode; id?: string }) {
+export function PanelHeader({
+  title,
+  sub,
+  children,
+  id,
+}: {
+  title: string;
+  sub?: ReactNode;
+  children?: ReactNode;
+  id?: string;
+}) {
   return (
     <div className="mb-3.5 flex items-start justify-between gap-4">
       <div className="min-w-0">

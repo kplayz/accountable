@@ -1,5 +1,14 @@
 import { expect, test } from "./fixtures";
-import { apiGet, chooseOption, type Deal, dealByName, formatDay, pickRecord, tableRows, todayISO } from "./helpers";
+import {
+  apiGet,
+  chooseOption,
+  type Deal,
+  dealByName,
+  formatDay,
+  pickRecord,
+  tableRows,
+  todayISO,
+} from "./helpers";
 
 // Criteria 2 and 4: the deal form's rules, late deals, sorting, paging and deleting.
 
@@ -16,8 +25,12 @@ test("a deal can't be saved without an organization, and the form says why", asy
 });
 
 test("the main contact picker lists only people at the chosen organization", async ({ page }) => {
-  const org = (await apiGet<{ id: number; name: string }[]>("/organizations")).find((o) => o.name === "Fernhill Bank")!;
-  const people = (await apiGet<{ name: string; organization: { id: number } | null }[]>("/contacts"))
+  const org = (await apiGet<{ id: number; name: string }[]>("/organizations")).find(
+    (o) => o.name === "Fernhill Bank",
+  )!;
+  const people = (
+    await apiGet<{ name: string; organization: { id: number } | null }[]>("/contacts")
+  )
     .filter((c) => c.organization?.id === org.id)
     .map((c) => c.name)
     .sort();
@@ -34,7 +47,9 @@ test("the main contact picker lists only people at the chosen organization", asy
   expect(shown).toEqual(people);
 });
 
-test("adding a deal: choosing a stage fills in its probability, and Won doesn't ask about the close date", async ({ page }) => {
+test("adding a deal: choosing a stage fills in its probability, and Won doesn't ask about the close date", async ({
+  page,
+}) => {
   await page.goto("/deals");
   await page.getByRole("button", { name: "Add deal" }).click();
   const dialog = page.getByRole("dialog", { name: "Add deal" });
@@ -52,7 +67,12 @@ test("adding a deal: choosing a stage fills in its probability, and Won doesn't 
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   const deal = await dealByName("Vault migration");
-  expect([deal.stage, deal.probability, deal.value, deal.close_date]).toEqual(["won", 100, 64500, todayISO(-10)]);
+  expect([deal.stage, deal.probability, deal.value, deal.close_date]).toEqual([
+    "won",
+    100,
+    64500,
+    todayISO(-10),
+  ]);
 });
 
 test("editing the stage in the form fills in the new probability", async ({ page }) => {
@@ -72,13 +92,18 @@ test("editing the stage in the form fills in the new probability", async ({ page
 test("late deals say so in the table and on their page", async ({ page }) => {
   const today = todayISO();
   const deals = await apiGet<Deal[]>("/deals");
-  const late = deals.filter((d) => ["new", "qualified", "proposal", "negotiation"].includes(d.stage) && d.close_date < today);
+  const late = deals.filter(
+    (d) =>
+      ["new", "qualified", "proposal", "negotiation"].includes(d.stage) && d.close_date < today,
+  );
   expect(late.length).toBeGreaterThan(0);
 
   await page.goto("/deals");
   for (const deal of late) {
     await page.getByPlaceholder("Search deals").fill(deal.name);
-    const row = tableRows(page).filter({ has: page.getByRole("link", { name: deal.name, exact: true }) });
+    const row = tableRows(page).filter({
+      has: page.getByRole("link", { name: deal.name, exact: true }),
+    });
     await expect(row.getByText("Late", { exact: true })).toBeVisible();
     await expect(row.getByText(formatDay(deal.close_date))).toHaveCSS("color", "rgb(200, 35, 79)");
   }
@@ -95,9 +120,14 @@ test("the table starts sorted by close date, soonest first, 50 rows a page", asy
   const deals = await apiGet<Deal[]>("/deals");
   const sorted = [...deals].sort((a, b) => a.close_date.localeCompare(b.close_date));
   await page.goto("/deals");
-  await expect(page.getByRole("columnheader", { name: "Close date" })).toHaveAttribute("aria-sort", "ascending");
+  await expect(page.getByRole("columnheader", { name: "Close date" })).toHaveAttribute(
+    "aria-sort",
+    "ascending",
+  );
   await expect(tableRows(page)).toHaveCount(Math.min(50, deals.length));
-  await expect(tableRows(page).first().getByRole("cell").nth(6)).toHaveText(formatDay(sorted[0].close_date));
+  await expect(tableRows(page).first().getByRole("cell").nth(6)).toHaveText(
+    formatDay(sorted[0].close_date),
+  );
 
   const pages = page.getByRole("navigation", { name: "Pages" });
   await expect(pages).toContainText(`1 to 50 of ${deals.length}`);

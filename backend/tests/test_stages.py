@@ -13,7 +13,12 @@ def test_the_six_stages_in_order_with_the_first_four_open():
 
 def test_the_usual_probabilities():
     assert rules.USUAL_PROBABILITY == {
-        "new": 10, "qualified": 25, "proposal": 50, "negotiation": 75, "won": 100, "lost": 0,
+        "new": 10,
+        "qualified": 25,
+        "proposal": 50,
+        "negotiation": 75,
+        "won": 100,
+        "lost": 0,
     }
 
 
@@ -36,7 +41,9 @@ def test_a_stage_change_resets_the_probability(client, make_org, make_deal):
 
 def test_a_stage_change_with_a_probability_keeps_it(client, make_org, make_deal):
     deal = make_deal(make_org(), stage="proposal")
-    moved = ok(client.patch(f"/api/deals/{deal['id']}", json={"stage": "negotiation", "probability": 80}))
+    moved = ok(
+        client.patch(f"/api/deals/{deal['id']}", json={"stage": "negotiation", "probability": 80})
+    )
     assert moved["stage"] == "negotiation" and moved["probability"] == 80
 
 
@@ -44,15 +51,23 @@ def test_editing_other_fields_keeps_a_probability_set_by_hand(client, make_org, 
     deal = make_deal(make_org(), stage="proposal", probability=65)
     edited = ok(client.patch(f"/api/deals/{deal['id']}", json={"name": "Renamed", "value": 1234}))
     assert edited["probability"] == 65
-    edited = ok(client.patch(f"/api/deals/{deal['id']}", json={"stage": "proposal", "probability": 55}))
+    edited = ok(
+        client.patch(f"/api/deals/{deal['id']}", json={"stage": "proposal", "probability": 55})
+    )
     assert edited["probability"] == 55
 
 
 def test_furthest_stage_only_moves_forward(client, make_org, make_deal):
     deal = make_deal(make_org(), stage="new")
     assert deal["furthest_stage"] == "new"
-    for stage, furthest in [("proposal", "proposal"), ("qualified", "proposal"), ("lost", "proposal"),
-                            ("negotiation", "negotiation"), ("won", "won"), ("new", "won")]:
+    for stage, furthest in [
+        ("proposal", "proposal"),
+        ("qualified", "proposal"),
+        ("lost", "proposal"),
+        ("negotiation", "negotiation"),
+        ("won", "won"),
+        ("new", "won"),
+    ]:
         deal = ok(client.post(f"/api/deals/{deal['id']}/move", json={"stage": stage}))
         assert deal["furthest_stage"] == furthest, stage
 

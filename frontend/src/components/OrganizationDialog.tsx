@@ -6,7 +6,13 @@ import { useOrganizations, useSaveOrganization } from "@/api/organizations";
 import type { Organization, OrganizationInput } from "@/api/types";
 import { changedFields, Field, fieldProps, showSaveError } from "@/components/Field";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { type OrganizationForm, organizationSchema } from "@/lib/schemas";
@@ -25,13 +31,25 @@ export function OrganizationDialog({ open, onOpenChange, organization }: Props) 
         <DialogContent>
           <DialogTitle>{organization ? "Edit organization" : "Add organization"}</DialogTitle>
           <DialogDescription>
-            {organization ? `Change the details for ${organization.name}.` : "Only the name is needed."}
+            {organization
+              ? `Change the details for ${organization.name}.`
+              : "Only the name is needed."}
           </DialogDescription>
           <OrganizationFormBody organization={organization} onDone={() => onOpenChange(false)} />
         </DialogContent>
       )}
     </Dialog>
   );
+}
+
+function initialValues(organization?: Organization): OrganizationForm {
+  if (!organization) return { name: "", website: "", industry: "", notes: "" };
+  return {
+    name: organization.name,
+    website: organization.website ?? "",
+    industry: organization.industry ?? "",
+    notes: organization.notes ?? "",
+  };
 }
 
 function toInput(values: OrganizationForm): OrganizationInput {
@@ -43,19 +61,25 @@ function toInput(values: OrganizationForm): OrganizationInput {
   };
 }
 
-function OrganizationFormBody({ organization, onDone }: { organization?: Organization; onDone: () => void }) {
+function OrganizationFormBody({
+  organization,
+  onDone,
+}: {
+  organization?: Organization;
+  onDone: () => void;
+}) {
   const uid = useId();
   const save = useSaveOrganization();
   const organizations = useOrganizations();
-  const industries = [...new Set((organizations.data ?? []).map((o) => o.industry).filter(Boolean) as string[])].sort();
+  const industries = [
+    ...new Set((organizations.data ?? []).map((o) => o.industry).filter(Boolean) as string[]),
+  ].sort();
 
-  const initial: OrganizationForm = {
-    name: organization?.name ?? "",
-    website: organization?.website ?? "",
-    industry: organization?.industry ?? "",
-    notes: organization?.notes ?? "",
-  };
-  const form = useForm<OrganizationForm>({ resolver: zodResolver(organizationSchema), defaultValues: initial });
+  const initial = initialValues(organization);
+  const form = useForm<OrganizationForm>({
+    resolver: zodResolver(organizationSchema),
+    defaultValues: initial,
+  });
   const errors = form.formState.errors;
 
   const onSubmit = form.handleSubmit(async (values) => {
@@ -74,7 +98,7 @@ function OrganizationFormBody({ organization, onDone }: { organization?: Organiz
   return (
     <form onSubmit={onSubmit} noValidate className="mt-5 grid gap-4">
       <Field id={`${uid}-name`} label="Name" error={errors.name?.message}>
-        <Input {...fieldProps(`${uid}-name`, errors.name?.message)} autoFocus {...form.register("name")} />
+        <Input {...fieldProps(`${uid}-name`, errors.name?.message)} {...form.register("name")} />
       </Field>
       <Field id={`${uid}-website`} label="Website" error={errors.website?.message}>
         <Input
@@ -97,7 +121,11 @@ function OrganizationFormBody({ organization, onDone }: { organization?: Organiz
         </datalist>
       </Field>
       <Field id={`${uid}-notes`} label="Notes" error={errors.notes?.message}>
-        <Textarea {...fieldProps(`${uid}-notes`, errors.notes?.message)} rows={4} {...form.register("notes")} />
+        <Textarea
+          {...fieldProps(`${uid}-notes`, errors.notes?.message)}
+          rows={4}
+          {...form.register("notes")}
+        />
       </Field>
       <DialogFooter>
         <Button variant="secondary" onClick={onDone}>

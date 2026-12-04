@@ -32,7 +32,13 @@ function Email({ address }: { address: string | null }) {
 }
 
 const COLUMNS: Column<Contact>[] = [
-  { id: "name", header: "Name", text: (c) => c.name, cell: (c) => <RecordLink kind="contact" record={c} />, nowrap: true },
+  {
+    id: "name",
+    header: "Name",
+    text: (c) => c.name,
+    cell: (c) => <RecordLink kind="contact" record={c} />,
+    nowrap: true,
+  },
   {
     id: "organization",
     header: "Organization",
@@ -63,7 +69,10 @@ export function ContactsPage() {
   const [editing, setEditing] = useState<Contact | null>(null);
   const [deleting, setDeleting] = useState<Contact | null>(null);
   const all = contacts.data;
-  const shown = useMemo(() => (all && status ? all.filter((c) => c.status === status) : all), [all, status]);
+  const shown = useMemo(
+    () => (all && status ? all.filter((c) => c.status === status) : all),
+    [all, status],
+  );
 
   return (
     <>
@@ -93,13 +102,24 @@ export function ContactsPage() {
           </Panel>
         )}
       </QueryState>
-      <ContactDialog open={adding} onOpenChange={setAdding} defaults={{ status: status ?? "lead" }} />
+      <ContactDialog
+        open={adding}
+        onOpenChange={setAdding}
+        defaults={{ status: status ?? "lead" }}
+      />
       <ContactDialog
         open={editing !== null}
         onOpenChange={(open) => !open && setEditing(null)}
         contact={editing ?? undefined}
       />
-      {deleting && <ConfirmDelete open onOpenChange={(open) => !open && setDeleting(null)} kind="contact" record={deleting} />}
+      {deleting && (
+        <ConfirmDelete
+          open
+          onOpenChange={(open) => !open && setDeleting(null)}
+          kind="contact"
+          record={deleting}
+        />
+      )}
     </>
   );
 }

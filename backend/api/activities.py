@@ -3,7 +3,7 @@
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Response
-from sqlalchemy import Connection, delete, insert, select, update
+from sqlalchemy import Connection, Table, delete, insert, select, update
 
 from backend import timeline
 from backend.db import Conn, activities, contacts, deals, require, to_utc_text
@@ -19,6 +19,10 @@ def load_entry(conn: Connection, activity_id: int) -> dict[str, Any]:
     return timeline.entry(row)
 
 
+def exists(conn: Connection, table: Table, record_id: int) -> bool:
+    return conn.execute(select(table.c.id).where(table.c.id == record_id)).first() is not None
+
+
 def refuse_automatic(row: Any) -> None:
     if row.kind in AUTOMATIC:
         raise HTTPException(
@@ -31,16 +35,15 @@ def refuse_automatic(row: Any) -> None:
 def log_activity(body: ActivityIn, conn: Conn) -> dict[str, Any]:
     if (body.contact_id is None) == (body.deal_id is None):
         raise field_error("contact_id", "Log the activity on one contact or one deal.")
-    if body.contact_id is not None:
-        if conn.execute(select(contacts.c.id).where(contacts.c.id == body.contact_id)).first() is None:
-            raise field_error("contact_id", "Choose a contact.")
-    if body.deal_id is not None:
-        if conn.execute(select(deals.c.id).where(deals.c.id == body.deal_id)).first() is None:
-            raise field_error("deal_id", "Choose a deal.")
+    if body.contact_id is not None and not exists(conn, contacts, body.contact_id):
+        raise field_error("contact_id", "Choose a contact.")
+    if body.deal_id is not None and not exists(conn, deals, body.deal_id):
+        raise field_error("deal_id", "Choose a deal.")
     if body.follow_up_done and body.follow_up_date is None:
         raise field_error("follow_up_done", "Set a follow-up date before marking it done.")
     new_id = conn.execute(
-        insert(activities).values(
+        insert(activities)
+        .values(
             kind=body.kind,
             contact_id=body.contact_id,
             deal_id=body.deal_id,
@@ -49,7 +52,8 @@ def log_activity(body: ActivityIn, conn: Conn) -> dict[str, Any]:
             follow_up_date=body.follow_up_date,
             follow_up_done=body.follow_up_done,
         )
-    ).inserted_primary_key[0]
+        .returning(activities.c.id)
+    ).scalar_one()
     return load_entry(conn, new_id)
 
 

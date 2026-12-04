@@ -238,7 +238,7 @@ Each record's page has Edit and Delete in its header. Deleting a record from its
 - **Q2. Saved.** Every change is written to the database file. It's still there after a refresh or a restart.
 - **Q3. Quick.** With 500 organizations, 2,000 contacts, 1,000 deals and 10,000 activities, every screen is ready within a second on a typical laptop, and a card moves the moment it's dropped.
 - **Q4. Browsers and screens.** It works in current Chrome and Edge, on laptop and desktop screens 1280 by 720 and larger.
-- **Q5. Commands.** `npm run dev`, `npm test` and `npm run seed` work the same on Mac, Linux and Windows.
+- **Q5. Commands.** `npm run dev`, `npm test`, `npm run seed`, `npm run check` and `npm run format` work the same on Mac, Linux and Windows.
 - **Q6. Clean console.** Normal use leaves no errors or warnings in the browser console.
 - **Q7. Local only.** The backend listens only on 127.0.0.1, so other computers on the network can't reach it. It answers only requests addressed to 127.0.0.1 or localhost, on any port, and any other host gets 400. So a web page that points its own name at 127.0.0.1 (DNS rebinding) can't read the data either.
 - **Q8. Accessible basics.** Everything can be reached by keyboard, focus is visible, form fields have labels, and text has a contrast of at least 4.5:1.
@@ -265,7 +265,11 @@ SQLite file: data/accountable.db
 
 ```
 package.json          npm scripts; workspaces: ["frontend"]
-pyproject.toml        Python project; uv.lock beside it
+pyproject.toml        Python project, ruff and coverage settings; uv.lock beside it
+eslint.config.mjs     ESLint for frontend/ and e2e/
+.prettierrc.json      Prettier
+.gitleaks-worktree.toml  what gitleaks skips on disk (3.9)
+.gitattributes        LF line endings everywhere
 backend/
   main.py             FastAPI app, routers, startup, the health check
   db.py               engine, table definitions, connection setup
@@ -530,8 +534,19 @@ Expected revenue is worked out in the backend for the dashboard and in the front
 | `npm run dev` | starts the backend and the frontend together with `concurrently` and opens the browser on the dashboard at `http://127.0.0.1:5173`; Ctrl+C stops both |
 | `npm test` | runs Vitest, then pytest, then Playwright, all three even if one fails; it ends with a table of each suite's exit code and fails if any failed |
 | `npm run seed` | resets the data to the sample data |
+| `npm run check` | runs every check, then every test, one at a time and all of them even if one fails: Prettier, ESLint, ruff format, ruff check, tsc, ty, gitleaks, then the three suites of `npm test`. It ends with a table of each step's exit code and fails if any failed |
+| `npm run check:quick` | the same without the end-to-end tests |
+| `npm run format` | fixes the formatting with Prettier and ruff format |
 
-- Before the first `npm install`, a computer needs Node.js 24 or later, uv, and Chrome or Edge. The tests need Chrome.
+- Before the first `npm install`, a computer needs Node.js 24 or later, uv, and Chrome or Edge. The tests need Chrome, and `npm run check` needs gitleaks.
+- The checks and their rules:
+  - Prettier, 100 characters wide, formats `frontend/` and `e2e/`; ruff format, also 100 wide, formats `backend/`.
+  - ESLint covers `frontend/` and `e2e/` with the recommended rules of ESLint, typescript-eslint, React Hooks and jsx-a11y. In `e2e/` only, an empty `{}` is allowed as a parameter, because Playwright needs one for a fixture that uses no other fixture.
+  - ruff check covers `backend/` with ruff's default rules.
+  - No function may have a cyclomatic complexity over 15: ESLint's `complexity` rule and ruff's C901.
+  - tsc checks the frontend's types and ty the backend's.
+  - gitleaks scans git history with its default rules, then the files on disk with `.gitleaks-worktree.toml`, which skips only the git-ignored `.env` and `.venv/`. A committed `.env` still fails the history scan.
+  - TypeScript 7 has no JavaScript API, so typescript-eslint reads the code with TypeScript 6, installed at the root as `typescript` (an alias of `@typescript/typescript6`). The frontend's own `tsc` is TypeScript 7.
 - `docs/STATUS.md` has an "Install and run" section with these steps, written for someone non-technical.
 
 ### 3.10 Testing
@@ -539,7 +554,9 @@ Expected revenue is worked out in the backend for the dashboard and in the front
 - **Vitest** covers:
   - the functions in `src/lib`: money format, dates, late, the 30-day window, board figures and moves, stage probabilities, search, websites, the form schemas and the dashboard's wording
   - the confirm-delete wording, the status filter, the data table, the activity form, and when the close date question appears and what it says
+  - every screen, dialog and form through what a person sees and does, with only `fetch` stubbed: the record and list pages, the dashboard and its charts, the pipeline board with keyboard and mouse moves, the app's routes and sidebar, and the API client
   - It runs in a time zone west of UTC, so a date that slips by a day shows up.
+- Both unit test suites measure coverage, and each fails below 80%: Vitest on lines, branches, functions and statements of `frontend/src` (tests and test helpers aside), and pytest on lines and branches of `backend/` (its tests aside).
 - **pytest** runs against a temporary database with a fixed "today", set through `ACCOUNTABLE_TODAY`, which only the tests use. It covers:
   - every rule in 2.2
   - the dashboard figures for a small hand-made data set

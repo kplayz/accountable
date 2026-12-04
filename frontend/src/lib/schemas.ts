@@ -6,11 +6,7 @@ import { STAGE_KEYS, STATUS_KEYS } from "@/lib/stages";
 export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export const MAX_VALUE = 100_000_000;
 
-const name = z
-  .string()
-  .trim()
-  .min(1, "Enter a name.")
-  .max(200, "Use 200 characters or fewer.");
+const name = z.string().trim().min(1, "Enter a name.").max(200, "Use 200 characters or fewer.");
 
 /** "$50,000" or "50000" as whole dollars, or null if it isn't one. */
 export function parseDollars(text: string): number | null {

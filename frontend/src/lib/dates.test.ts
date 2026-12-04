@@ -82,7 +82,8 @@ describe("inBoardWindow (R8)", () => {
 });
 
 describe("followUpState (R22)", () => {
-  const due = (follow_up_date: string, follow_up_done = false) => followUpState({ follow_up_date, follow_up_done }, TODAY);
+  const due = (follow_up_date: string, follow_up_done = false) =>
+    followUpState({ follow_up_date, follow_up_done }, TODAY);
   it("is overdue from yesterday back", () => {
     expect(due("2026-12-02")).toBe("overdue");
   });

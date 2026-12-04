@@ -13,7 +13,14 @@ const GAP = 3;
 
 type Row = { stage: string; name: string; value: number; count: number; color: string };
 
-type BandProps = { x?: number; y?: number; upperWidth?: number; lowerWidth?: number; height?: number; payload?: Row };
+type BandProps = {
+  x?: number;
+  y?: number;
+  upperWidth?: number;
+  lowerWidth?: number;
+  height?: number;
+  payload?: Row;
+};
 
 /** One band of the funnel: a trapezoid from this stage's value to the next one's, 3px short. */
 function Band({ x = 0, y = 0, upperWidth = 0, lowerWidth = 0, height = 0, payload }: BandProps) {
@@ -46,7 +53,11 @@ export function Funnel({ funnel }: { funnel: Dashboard["funnel"] }) {
 
   return (
     <section aria-labelledby="funnel-heading" className="rounded-panel bg-panel px-6 py-[22px]">
-      <PanelHeader id="funnel-heading" title="Value reaching each stage" sub="Open deals and deals closed in the last 12 months" />
+      <PanelHeader
+        id="funnel-heading"
+        title="Value reaching each stage"
+        sub="Open deals and deals closed in the last 12 months"
+      />
       <div className="flex gap-5">
         <div aria-hidden="true" className="shrink-0">
           <FunnelChart
@@ -80,11 +91,18 @@ export function Funnel({ funnel }: { funnel: Dashboard["funnel"] }) {
         </div>
         <ol className="min-w-0 flex-1" aria-label="Value reaching each stage">
           {rows.map((row, i) => (
-            <li key={row.stage} className="flex flex-col justify-center" style={{ height: BAND + GAP }}>
+            <li
+              key={row.stage}
+              className="flex flex-col justify-center"
+              style={{ height: BAND + GAP }}
+            >
               <p className="flex items-baseline justify-between gap-2 text-[13px] font-semibold">
                 {row.name}
                 {shares[i] !== null && (
-                  <span className="num text-small font-normal text-ink-muted" title={`${shares[i]}% of the value at ${rows[i - 1].name}`}>
+                  <span
+                    className="num text-small font-normal text-ink-muted"
+                    title={`${shares[i]}% of the value at ${rows[i - 1].name}`}
+                  >
                     {shares[i]}%
                   </span>
                 )}
@@ -97,7 +115,9 @@ export function Funnel({ funnel }: { funnel: Dashboard["funnel"] }) {
           ))}
         </ol>
       </div>
-      <p className="mt-3.5 text-small text-ink-muted">Percentages show how much of the value at the stage before got this far.</p>
+      <p className="mt-3.5 text-small text-ink-muted">
+        Percentages show how much of the value at the stage before got this far.
+      </p>
     </section>
   );
 }

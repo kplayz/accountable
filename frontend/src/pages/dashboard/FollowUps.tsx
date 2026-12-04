@@ -7,7 +7,15 @@ import { cn } from "@/lib/utils";
 
 type Group = "overdue" | "coming_up";
 
-function FollowUpItem({ entry, group, today }: { entry: TimelineEntry; group: Group; today: string }) {
+function FollowUpItem({
+  entry,
+  group,
+  today,
+}: {
+  entry: TimelineEntry;
+  group: Group;
+  today: string;
+}) {
   const date = entry.follow_up_date!;
   return (
     <li className="flex items-start gap-3 py-[9px]">
@@ -90,11 +98,24 @@ function FollowUpGroup({
 }
 
 /** R22: overdue follow-ups oldest first, then those coming up in the next 7 days, soonest first. */
-export function FollowUps({ followUps, today }: { followUps: { overdue: TimelineEntry[]; coming_up: TimelineEntry[] }; today: string }) {
+export function FollowUps({
+  followUps,
+  today,
+}: {
+  followUps: { overdue: TimelineEntry[]; coming_up: TimelineEntry[] };
+  today: string;
+}) {
   return (
     <section aria-labelledby="follow-ups-heading" className="rounded-panel bg-panel px-6 py-[22px]">
       <PanelHeader id="follow-ups-heading" title="Follow-ups" />
-      <FollowUpGroup title="Overdue" group="overdue" entries={followUps.overdue} limit={5} empty="Nothing overdue." today={today} />
+      <FollowUpGroup
+        title="Overdue"
+        group="overdue"
+        entries={followUps.overdue}
+        limit={5}
+        empty="Nothing overdue."
+        today={today}
+      />
       <FollowUpGroup
         title="Coming up"
         group="coming_up"

@@ -6,7 +6,9 @@ from backend.tests.conftest import ok
 
 
 def test_organizations_can_be_added_read_edited_and_deleted(client, make_org):
-    org = make_org("Harbor Health", website="harborhealth.example", industry="Healthcare", notes="Eight sites")
+    org = make_org(
+        "Harbor Health", website="harborhealth.example", industry="Healthcare", notes="Eight sites"
+    )
     assert org["name"] == "Harbor Health"
     assert org["website"] == "https://harborhealth.example"
     assert org["contact_count"] == 0 and org["open_deal_count"] == 0
@@ -15,7 +17,9 @@ def test_organizations_can_be_added_read_edited_and_deleted(client, make_org):
     assert got["industry"] == "Healthcare" and got["notes"] == "Eight sites"
     assert got["contacts"] == [] and got["deals"] == []
 
-    edited = ok(client.patch(f"/api/organizations/{org['id']}", json={"name": "Harbor Health Group"}))
+    edited = ok(
+        client.patch(f"/api/organizations/{org['id']}", json={"name": "Harbor Health Group"})
+    )
     assert edited["name"] == "Harbor Health Group"
     assert edited["industry"] == "Healthcare"
 
@@ -23,7 +27,9 @@ def test_organizations_can_be_added_read_edited_and_deleted(client, make_org):
     assert client.get(f"/api/organizations/{org['id']}").status_code == 404
 
 
-def test_the_organizations_list_counts_contacts_and_open_deals(client, make_org, make_contact, make_deal):
+def test_the_organizations_list_counts_contacts_and_open_deals(
+    client, make_org, make_contact, make_deal
+):
     org = make_org()
     other = make_org("Fernhill Bank")
     make_contact("Dana Reyes", org)
@@ -40,7 +46,9 @@ def test_the_organizations_list_counts_contacts_and_open_deals(client, make_org,
     assert other["open_deal_count"] == 0
 
 
-def test_an_organization_page_lists_its_contacts_and_deals(client, make_org, make_contact, make_deal):
+def test_an_organization_page_lists_its_contacts_and_deals(
+    client, make_org, make_contact, make_deal
+):
     org = make_org()
     dana = make_contact("Dana Reyes", org)
     make_deal(org, "Website rebuild", main_contact=dana)
@@ -51,12 +59,22 @@ def test_an_organization_page_lists_its_contacts_and_deals(client, make_org, mak
 
 def test_contacts_can_be_added_read_edited_and_deleted(client, make_org, make_contact):
     org = make_org()
-    dana = make_contact("Dana Reyes", org, email="dana@harbor.example", phone="555-0101", job_title="Head of Digital")
+    dana = make_contact(
+        "Dana Reyes",
+        org,
+        email="dana@harbor.example",
+        phone="555-0101",
+        job_title="Head of Digital",
+    )
     assert dana["organization"] == {"id": org["id"], "name": "Harbor Health"}
     assert dana["email"] == "dana@harbor.example"
     assert dana["main_contact_deals"] == []
 
-    edited = ok(client.patch(f"/api/contacts/{dana['id']}", json={"job_title": "CTO", "status": "qualified"}))
+    edited = ok(
+        client.patch(
+            f"/api/contacts/{dana['id']}", json={"job_title": "CTO", "status": "qualified"}
+        )
+    )
     assert edited["job_title"] == "CTO" and edited["status"] == "qualified"
     assert edited["phone"] == "555-0101"
 
@@ -85,7 +103,14 @@ def test_contacts_can_be_filtered_by_status(client, make_contact):
 def test_deals_can_be_added_read_edited_and_deleted(client, make_org, make_contact, make_deal):
     org = make_org()
     dana = make_contact("Dana Reyes", org)
-    deal = make_deal(org, "Website rebuild", stage="proposal", value=92_000, close_date="2027-01-29", main_contact=dana)
+    deal = make_deal(
+        org,
+        "Website rebuild",
+        stage="proposal",
+        value=92_000,
+        close_date="2027-01-29",
+        main_contact=dana,
+    )
     assert deal["organization"] == {"id": org["id"], "name": "Harbor Health"}
     assert deal["main_contact"] == {"id": dana["id"], "name": "Dana Reyes"}
     assert deal["value"] == 92_000 and deal["close_date"] == "2027-01-29"
@@ -94,7 +119,9 @@ def test_deals_can_be_added_read_edited_and_deleted(client, make_org, make_conta
     assert listed[0]["organization"]["name"] == "Harbor Health"
     assert listed[0]["main_contact"]["name"] == "Dana Reyes"
 
-    edited = ok(client.patch(f"/api/deals/{deal['id']}", json={"value": 95_500, "close_date": "2027-02-05"}))
+    edited = ok(
+        client.patch(f"/api/deals/{deal['id']}", json={"value": 95_500, "close_date": "2027-02-05"})
+    )
     assert edited["value"] == 95_500 and edited["close_date"] == "2027-02-05"
     assert edited["stage"] == "proposal" and edited["probability"] == 50
 

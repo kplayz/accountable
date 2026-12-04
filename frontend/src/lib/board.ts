@@ -44,7 +44,12 @@ export function columnTotals(deals: Deal[], stage: Stage, today: string): Totals
  * above `beforeId`, or to the bottom of the column (below hidden Won and Lost cards) when it's
  * null. A stage change sets the new stage's usual probability.
  */
-export function applyMove(deals: Deal[], dealId: number, toStage: Stage, beforeId: number | null): Deal[] {
+export function applyMove(
+  deals: Deal[],
+  dealId: number,
+  toStage: Stage,
+  beforeId: number | null,
+): Deal[] {
   const moving = deals.find((d) => d.id === dealId);
   if (!moving) return deals;
   const order = deals
@@ -80,7 +85,9 @@ export function beforeIdAfterDrop(columnIds: number[], movedId: number): number 
 export type BoardColumns = Record<Stage, number[]>;
 
 export function boardColumns(deals: Deal[], today: string): BoardColumns {
-  return Object.fromEntries(STAGE_KEYS.map((s) => [s, columnDeals(deals, s, today).map((d) => d.id)])) as BoardColumns;
+  return Object.fromEntries(
+    STAGE_KEYS.map((s) => [s, columnDeals(deals, s, today).map((d) => d.id)]),
+  ) as BoardColumns;
 }
 
 /** The column a card is in, if it's on the board. */
@@ -89,7 +96,12 @@ export function stageOf(columns: BoardColumns, id: number): Stage | undefined {
 }
 
 /** Takes a card out of its column and puts it at `index` in `toStage`, which may be the same column. */
-export function placeCard(columns: BoardColumns, id: number, toStage: Stage, index: number): BoardColumns {
+export function placeCard(
+  columns: BoardColumns,
+  id: number,
+  toStage: Stage,
+  index: number,
+): BoardColumns {
   const next = { ...columns };
   const from = stageOf(columns, id);
   if (from) next[from] = columns[from].filter((x) => x !== id);

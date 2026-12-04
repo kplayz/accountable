@@ -2,7 +2,7 @@
 
 import re
 from datetime import date, datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, LiteralString
 
 from fastapi import HTTPException
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
@@ -18,7 +18,7 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MAX_VALUE = 100_000_000
 
 # Plain messages for the fields, used when Pydantic's own message is too technical.
-FIELD_MESSAGES = {
+FIELD_MESSAGES: dict[str, LiteralString] = {
     "name": "Enter a name.",
     "organization_id": "Choose an organization.",
     "main_contact_id": "Choose a contact who works at this organization.",
@@ -56,7 +56,7 @@ def friendly_errors(errors: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
-def _fail(message: str) -> PydanticCustomError:
+def _fail(message: LiteralString) -> PydanticCustomError:
     return PydanticCustomError("accountable_invalid", message)
 
 
@@ -93,7 +93,7 @@ def _website(value: Any) -> Any:
     return value
 
 
-def _required_text(message: str):
+def _required_text(message: LiteralString):
     def check(value: Any) -> Any:
         if value is None or (isinstance(value, str) and not value.strip()):
             raise _fail(message)
@@ -102,7 +102,7 @@ def _required_text(message: str):
     return check
 
 
-def _not_null(message: str):
+def _not_null(message: LiteralString):
     def check(value: Any) -> Any:
         if value is None:
             raise _fail(message)
@@ -118,6 +118,10 @@ Website = Annotated[str | None, BeforeValidator(_website)]
 Description = Annotated[str, BeforeValidator(_required_text("Enter a description."))]
 Value = Annotated[int, Field(ge=0, le=MAX_VALUE)]
 Probability = Annotated[int, Field(ge=0, le=100)]
+
+# A PATCH sends only what changes. A field it leaves out is None and isn't saved (exclude_unset).
+# These fields can't be cleared: their validator runs before the None is allowed, so null is refused.
+NameChange = Annotated[str | None, BeforeValidator(_name)]
 
 
 class Input(BaseModel):
@@ -135,7 +139,7 @@ class OrganizationIn(Input):
 
 
 class OrganizationPatch(Input):
-    name: Name = None  # type: ignore[assignment]
+    name: NameChange = None
     website: Website = None
     industry: OptionalText = None
     notes: OptionalText = None
@@ -154,12 +158,12 @@ class ContactIn(Input):
 
 
 class ContactPatch(Input):
-    name: Name = None  # type: ignore[assignment]
+    name: NameChange = None
     email: Email = None
     phone: OptionalText = None
     job_title: OptionalText = None
     organization_id: int | None = None
-    status: Annotated[Status, BeforeValidator(_not_null("Choose a status."))] = None  # type: ignore[assignment]
+    status: Annotated[Status | None, BeforeValidator(_not_null("Choose a status."))] = None
 
 
 # Deals
@@ -176,13 +180,17 @@ class DealIn(Input):
 
 
 class DealPatch(Input):
-    name: Name = None  # type: ignore[assignment]
-    organization_id: Annotated[int, BeforeValidator(_not_null("Choose an organization."))] = None  # type: ignore[assignment]
+    name: NameChange = None
+    organization_id: Annotated[
+        int | None, BeforeValidator(_not_null("Choose an organization."))
+    ] = None
     main_contact_id: int | None = None
-    stage: Annotated[Stage, BeforeValidator(_not_null("Choose a stage."))] = None  # type: ignore[assignment]
-    value: Annotated[Value, BeforeValidator(_not_null(FIELD_MESSAGES["value"]))] = None  # type: ignore[assignment]
-    probability: Annotated[Probability, BeforeValidator(_not_null(FIELD_MESSAGES["probability"]))] = None  # type: ignore[assignment]
-    close_date: Annotated[date, BeforeValidator(_not_null("Enter a close date."))] = None  # type: ignore[assignment]
+    stage: Annotated[Stage | None, BeforeValidator(_not_null("Choose a stage."))] = None
+    value: Annotated[Value | None, BeforeValidator(_not_null(FIELD_MESSAGES["value"]))] = None
+    probability: Annotated[
+        Probability | None, BeforeValidator(_not_null(FIELD_MESSAGES["probability"]))
+    ] = None
+    close_date: Annotated[date | None, BeforeValidator(_not_null("Enter a close date."))] = None
 
 
 class MoveIn(Input):
@@ -208,11 +216,19 @@ class ActivityIn(Input):
 
 
 class ActivityPatch(Input):
-    kind: Annotated[ManualKind, BeforeValidator(_not_null("Choose note, call or email."))] = None  # type: ignore[assignment]
-    description: Description = None  # type: ignore[assignment]
-    occurred_at: Annotated[datetime, BeforeValidator(_not_null("Enter a date and time."))] = None  # type: ignore[assignment]
+    kind: Annotated[
+        ManualKind | None, BeforeValidator(_not_null("Choose note, call or email."))
+    ] = None
+    description: Annotated[str | None, BeforeValidator(_required_text("Enter a description."))] = (
+        None
+    )
+    occurred_at: Annotated[
+        datetime | None, BeforeValidator(_not_null("Enter a date and time."))
+    ] = None
     follow_up_date: date | None = None
-    follow_up_done: Annotated[bool, BeforeValidator(_not_null("Choose done or not done."))] = None  # type: ignore[assignment]
+    follow_up_done: Annotated[
+        bool | None, BeforeValidator(_not_null("Choose done or not done."))
+    ] = None
 
 
 # Output

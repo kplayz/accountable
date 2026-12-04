@@ -5,7 +5,9 @@ import type { Status } from "@/lib/stages";
 import { currentLocation, renderApp } from "@/test/render";
 import { StatusFilter } from "./StatusFilter";
 
-const contacts = (["lead", "lead", "lead", "qualified", "qualified", "customer"] as Status[]).map((status) => ({ status }));
+const contacts = (["lead", "lead", "lead", "qualified", "qualified", "customer"] as Status[]).map(
+  (status) => ({ status }),
+);
 
 describe("StatusFilter", () => {
   it("shows the count on each choice", () => {
@@ -21,14 +23,20 @@ describe("StatusFilter", () => {
     renderApp(<StatusFilter contacts={contacts} />, { route: "/contacts" });
     await user.click(screen.getByRole("button", { name: "Customers 1" }));
     expect(currentLocation()).toBe("/contacts?status=customer");
-    expect(screen.getByRole("button", { name: "Customers 1" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Customers 1" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await user.click(screen.getByRole("button", { name: "All 6" }));
     expect(currentLocation()).toBe("/contacts");
   });
 
   it("reads the choice from the address", () => {
     renderApp(<StatusFilter contacts={contacts} />, { route: "/contacts?status=qualified" });
-    expect(screen.getByRole("button", { name: "Qualified 2" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Qualified 2" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(screen.getByRole("button", { name: "All 6" })).toHaveAttribute("aria-pressed", "false");
   });
 
