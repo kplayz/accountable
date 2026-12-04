@@ -19,6 +19,8 @@ function renderAt(address: string) {
 }
 
 const pageTitle = (name: string) => screen.findByRole("heading", { level: 1, name });
+const darkModeSwitch = () =>
+  within(screen.getByRole("complementary")).getByRole("switch", { name: "Dark mode" });
 
 describe("router", () => {
   it.each([
@@ -27,10 +29,11 @@ describe("router", () => {
     ["/contacts", "Contacts"],
     ["/deals", "Deals"],
     ["/pipeline", "Pipeline"],
-  ])("shows %s as the %s page", async (address, title) => {
+  ])("shows %s as the %s page, with the Dark mode switch", async (address, title) => {
     mockApi({ "GET /organizations": [], "GET /contacts": [], "GET /deals": [] });
     renderAt(address);
     expect(await pageTitle(title)).toBeInTheDocument();
+    expect(darkModeSwitch()).toBeInTheDocument();
   });
 
   it("opens an organization's page from its address", async () => {
@@ -57,11 +60,12 @@ describe("router", () => {
     expect(await pageTitle("Website rebuild")).toBeInTheDocument();
   });
 
-  it("shows Page not found for any other address, with the sidebar still there", async () => {
+  it("shows Page not found for any other address, with the sidebar and its switch", async () => {
     mockApi({});
     renderAt("/reports/2026");
     expect(await pageTitle("Page not found")).toBeInTheDocument();
     const sections = screen.getByRole("navigation", { name: "Sections" });
     expect(within(sections).getAllByRole("link")).toHaveLength(5);
+    expect(darkModeSwitch()).toBeInTheDocument();
   });
 });

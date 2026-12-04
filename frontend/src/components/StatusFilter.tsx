@@ -50,11 +50,11 @@ export function StatusFilter({ contacts }: { contacts: Pick<Contact, "status">[]
             onClick={() => setStatus(choice.key)}
             className={cn(
               "inline-flex h-10 items-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors",
-              active ? "bg-ink text-white" : "bg-page text-ink hover:bg-slot",
+              active ? "bg-ink text-on-ink" : "bg-page text-ink hover:bg-slot",
             )}
           >
             {choice.label}{" "}
-            <span className={cn("num text-small", active ? "text-mist" : "text-ink-muted")}>
+            <span className={cn("num text-small", active ? "text-on-ink-muted" : "text-ink-muted")}>
               {choice.count.toLocaleString("en-US")}
             </span>
           </button>

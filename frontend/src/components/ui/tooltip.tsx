@@ -14,7 +14,7 @@ export function TooltipContent({
       <TooltipPrimitive.Content
         sideOffset={sideOffset}
         className={cn(
-          "z-50 rounded-control bg-panel px-3 py-2 text-[13px] text-ink shadow-pop",
+          "z-50 rounded-control bg-raised px-3 py-2 text-[13px] text-ink shadow-pop",
           className,
         )}
         {...props}
@@ -23,7 +23,7 @@ export function TooltipContent({
   );
 }
 
-/** Shows `content` in a white panel on hover and on keyboard focus. */
+/** Shows `content` in a raised panel on hover and on keyboard focus. */
 export function Tooltip({ content, children }: { content: ReactNode; children: ReactNode }) {
   return (
     <TooltipPrimitive.Root>

@@ -11,13 +11,13 @@ export type StageInfo = {
   name: string;
   probability: number;
   open: boolean;
-  /** The brand color, for the funnel and column headings. */
+  /** The stage color, for the funnel, as a token, so it follows dark mode. */
   color: string;
-  /** Text on the column heading. */
+  /** Text on the column heading, as a token. */
   headingText: string;
-  /** Column heading fill; New uses the darker Cerulean so its white text is readable. */
+  /** Column heading fill, as a token; New uses the darker Cerulean so its white text is readable. */
   headingFill: string;
-  /** Pill classes: a light tint behind text in the color's darker shade. */
+  /** Pill classes: a tint of the color behind text in its text shade, light or dark by mode. */
   pill: string;
   /** Icon chip on timelines. */
   chip: string;
@@ -29,9 +29,9 @@ export const STAGES: StageInfo[] = [
     name: "New",
     probability: 10,
     open: true,
-    color: "#118AB2",
-    headingFill: "#0B6E8F",
-    headingText: "#FFFFFF",
+    color: "var(--color-ceru)",
+    headingFill: "var(--color-new-heading)",
+    headingText: "var(--color-white)",
     pill: "bg-ceru-tint text-ceru-ink",
     chip: "bg-ceru-tint text-ceru-ink",
   },
@@ -40,9 +40,9 @@ export const STAGES: StageInfo[] = [
     name: "Qualified",
     probability: 25,
     open: true,
-    color: "#FFC145",
-    headingFill: "#FFC145",
-    headingText: "#073B4C",
+    color: "var(--color-mari)",
+    headingFill: "var(--color-mari)",
+    headingText: "var(--color-midnight)",
     pill: "bg-mari-tint text-mari-ink",
     chip: "bg-mari-tint text-mari-ink",
   },
@@ -51,9 +51,9 @@ export const STAGES: StageInfo[] = [
     name: "Proposal",
     probability: 50,
     open: true,
-    color: "#F78C6B",
-    headingFill: "#F78C6B",
-    headingText: "#073B4C",
+    color: "var(--color-coral)",
+    headingFill: "var(--color-coral)",
+    headingText: "var(--color-midnight)",
     pill: "bg-coral-tint text-coral-ink",
     chip: "bg-coral-tint text-coral-ink",
   },
@@ -62,9 +62,9 @@ export const STAGES: StageInfo[] = [
     name: "Negotiation",
     probability: 75,
     open: true,
-    color: "#073B4C",
-    headingFill: "#073B4C",
-    headingText: "#FFFFFF",
+    color: "var(--color-negotiation)",
+    headingFill: "var(--color-negotiation)",
+    headingText: "var(--color-on-negotiation)",
     pill: "bg-night-tint text-ink",
     chip: "bg-night-tint text-ink",
   },
@@ -73,9 +73,9 @@ export const STAGES: StageInfo[] = [
     name: "Won",
     probability: 100,
     open: false,
-    color: "#06D6A0",
-    headingFill: "#06D6A0",
-    headingText: "#073B4C",
+    color: "var(--color-sea)",
+    headingFill: "var(--color-sea)",
+    headingText: "var(--color-midnight)",
     pill: "bg-sea-tint text-sea-ink",
     chip: "bg-sea-tint text-sea-ink",
   },
@@ -84,9 +84,9 @@ export const STAGES: StageInfo[] = [
     name: "Lost",
     probability: 0,
     open: false,
-    color: "#9DB0B6",
-    headingFill: "#9DB0B6",
-    headingText: "#073B4C",
+    color: "var(--color-lost)",
+    headingFill: "var(--color-lost)",
+    headingText: "var(--color-on-lost)",
     pill: "bg-lost-tint text-ink-muted",
     chip: "bg-lost-tint text-ink-muted",
   },

@@ -8,12 +8,12 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-sea text-ink hover:brightness-95",
+        primary: "bg-sea text-midnight hover:brightness-95",
         secondary: "bg-page text-ink hover:bg-slot",
         // For buttons that sit on the grey page rather than on a white panel.
         onPage: "bg-panel text-ink hover:bg-slot",
         ghost: "text-ink-muted hover:bg-page hover:text-ink",
-        danger: "bg-rasp-ink text-white hover:brightness-110",
+        danger: "bg-danger text-white hover:brightness-110",
       },
       size: {
         default: "h-10 px-4",

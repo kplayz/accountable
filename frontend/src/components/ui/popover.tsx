@@ -17,7 +17,10 @@ export function PopoverContent({
       <PopoverPrimitive.Content
         align={align}
         sideOffset={sideOffset}
-        className={cn("z-50 rounded-control bg-panel p-1 shadow-pop focus:outline-none", className)}
+        className={cn(
+          "z-50 rounded-control bg-popover p-1 shadow-pop focus:outline-none",
+          className,
+        )}
         {...props}
       />
     </PopoverPrimitive.Portal>

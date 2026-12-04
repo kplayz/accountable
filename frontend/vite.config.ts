@@ -58,7 +58,9 @@ export default defineConfig(({ mode }) => ({
     setupFiles: ["./src/test/setup.ts"],
     // A time zone west of UTC, so a date that slips by a day shows up in the tests.
     env: { TZ: "America/Los_Angeles" },
-    css: false,
+    // No CSS is processed, but a ?raw import still gets the file's text: the token test reads the
+    // colors from index.css. Vitest would otherwise hand back an empty string.
+    css: { include: [/\.css\?raw$/] },
     // One worker per logical core overloads the CPU: on an 8-core laptop, tests that take 0.7s
     // alone took over 5s and timed out. Half as many workers finish sooner, with no timeouts.
     maxWorkers: "50%",

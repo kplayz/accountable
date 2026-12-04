@@ -416,7 +416,8 @@ The brand comes before any general design advice. The app has a light mode, the 
 |---|---|---|---|
 | page | `#F0F4F5` | `#04232E` | page background |
 | panel | `#FFFFFF` | black `#000000` | panels and cards |
-| raised | `#FFFFFF` | Midnight `#073B4C` | dialogs, menus, pickers, tooltips and messages |
+| raised | `#FFFFFF` | Midnight `#073B4C` | dialogs, tooltips and messages |
+| popover | `#FFFFFF` | black `#000000` | menus and pickers |
 | ink | Midnight `#073B4C` | Sea Mist `#CDD8DB` | text and headings |
 | ink-muted | `#4E6E78` | `#8FA9B1` | secondary text, table headings, axis labels |
 | sidebar | Midnight, with Sea Mist `#CDD8DB` text | the same | navigation |
@@ -426,8 +427,8 @@ The brand comes before any general design advice. The app has a light mode, the 
 | information | Cerulean `#118AB2` | the same | New, leads, the focus ring in light mode (Sea Green in the sidebar) |
 | alert | Raspberry `#EF476F` | the same | late deals, overdue follow-ups, deleting |
 
-- In dark mode, things that float above the page are Midnight instead of black. Shadows don't show on black, so a black menu over a black panel would have no visible edge.
-- The smaller tokens have dark values too: grid lines `#12323C`, row hover `#0E2730`, and `#163A45` for the drag slot and for hover on controls filled with the page color. Shadows are black in dark mode, since a Midnight shadow doesn't show on the dark page.
+- In dark mode, things that float above the page are Midnight instead of black. Shadows don't show on black, so a black dialog over a black panel would have no visible edge. Menus and pickers only open inside dialogs, so they go the other way, to black: a Midnight list on a Midnight dialog would have no edge either.
+- The smaller tokens have dark values too: grid lines `#12323C`, row hover `#0E2730`, and `#163A45` for the drag slot and for hover on controls filled with the page color. Shadows are black in dark mode, and stronger than in light mode, since a faint Midnight shadow doesn't show on the dark page. Each shadow's color is a token, because Tailwind copies a shadow's color into its CSS when it builds.
 
 **Text shades.** These are for small text, and each has a contrast of at least 4.5:1 on every surface it sits on. In light mode, the brand darkens Sea Green and Marigold for small text on white, and Coral, Cerulean and Raspberry are too light on white as well, so all five have a darker shade. In dark mode, the brand lightens them for small text on black, the dark page and Midnight. Labels and pills use a tint of the color behind text in its shade: a light tint in light mode and a dark one in dark mode.
 
@@ -476,7 +477,7 @@ On the board, each column heading is filled with its stage color. New's heading 
   - A card being dragged lifts and tilts slightly, with a larger shadow. Its old place fades, and a grey slot shows where it will land.
 - Column headings on the board are 42px tall with 12px corners.
 - Buttons and inputs have 10px corners. Inputs are filled with the page color and have no border. Focus shows as a 2px Cerulean ring. In the sidebar the ring is Sea Green in both modes, because Cerulean on Midnight only reaches about 3:1. For the same reason, dark mode's ring is the lighter Cerulean `#5CC3E6`, since its dialogs are Midnight.
-- The chosen option in the status filter and in the activity type is filled with ink: white text on Midnight, or Midnight text on Sea Mist in dark mode.
+- The chosen option in the status filter and in the activity type is filled with ink: white text on Midnight, or Midnight text on Sea Mist in dark mode. The status filter's count beside it is Sea Mist in light mode and the muted Midnight `#3A5B65` in dark mode.
 - Dialogs sit over a backdrop that dims the page: Midnight at 40% in light mode, black at 60% in dark mode.
 - Pills are fully rounded.
 - Timeline icons are Midnight on light grey for notes, calls and emails, or Sea Mist on dark grey in dark mode.
@@ -594,7 +595,9 @@ Expected revenue is worked out in the backend for the dashboard and in the front
 - **Vitest** covers:
   - the functions in `src/lib`: money format, dates, late, the 30-day window, board figures and moves, stage probabilities, search, websites, the form schemas and the dashboard's wording
   - the confirm-delete wording, the status filter, the data table, the activity form, and when the close date question appears and what it says
-  - the dark mode switch: it starts light, switches both ways, saves the choice, starts from a saved choice, and falls back to light for an unknown value or storage that can't be read
+  - the dark mode switch: it starts light, switches both ways by click and by Space, saves the choice, starts from a saved choice, and keeps working when the choice can't be saved
+  - the script in `index.html`, run from the file itself: dark for a saved `dark`, light for `light`, nothing saved, an unknown value or storage that can't be read, and it reads back what the switch saved
+  - the colors, worked out from the tokens in `index.css` whether or not a screen shows them: in both modes, every text color on every surface it sits on, each pill's text on its tint and each column heading's text on its fill reach 4.5:1. Every token the stages and charts name exists. And no color value outside `index.css`, and no `dark:` class
   - every screen, dialog and form through what a person sees and does, with only `fetch` stubbed: the record and list pages, the dashboard and its charts, the pipeline board with keyboard and mouse moves, the app's routes and sidebar, and the API client
   - It runs in a time zone west of UTC, so a date that slips by a day shows up.
 - Both unit test suites measure coverage, and each fails below 80%: Vitest on lines, branches, functions and statements of `frontend/src` (tests and test helpers aside), and pytest on lines and branches of `backend/` (its tests aside).
@@ -611,7 +614,8 @@ Expected revenue is worked out in the backend for the dashboard and in the front
 - **Playwright Test** uses the installed Chrome (`channel: "chrome"`).
   - It starts its own backend on port 8100 and frontend on 5180, with its own database, freshly seeded before each test, so it never clashes with `npm run dev`. The speed checks use a production build of the frontend on port 5181.
   - It goes through every screen and action the way a salesperson would.
-  - A dark mode test turns the switch on and checks that the page has turned dark, reloads and checks it's still dark, then turns it off and checks that light mode is back after another reload (2.7).
+  - A dark mode test turns the switch on and checks that the page and the chart's axis labels have turned dark, reloads and checks it's still dark on every kind of page, then turns it off and checks that light mode is back after another reload (2.7).
+  - A no-flash test saves dark mode and loads the production build with its script replaced by an empty one. The page is still dark, with the dark class and background, so a reload can't flash light before the app's code runs.
   - Any console error or warning fails the test, and so does any request that leaves the computer (Q1).
   - axe checks every screen and dialog for accessibility problems (Q8), in light mode and again in dark mode, once any fade on the page has finished, so it judges the colors people see.
   - On CI it also writes an HTML report, with the traces of failed tests, to `e2e/.tmp/report`.

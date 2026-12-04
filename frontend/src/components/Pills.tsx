@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 const pill =
   "inline-flex h-[22px] items-center rounded-full px-[9px] text-small font-semibold whitespace-nowrap";
 
-/** A stage on a light tint of its color, with text in the color's darker shade. */
+/** A stage on a tint of its color, with text in the color's text shade. */
 export function StagePill({ stage, className }: { stage: Stage; className?: string }) {
   const info = stageInfo(stage);
   return <span className={cn(pill, info.pill, className)}>{info.name}</span>;

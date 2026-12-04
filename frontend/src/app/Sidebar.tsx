@@ -1,5 +1,6 @@
 import { Briefcase, Building2, KanbanSquare, LayoutDashboard, Users } from "lucide-react";
 import { NavLink } from "react-router";
+import { ThemeToggle } from "@/app/ThemeToggle";
 import { cn } from "@/lib/utils";
 
 const SECTIONS = [
@@ -10,10 +11,13 @@ const SECTIONS = [
   { to: "/pipeline", label: "Pipeline", icon: KanbanSquare, end: false },
 ];
 
-/** Midnight sidebar with the wordmark and the five sections. The active one sits on a Sea Green pill. */
+/**
+ * Midnight sidebar, in both modes, with the wordmark and the five sections. The active one sits on
+ * a Sea Green pill. The dark mode switch is pinned to the bottom.
+ */
 export function Sidebar() {
   return (
-    <aside className="sticky top-0 h-screen bg-ink px-4 pt-7 text-mist">
+    <aside className="sticky top-0 flex h-screen flex-col bg-midnight px-4 pt-7 pb-6 text-mist">
       <p className="px-3 pb-7 text-[20px] font-semibold tracking-[-0.015em] text-white">
         Accountable
       </p>
@@ -26,7 +30,9 @@ export function Sidebar() {
             className={({ isActive }) =>
               cn(
                 "flex h-10 items-center gap-3 rounded-control px-3 font-medium transition-colors focus-visible:outline-sea",
-                isActive ? "bg-sea font-semibold text-ink" : "hover:bg-white/8 hover:text-white",
+                isActive
+                  ? "bg-sea font-semibold text-midnight"
+                  : "hover:bg-white/8 hover:text-white",
               )
             }
           >
@@ -35,6 +41,9 @@ export function Sidebar() {
           </NavLink>
         ))}
       </nav>
+      <div className="mt-auto">
+        <ThemeToggle />
+      </div>
     </aside>
   );
 }

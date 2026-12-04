@@ -1,6 +1,6 @@
 import { Toaster as Sonner } from "sonner";
 
-/** Messages in a white panel, bottom right. */
+/** Messages bottom right, raised above the page. */
 export function Toaster() {
   return (
     <Sonner
@@ -9,7 +9,7 @@ export function Toaster() {
         unstyled: true,
         classNames: {
           toast:
-            "flex w-[356px] items-start gap-3 rounded-control bg-panel px-4 py-3 text-body text-ink shadow-pop",
+            "flex w-[356px] items-start gap-3 rounded-control bg-raised px-4 py-3 text-body text-ink shadow-pop",
           title: "font-medium",
           error: "[&_[data-icon]]:text-rasp-ink",
           success: "[&_[data-icon]]:text-sea-ink",

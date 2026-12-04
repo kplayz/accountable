@@ -43,6 +43,12 @@ describe("Sidebar", () => {
     expect(currentSections()).toEqual([]);
   });
 
+  it("has the Dark mode switch, off by default", () => {
+    renderApp(<Sidebar />, { route: "/contacts" });
+    const sidebar = screen.getByRole("complementary");
+    expect(within(sidebar).getByRole("switch", { name: "Dark mode" })).not.toBeChecked();
+  });
+
   it("goes to a section when its link is clicked", async () => {
     const user = userEvent.setup();
     renderApp(<Sidebar />, { route: "/" });

@@ -5,6 +5,15 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Accountable</title>
+    <script>
+      // Dark mode before the page draws, so a reload doesn't flash light first (spec 2.7).
+      // Storage that can't be read means light. ThemeToggle saves the choice.
+      try {
+        if (localStorage.getItem("accountable-theme") === "dark") {
+          document.documentElement.classList.add("dark");
+        }
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

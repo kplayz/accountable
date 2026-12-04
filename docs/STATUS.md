@@ -118,6 +118,22 @@ The MVP's Build stage is done: all eight phases in `docs/changes/mvp/plan.md`, e
   - The fix: the axe check now waits for any running fade to finish, so it judges the colors people see. With the toast's fade slowed to a quarter of its speed, the old check failed 2 runs of 2 with the same finding, and the new one passed 2 of 2 after waiting about 1.5 seconds. The accessibility tests then passed 3 runs of 3.
   - `npm run check` afterwards: gitleaks failed on the owner's "Fake key" commit, which tested the secret scan. At the owner's request that commit was then dropped from the `make-it-fail` branch, which was the only branch that had it, and gitleaks found no leaks. `reset.spec.ts` failed when the Wi-Fi reconnected during it (Chrome's `ERR_NETWORK_CHANGED`) and passed when run again. Everything else passed: Vitest 317, pytest 198, and Playwright's other 60 tests, the accessibility tests among them.
 - **Improving the harness:** `docs/IMPROVE.md` lists what to do at Deploy, after the review fixes and before the merge: look at what went wrong, turn a mistake made twice into a rule or a check, remove what's out of date, and improve the file itself. AGENTS.md says to follow it, and the spec's file list includes it.
+- **Dark mode**, on the `dark-mode` branch: Build is done, following `docs/changes/dark-mode/plan.md` phase by phase. Spec 2.7 and 3.6 describe it. Next is the owner's review of the dark colors in the screenshots, then Deploy.
+  - A "Dark mode" switch at the bottom of the sidebar, on every page. Every color is a token in `index.css`, with the dark values in one `.dark` block on `<html>`. A few lines in `index.html` set the class from the saved choice before the page draws.
+  - Light mode is unchanged, pixel for pixel. A look spec, run by hand and not committed, compared the dashboard, Organizations, a contact's page, Deals, the pipeline, the deal dialog with its picker open and a delete confirm against screenshots taken before any change, at zero tolerance, after each phase. The baselines were taken again from the untouched code after midnight, since the sample data counts from today.
+  - What that comparison found, and how it was fixed:
+    - The dialog backdrop and the shadows came out one shade lighter. Chrome keeps colors written as `rgba(7, 59, 76, 0.07)` to 8 bits, but `rgb(7 59 76 / 0.07)` and `color-mix()` at full precision. Swapping the shadows back to the old literal values one at a time proved it. The shadow tokens keep the comma form, and the backdrop uses the same `color-mix` Tailwind made for `bg-ink/40`.
+    - Tailwind copies a shadow's color into each shadow utility when it builds, so each shadow layer's color is now its own token, which dark mode overrides with stronger black shadows.
+  - Beyond the plan's list:
+    - The status filter's chosen option shows its count in Sea Mist. On dark mode's Sea Mist fill it would have vanished, so it has its own token, `#3A5B65` in dark mode (5.0:1).
+    - The activity type pills drew their own focus ring in Cerulean; they now use the focus token, so the ring is the lighter Cerulean on dark mode's Midnight dialogs.
+    - Vitest hands back an empty string for any CSS import while CSS is off, `?raw` included. `vite.config.ts` now lets `.css?raw` through, so the token test can read `index.css`. No other CSS is processed.
+    - The plan's look spec was `e2e/.tmp/look.spec.ts`. Playwright's `*.spec.ts` pattern would have run it with every `npm run check`, so it was `look.ts`, with its own config.
+    - The no-flash test blanks the production build's script rather than `/src/main.tsx`, because the dev server loads the styles from `main.tsx` too.
+    - The by-eye check in Phase 4 found that the organization picker and the stage list, both Midnight, blended into the Midnight dialog they open in, with no edge. They have their own token, `popover`, which is white in light mode and black in dark mode. They only ever open inside dialogs.
+  - Noticed, not changed:
+    - In light mode, the count on a hovered status filter choice is ink-muted on the slot grey, 4.38:1, just under Q8's 4.5:1. It was like this before, and light mode keeps its colors in this change. The token test checks that pair in dark mode only and says why.
+    - "Deals won by month" says "December so far is lighter". The current month's bar is Sea Green at half opacity, which is lighter on white but darker on black. Changing the word would change light mode, so it's for the owner to decide.
 
 ## Install and run
 

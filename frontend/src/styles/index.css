@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Brand tokens (spec 3.6). Light mode only. */
+/* Brand tokens (spec 3.6): light mode here, dark mode in the .dark block below. */
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
@@ -9,13 +9,21 @@
 
   --color-page: #f0f4f5;
   --color-panel: #ffffff;
+  --color-raised: #ffffff;
+  --color-popover: #ffffff;
   --color-ink: #073b4c;
   --color-ink-muted: #4e6e78;
+  --color-on-ink: #ffffff;
+  --color-on-ink-muted: #cdd8db;
+  --color-midnight: #073b4c;
   --color-mist: #cdd8db;
   --color-mist-muted: #8fa9b1;
   --color-grid: #e3eaec;
   --color-hover: #f5f8f9;
   --color-slot: #dfe7ea;
+  --color-overlay: color-mix(in oklab, var(--color-midnight) 40%, transparent);
+  --color-focus: #118ab2;
+  --color-danger: #c8234f;
 
   --color-sea: #06d6a0;
   --color-sea-ink: #037a5c;
@@ -36,6 +44,12 @@
   --color-lost: #9db0b6;
   --color-lost-tint: #eef2f3;
 
+  /* Stage colors that change with the mode, and the board's column heading text (spec 3.6). */
+  --color-new-heading: #0b6e8f;
+  --color-negotiation: #073b4c;
+  --color-on-negotiation: #ffffff;
+  --color-on-lost: #073b4c;
+
   --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
@@ -53,9 +67,18 @@
   --radius-heading: 12px;
   --radius-panel: 16px;
 
-  --shadow-card: 0 1px 2px rgba(7, 59, 76, 0.07);
-  --shadow-lifted: 0 18px 36px rgba(7, 59, 76, 0.2), 0 2px 6px rgba(7, 59, 76, 0.08);
-  --shadow-pop: 0 12px 32px rgba(7, 59, 76, 0.16), 0 2px 6px rgba(7, 59, 76, 0.06);
+  /* Tailwind copies a shadow's colors into each shadow utility when it builds, so each layer's
+     color is a token, which dark mode can change. They're rgba() with commas because Chrome
+     keeps that form to 8 bits, as these shadows always were; rgb(r g b / a) paints a shade lighter. */
+  --color-shadow-card: rgba(7, 59, 76, 0.07);
+  --color-shadow-lifted: rgba(7, 59, 76, 0.2);
+  --color-shadow-lifted-edge: rgba(7, 59, 76, 0.08);
+  --color-shadow-pop: rgba(7, 59, 76, 0.16);
+  --color-shadow-pop-edge: rgba(7, 59, 76, 0.06);
+  --shadow-card: 0 1px 2px var(--color-shadow-card);
+  --shadow-lifted:
+    0 18px 36px var(--color-shadow-lifted), 0 2px 6px var(--color-shadow-lifted-edge);
+  --shadow-pop: 0 12px 32px var(--color-shadow-pop), 0 2px 6px var(--color-shadow-pop-edge);
 }
 
 @layer base {
@@ -89,9 +112,9 @@
     cursor: default;
   }
 
-  /* A 2px Cerulean ring for keyboard focus everywhere. */
+  /* A 2px ring for keyboard focus everywhere: Cerulean, or the lighter Cerulean in dark mode. */
   :focus-visible {
-    outline: 2px solid var(--color-ceru);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
 }
@@ -101,4 +124,47 @@
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* Dark mode (spec 2.7, 3.6): the tokens that change, when index.html or the sidebar's switch puts
+   the dark class on <html>. It's on <html> because dialogs and messages render outside the app. */
+.dark {
+  color-scheme: dark;
+  --color-page: #04232e;
+  --color-panel: #000000;
+  --color-raised: #073b4c;
+  /* Menus and pickers only open inside Midnight dialogs, so they are black, to stand out from them. */
+  --color-popover: #000000;
+  --color-ink: #cdd8db;
+  --color-ink-muted: #8fa9b1;
+  --color-on-ink: #073b4c;
+  --color-on-ink-muted: #3a5b65;
+  --color-grid: #12323c;
+  --color-hover: #0e2730;
+  --color-slot: #163a45;
+  --color-overlay: rgba(0, 0, 0, 0.6);
+  --color-focus: #5cc3e6;
+  --color-shadow-card: rgba(0, 0, 0, 0.3);
+  --color-shadow-lifted: rgba(0, 0, 0, 0.5);
+  --color-shadow-lifted-edge: rgba(0, 0, 0, 0.3);
+  --color-shadow-pop: rgba(0, 0, 0, 0.45);
+  --color-shadow-pop-edge: rgba(0, 0, 0, 0.25);
+
+  --color-sea-ink: #4fe3bc;
+  --color-sea-tint: #023c2d;
+  --color-mari-ink: #ffd27a;
+  --color-mari-tint: #473613;
+  --color-coral-ink: #ffa88d;
+  --color-coral-tint: #45271e;
+  --color-ceru-ink: #5cc3e6;
+  --color-ceru-tint: #06303e;
+  --color-rasp-ink: #ff7c9a;
+  --color-rasp-tint: #43141f;
+  --color-night-tint: #393c3d;
+  --color-lost: #4e6e78;
+  --color-lost-tint: #2c3133;
+
+  --color-negotiation: #cdd8db;
+  --color-on-negotiation: #073b4c;
+  --color-on-lost: #ffffff;
 }

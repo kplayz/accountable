@@ -38,6 +38,11 @@ export async function dealByName(name: string): Promise<Deal> {
   return deal;
 }
 
+/** Saves dark mode before every page load, so the page is dark from its first draw (spec 2.7). */
+export async function startInDarkMode(page: Page) {
+  await page.addInitScript(() => localStorage.setItem("accountable-theme", "dark"));
+}
+
 /** Today on this computer, as YYYY-MM-DD. */
 export function todayISO(offsetDays = 0): string {
   const d = new Date();

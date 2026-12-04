@@ -147,8 +147,8 @@ export function ActivityForm({
             <label
               key={k.key}
               className={cn(
-                "relative inline-flex h-10 cursor-pointer items-center rounded-full px-4 text-[13px] font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ceru",
-                kind === k.key ? "bg-ink text-white" : "bg-page text-ink hover:bg-slot",
+                "relative inline-flex h-10 cursor-pointer items-center rounded-full px-4 text-[13px] font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
+                kind === k.key ? "bg-ink text-on-ink" : "bg-page text-ink hover:bg-slot",
               )}
             >
               <input

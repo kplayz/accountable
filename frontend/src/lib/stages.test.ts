@@ -28,16 +28,25 @@ describe("stages (R1, R2)", () => {
     expect(STAGES.map((s) => usualProbability(s.key))).toEqual([10, 25, 50, 75, 100, 0]);
   });
 
-  it("have their colors, with the darker Cerulean behind New's white heading", () => {
-    expect(stageInfo("new").color).toBe("#118AB2");
-    expect(stageInfo("new").headingFill).toBe("#0B6E8F");
-    expect(stageInfo("new").headingText).toBe("#FFFFFF");
-    expect(stageInfo("negotiation").headingText).toBe("#FFFFFF");
-    expect(stageInfo("qualified").color).toBe("#FFC145");
-    expect(stageInfo("proposal").color).toBe("#F78C6B");
-    expect(stageInfo("won").color).toBe("#06D6A0");
-    expect(stageInfo("lost").color).toBe("#9DB0B6");
-    for (const stage of STAGES) expect(stage.pill).toMatch(/^bg-\S+ text-\S+$/);
+  it("have their colors as tokens, so they follow dark mode", () => {
+    expect(STAGES.map((s) => s.color)).toEqual([
+      "var(--color-ceru)",
+      "var(--color-mari)",
+      "var(--color-coral)",
+      "var(--color-negotiation)",
+      "var(--color-sea)",
+      "var(--color-lost)",
+    ]);
+    for (const stage of STAGES) {
+      expect(stage.headingFill).toMatch(/^var\(--color-[\w-]+\)$/);
+      expect(stage.headingText).toMatch(/^var\(--color-[\w-]+\)$/);
+      expect(stage.pill).toMatch(/^bg-\S+ text-\S+$/);
+    }
+  });
+
+  it("put white text on the darker Cerulean behind New's heading", () => {
+    expect(stageInfo("new").headingFill).toBe("var(--color-new-heading)");
+    expect(stageInfo("new").headingText).toBe("var(--color-white)");
   });
 });
 
