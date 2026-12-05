@@ -590,8 +590,7 @@ Expected revenue is worked out in the backend for the dashboard and in the front
   - `ui-check` opens the app that `npm run dev` is running with the Playwright MCP server (`.mcp.json`), and checks each page of 2.3 at 1280 by 720, in light mode and then dark mode, against the brand skill and this spec. It saves a full-page screenshot of each in `.playwright-mcp/`, which git ignores, reads the console and the network requests, measures fonts and colors in the page, and reports what's broken and what's off-brand. It has Read, Grep, Glob and the browser tools it needs, but none that types into a form or drags. It doesn't add, change or delete data, and it leaves dark mode as it found it.
 - CI: on every push to any branch, GitHub Actions runs `.github/workflows/ci.yml`, one job named `check` on GitHub's Ubuntu runner. It uses no secrets.
   - First it installs gitleaks, a pinned version checked against its SHA-256, and scans the whole git history, so a leaked secret fails the run before anything else is installed.
-  - Then it installs Node.js 26 and the latest uv, runs `npm ci` and `npm run check`. The end-to-end tests use the Google Chrome already on the runner.
-  - If the run fails, it uploads Playwright's HTML report as the `playwright-report` artifact.
+  - Then it installs Node.js 26 and the latest uv, runs `npm ci` and `npm run check:quick`: every check and the unit tests, without the end-to-end tests. Those run only through `npm run check` or `npm test` on a computer of the owner's.
 - `docs/STATUS.md` has an "Install and run" section with these steps, written for someone non-technical.
 
 ### 3.10 Testing
@@ -622,7 +621,7 @@ Expected revenue is worked out in the backend for the dashboard and in the front
   - A no-flash test saves dark mode and loads the production build with its script replaced by an empty one. The page is still dark, with the dark class and background, so a reload can't flash light before the app's code runs.
   - Any console error or warning fails the test, and so does any request that leaves the computer (Q1).
   - axe checks every screen and dialog for accessibility problems (Q8), in light mode and again in dark mode, once any fade on the page has finished, so it judges the colors people see.
-  - On CI it also writes an HTML report, with the traces of failed tests, to `e2e/.tmp/report`.
+  - When the `CI` environment variable is set, it also writes an HTML report, with the traces of failed tests, to `e2e/.tmp/report`. CI on GitHub no longer runs these tests (3.9), so nothing uses this report now. Whether to keep it is for the owner to decide.
 - No test touches `data/accountable.db`.
 
 ### 3.11 Mockups

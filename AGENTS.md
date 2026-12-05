@@ -41,7 +41,7 @@ Run `npm run check` before calling a piece of work done, and make it pass. It ru
 - `npm run check:quick`: the same without the end-to-end tests, for while you work
 - `npm run format`: fixes the formatting (Prettier and ruff format)
 
-GitHub Actions runs `npm run check` on every push (`.github/workflows/ci.yml`). When a run fails, its `playwright-report` artifact has Playwright's HTML report, with the traces of failed tests.
+GitHub Actions runs `npm run check:quick` on every push (`.github/workflows/ci.yml`), so CI doesn't run the end-to-end tests. Only `npm run check` on this computer runs them.
 
 Fix what a check finds instead of weakening it: no disable comments, ignores or config changes. If a rule doesn't suit the project, ask the owner first.
 

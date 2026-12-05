@@ -22,7 +22,7 @@ export default defineConfig({
   retries: 0,
   timeout: 45_000,
   expect: { timeout: 7_000 },
-  // On CI, also an HTML report with the traces of failed tests, which the workflow uploads.
+  // With CI set, also an HTML report with the traces of failed tests. The workflow no longer runs these tests.
   reporter: process.env.CI
     ? [["list"], ["html", { outputFolder: REPORT_DIR, open: "never" }]]
     : [["list"]],
