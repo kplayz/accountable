@@ -51,3 +51,10 @@ Fix what a check finds instead of weakening it: no disable comments, ignores or 
 - Claude Code has two hooks, set in `.claude/settings.json` with their scripts in `.claude/hooks/`:
   - When you finish a turn, `npm run check:quick` runs, and if it fails you get the failing steps' output to fix. It blocks only once a turn, so after fixing, run the failing steps again yourself to confirm. Don't end a turn while the end-to-end tests are running in the background, through `npm test`, `npm run test:e2e` or `npm run check`: the hook's checks would run beside them and slow them into timeouts. Keep the turn open until the run finishes.
   - Any edit to `.env` is refused, and so is any shell command that names it. Ask the owner to change `.env`.
+
+## Subagents
+
+Two project subagents live in `.claude/agents/`. Both run on Sonnet, report back and change nothing:
+
+- `reviewer` reviews a branch, commit or range of commits against `docs/REVIEW.md` and reports its findings by severity. A hook in its file, `.claude/hooks/reviewer-read-only.mjs`, lets its shell run only commands that read, such as `git diff`, `git log`, `git show` and `grep`.
+- `ui-check` opens the running app with the Playwright MCP server, takes a screenshot of each page in light and dark mode, checks it against the brand skill and `docs/spec.md`, and reports anything off-brand or broken. Start the app first (`npm run dev`) and stop it afterwards. Its screenshots go in `.playwright-mcp/`, which git ignores.

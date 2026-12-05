@@ -283,6 +283,7 @@ lefthook.yml          the pre-commit hook (3.9)
 .github/workflows/ci.yml  CI on GitHub Actions (3.9)
 .claude/
   settings.json       Claude Code's permissions and hooks (3.9)
+  agents/             the reviewer and ui-check subagents (3.9)
   hooks/              the hooks' scripts
   skills/BRAND/       the brand skill
 backend/
@@ -584,6 +585,9 @@ Expected revenue is worked out in the backend for the dashboard and in the front
   - Before each commit, lefthook's pre-commit hook formats the staged files that `npm run format` covers and adds them back to the commit. Then, all at once, it runs ESLint and ruff check on the staged files, tsc and ty on the whole app, since a change in one file can break the types in another, and gitleaks with its default rules on the staged changes. It skips the tests, so it stays quick. A failure stops the commit. `git commit --no-verify` skips the hook.
   - When Claude Code finishes a turn, `.claude/hooks/check-on-stop.mjs` runs `npm run check:quick`. If a step fails, Claude gets that step's output and carries on to fix it. It blocks once a turn at most: when Claude stops again, the hook lets it stop without running the checks again.
   - Before Claude Code edits a file or runs a shell command, `.claude/hooks/protect-env.mjs` refuses any change to a file named `.env`, in any folder and in any case. It also refuses any shell command that names `.env`, because a command's text can't show whether it reads or writes. `.env.example` and other names are unaffected. If the hook itself fails, the edit or command is blocked.
+- The subagents, in `.claude/agents/`. Both run on Sonnet and change nothing:
+  - `reviewer` reviews a branch, a commit or a range of commits against `docs/REVIEW.md` and reports Important findings, then at most five nits. It has Read, Grep, Glob and Bash. Before each of its shell commands, `.claude/hooks/reviewer-read-only.mjs`, set in its own file, lets through only commands that read: git's `diff`, `log`, `show`, `status`, `grep`, `blame`, `shortlog`, `ls-files`, `ls-tree`, `cat-file`, `rev-parse`, `rev-list`, `merge-base`, `describe`, `range-diff` and `branch` to list, and `cat`, `head`, `tail`, `wc`, `ls`, `pwd`, `cd`, `echo`, `cut`, `tr`, `diff`, `grep`, `rg`, `find`, `sort` and `uniq`, joined by `|`, `&&` or `;`. It refuses a redirection into a file, a command inside another, a variable set in front of a command, the options of those programs that write a file or run another program (such as `--output`, `find -delete` and `rg --pre`), PowerShell, and anything it can't read for certain. It checks each word as written, so it also refuses a `$` outside single quotes and an unquoted `{` or `}`, which the shell would rewrite before running, as `--outpu{t,t}=x` becomes `--output=x`. A wildcard such as `*` is allowed, since it only becomes the names of files already there. If the hook itself fails, the command is blocked. Claude Code runs a subagent's own hooks only once the folder is trusted.
+  - `ui-check` opens the app that `npm run dev` is running with the Playwright MCP server (`.mcp.json`), and checks each page of 2.3 at 1280 by 720, in light mode and then dark mode, against the brand skill and this spec. It saves a full-page screenshot of each in `.playwright-mcp/`, which git ignores, reads the console and the network requests, measures fonts and colors in the page, and reports what's broken and what's off-brand. It has Read, Grep, Glob and the browser tools it needs, but none that types into a form or drags. It doesn't add, change or delete data, and it leaves dark mode as it found it.
 - CI: on every push to any branch, GitHub Actions runs `.github/workflows/ci.yml`, one job named `check` on GitHub's Ubuntu runner. It uses no secrets.
   - First it installs gitleaks, a pinned version checked against its SHA-256, and scans the whole git history, so a leaked secret fails the run before anything else is installed.
   - Then it installs Node.js 26 and the latest uv, runs `npm ci` and `npm run check`. The end-to-end tests use the Google Chrome already on the runner.
@@ -610,7 +614,7 @@ Expected revenue is worked out in the backend for the dashboard and in the front
   - startup, two saves at the same moment, and the hosts that are and aren't answered (Q7)
   - the sample data, on several awkward days such as the 1st of January and a leap day
   - a speed check at the full size in Q3, built by `backend/tests/fullsize.py`
-  - the Claude Code hooks in `.claude/hooks/`: which edits and commands the `.env` guard refuses and which it lets through, and that the stop hook sends back only the failing steps and blocks only once
+  - the Claude Code hooks in `.claude/hooks/`: which edits and commands the `.env` guard refuses and which it lets through, that the stop hook sends back only the failing steps and blocks only once, and which commands the reviewer's guard lets through and which it refuses
 - **Playwright Test** uses the installed Chrome (`channel: "chrome"`).
   - It starts its own backend on port 8100 and frontend on 5180, with its own database, freshly seeded before each test, so it never clashes with `npm run dev`. The speed checks use a production build of the frontend on port 5181.
   - It goes through every screen and action the way a salesperson would.
