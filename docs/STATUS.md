@@ -171,6 +171,9 @@ The MVP went through Build, Test and Deploy and is on `main`. The entries below 
   - New area files: `specs/sign-in.md` (R25 who added and changed a record, R26 names, 2.8 signing in, 3.12 how it's built), `specs/search.md` (R27, 2.9) and `specs/hosting.md` (3.13: the three setups, the settings, Supabase and Render).
   - Changed: section 1 (a small team on the web, 1.5 where it runs), R24 (today in the team's time zone), Q1, Q2, Q3, Q5, Q6, Q7 and Q8, and new Q9 (signed in), Q10 (the data only through the API) and Q11 (each unit test under a second). The area files for the app, activities, dashboard, visual design (2.7 is now light, dark and system), architecture, database (people, migrations), API, frontend, sample data, commands and testing.
   - Open: the concerns in the Design reply, for the owner. Two pytest tests already take over a second (1.17s and 1.12s with `--durations`), and Vitest's slowest took about 2s at the last count, so Q11 isn't true yet.
+- **Plan for `multi-user`:** `docs/changes/multi-user/plan.md`, with ten parts that each own their files, three phases (sign-in and the database, search, the menu), the risks and the tests. No code changed yet.
+  - Tried before counting on them, in a scratch folder: Alembic runs inside the app's own transaction and rolls back with it. Its batch mode on SQLite deleted every deal when it rebuilt `organizations` with foreign keys on, and kept them with foreign keys off. A plain `add_column` with a foreign key fails on SQLite. Its offline mode writes the Postgres SQL. Windows has no time zone database without `tzdata`. Python's `lower` registered on SQLite makes search ignore case for accented letters.
+  - Waiting on the owner: which `user_metadata` key holds the display name, and whether Supabase's `lower()` handles accents (plan steps 1.0 and 2.0).
 
 ## Install and run
 
