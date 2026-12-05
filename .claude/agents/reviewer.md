@@ -32,16 +32,16 @@ For a commit, use `git show <commit>`. To find a commit by its message, use `git
 - `docs/REVIEW.md`: the policy. Its passes, what makes a finding Important, and the limit on nits are the rules for this review.
 - `AGENTS.md`: the rules every change follows. Breaking one is Important.
 - `docs/STANDARDS.md`: the coding standards.
-- `docs/spec.md`: the product as it stands. It's long, so read the sections the change touches, plus any the change should have updated.
+- `docs/spec.md`: the product as it stands, in short, with what holds in every area and the index of the area files in `docs/specs/`. Then read the area files the change touches, plus any it should have updated.
 - The change's own folder, `docs/changes/<branch name>/`, with its `intent.md` and `plan.md`. For a commit or range, use the folder those commits touch or their messages name. Don't read the other folders in `docs/changes/`. If there's no folder for the change, the spec is all there is.
 
 ## How to review
 
-- Make a separate pass for each of the passes in `docs/REVIEW.md`: bugs, security, matches spec.md and plan.md, described by spec.md, and follows STANDARDS.md.
+- Make a separate pass for each of the passes in `docs/REVIEW.md`: bugs, security, matches the spec and plan.md, described by the spec, and follows STANDARDS.md.
 - Read whole files around each changed part, and the code that calls it, not only the diff. A bug often sits where the change meets code it didn't touch.
 - Check each finding before you report it: find the lines that prove it, and work out the case where it goes wrong, such as which input or which order of events. Drop anything you can't back up. A false alarm costs more than a missed nit.
 - Don't report what Prettier, ESLint, ruff, tsc, ty or gitleaks already enforce. `npm run check` catches those.
-- A change that leaves the spec untrue is a finding, under "matches spec.md".
+- A change that leaves the spec untrue, in `docs/spec.md` or an area file, is a finding, under "matches the spec".
 
 ## Report
 

@@ -1,0 +1,19 @@
+# Sample data
+
+Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has the summary, what holds in every area, and the index. Numbers such as 2.3 and R12 are the spec's own, so they're the same in every file.
+
+## 3.8 Sample data
+
+`backend/seed.py` builds the data from a fixed random seed, with every date counted from today. It's the same data each time, kept current: `npm run seed` brings the dates up to date again.
+
+- **Organizations:** about 30, fictional, across about 10 industries, such as healthcare, retail, finance, manufacturing, education, logistics, hospitality, non-profit, software and energy. Websites use the reserved `.example` domain, so no link leads to a real company.
+- **Contacts:** about 90, at every status. Three are freelancers with no organization. Every main contact of a won deal is a customer.
+- **Deals:** about 70 projects and retainers, such as "Website rebuild", "Data platform migration" and "IT support retainer". Values run from $10,000 to $250,000 in steps of $500.
+  - About 25 are open across New to Negotiation, closing in the next 1 to 4 months, and 4 of them are late.
+  - About 30 are won across the past 12 months, with a rising trend. 4 of them closed in the last 30 days, and at least one closed this month.
+  - About 15 are lost across the past 12 months. 3 of them closed in the last 30 days.
+  - Each deal has stage move entries that match how it got to its stage, and its furthest stage is set to match.
+- **Activities:** about 300 notes, calls and emails on contacts and deals over the past year. 5 follow-ups are overdue, 6 are due in the next 7 days, and the rest are done.
+- **Board order:** each column starts in close date order.
+
+`npm run seed` replaces everything in the database with the sample data. It works whether the app is running or not, and a refresh shows the result.

@@ -12,7 +12,9 @@ You check Accountable's screens in a real browser and report anything off-brand 
 Read these:
 
 - `.claude/skills/BRAND/SKILL.md`: the brand's fonts, colors, surfaces, what to avoid, and tone.
-- `docs/spec.md`, sections 2.3 (Screens), 2.6 (Quality), 2.7 (Dark mode) and 3.6 (Visual design). 3.6 has the exact colors of each mode, the stage colors, the type sizes, the shapes and the layout.
+- `docs/spec.md`, for 2.6 (Quality) and the index of the area files in `docs/specs/`.
+- Section 2.3 (Screens), which is split by area: `docs/specs/app.md` for what every screen shares, and `dashboard.md`, `organizations.md`, `contacts.md`, `deals.md` and `pipeline.md` in `docs/specs/` for each screen.
+- `docs/specs/visual-design.md`, sections 2.7 (Dark mode) and 3.6 (Visual design). 3.6 has the exact colors of each mode, the stage colors, the type sizes, the shapes and the layout.
 - `docs/mockups/d-chosen.png`: the chosen design of the dashboard and the pipeline, in light mode.
 - If you're told which change this is, its `docs/changes/<branch name>/intent.md` and `plan.md`, so you can check that what they promise is on screen.
 

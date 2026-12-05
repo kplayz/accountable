@@ -1,6 +1,6 @@
 # Status
 
-The MVP went through Build, Test and Deploy and is on `main`. The entries below record the work in order, oldest first. Dark mode is merged into `main`. The two subagents are on the `subagents` branch, and the latest is CI leaving out the end-to-end tests, on the same branch.
+The MVP went through Build, Test and Deploy and is on `main`. The entries below record the work in order, oldest first. Dark mode, the two subagents and CI leaving out the end-to-end tests are merged into `main`. The latest is the spec split by area, on the `multi-user` branch.
 
 - **Plan:** done. `docs/changes/mvp/intent.md` has the answers from the interview.
 - **Design:** `docs/spec.md` was written and its five concerns were answered. Three mockups of the dashboard and pipeline are in `docs/mockups/`, each with a screenshot beside it: A (sidebar workspace), B (top bar and Midnight hero) and C (icon rail, today first). The chosen design is Mockup A's layout and dashboard, with Mockup C's funnel and pipeline board. It's in `docs/mockups/d-chosen.html` and recorded in section 3.11 of `docs/spec.md`.
@@ -163,6 +163,10 @@ The MVP went through Build, Test and Deploy and is on `main`. The entries below 
   - Taken out of the workflow: the step that uploaded Playwright's HTML report as the `playwright-report` artifact, and the comment about the runner's Chrome. The rest stays, since `check:quick` still needs gitleaks, the full git history for it, Node.js, uv and `npm ci`. The 30-minute limit stays too.
   - Left for the owner: `e2e/playwright.config.ts` still writes the HTML report when `CI` is set, but GitHub no longer runs those tests, so nothing uses it. Spec 3.10 says so.
   - Tested: Prettier parsed the workflow, and `npm run check:quick` passed with `CI=true` set, as on GitHub: every check clean, then Vitest, and pytest with 267 passed and 1 skipped, in about 2 minutes. Not tested: a real run on GitHub's runner.
+- **The spec split by area**, on the `multi-user` branch, at the start of its Design. `docs/spec.md` is now the short version: the product (section 1), what holds in every area (the opening of 2.1 and 2.2, R24, and Q1 to Q8 in 2.6), section 4, and an index. The detail moved word for word into 15 area files in `docs/specs/`: app, dashboard, organizations, contacts, deals, pipeline, activities, visual-design, architecture, database, api, frontend, sample-data, commands and testing. Sections 2.1 to 2.3 are split so that each area has its own part, and the other sections moved whole. Every section, rule and quality keeps its number, so the numbers that code and tests cite still find their place through the index. No code changed.
+  - Wording changed only where the move needed it: the spec's opening paragraphs, short pointers to the area files under 2, 2.1, 2.2 and 3, `docs/` in 3.2's repository layout, which now lists `specs/`, and "this spec" in 3.9's line on ui-check, now "the spec".
+  - AGENTS.md: read `docs/spec.md` first, then only the area files the change touches, and a change brings `docs/spec.md` and every area file it affects up to date in the same change. REVIEW.md's two spec passes cover the area files. The reviewer's file uses the passes' new names, and ui-check's file points at the area files for 2.3, 2.7 and 3.6.
+  - Checked by a script that compared the old spec with the new files line by line: all 505 non-blank lines of the old spec are in the new files, apart from the four changed above. The only lines that repeat are section and rule group headings, such as "2.2 Rules" and "Deleting", in each file that has part of them.
 
 ## Install and run
 

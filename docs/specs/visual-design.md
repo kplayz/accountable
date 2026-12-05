@@ -1,0 +1,140 @@
+# Visual design and dark mode
+
+Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has the summary, what holds in every area, and the index. Numbers such as 2.3 and R12 are the spec's own, so they're the same in every file.
+
+## 2.7 Dark mode
+
+- Light mode is the default. A "Dark mode" switch at the bottom of the sidebar, on every page, turns dark mode on and off.
+- The switch changes the whole app at once, without a reload: every section, and the dialogs, menus, pickers, tooltips, charts and messages.
+- The app remembers the choice in this browser, after a refresh and after a restart. Chrome and Edge each keep their own. It's a display setting, so it isn't in the database, and `npm run seed` leaves it alone.
+- A reload in dark mode is dark from the start, with no flash of light mode first.
+- The app doesn't follow the device's own light or dark setting.
+
+## 3.6 Visual design
+
+The brand comes before any general design advice. The app has a light mode, the default, and a dark mode (2.7). Each section below describes light mode and then what changes in dark mode. The brand sets dark mode's surfaces: a `#04232E` page with black panels and cards, and Sea Mist ink.
+
+**Colors**
+
+| Token | Light | Dark | Used for |
+|---|---|---|---|
+| page | `#F0F4F5` | `#04232E` | page background |
+| panel | `#FFFFFF` | black `#000000` | panels and cards |
+| raised | `#FFFFFF` | Midnight `#073B4C` | dialogs, tooltips and messages |
+| popover | `#FFFFFF` | black `#000000` | menus and pickers |
+| ink | Midnight `#073B4C` | Sea Mist `#CDD8DB` | text and headings |
+| ink-muted | `#4E6E78` | `#8FA9B1` | secondary text, table headings, axis labels |
+| sidebar | Midnight, with Sea Mist `#CDD8DB` text | the same | navigation |
+| primary | Sea Green `#06D6A0`, Midnight text | the same | main buttons, the active link, Won, the main chart series |
+| secondary | Marigold `#FFC145`, Midnight text | the same | second chart series, Qualified |
+| tertiary | Coral `#F78C6B`, Midnight text | the same | third chart series, Proposal |
+| information | Cerulean `#118AB2` | the same | New, leads, the focus ring in light mode (Sea Green in the sidebar) |
+| alert | Raspberry `#EF476F` | the same | late deals, overdue follow-ups, deleting |
+
+- In dark mode, things that float above the page are Midnight instead of black. Shadows don't show on black, so a black dialog over a black panel would have no visible edge. Menus and pickers only open inside dialogs, so they go the other way, to black: a Midnight list on a Midnight dialog would have no edge either.
+- The smaller tokens have dark values too: grid lines `#12323C`, row hover `#0E2730`, and `#163A45` for the drag slot and for hover on controls filled with the page color. Shadows are black in dark mode, and stronger than in light mode, since a faint Midnight shadow doesn't show on the dark page. Each shadow's color is a token, because Tailwind copies a shadow's color into its CSS when it builds.
+
+**Text shades.** These are for small text, and each has a contrast of at least 4.5:1 on every surface it sits on. In light mode, the brand darkens Sea Green and Marigold for small text on white, and Coral, Cerulean and Raspberry are too light on white as well, so all five have a darker shade. In dark mode, the brand lightens them for small text on black, the dark page and Midnight. Labels and pills use a tint of the color behind text in its shade: a light tint in light mode and a dark one in dark mode.
+
+| Color | Light mode text shade | Dark mode text shade | Dark mode tint |
+|---|---|---|---|
+| Sea Green | `#037A5C` | `#4FE3BC` | `#023C2D` |
+| Marigold | `#946200` | `#FFD27A` | `#473613` |
+| Coral | `#B4492A` | `#FFA88D` | `#45271E` |
+| Cerulean | `#0B6E8F`, also used for links | `#5CC3E6`, also used for links and the focus ring | `#06303E` |
+| Raspberry | `#C8234F`, also the fill for delete buttons, with white text | `#FF7C9A`; delete buttons keep the `#C8234F` fill with white text | `#43141F` |
+
+**Stages and statuses.** Six stages share the five brand colors, with grey for Lost. Raspberry isn't a stage color: it's kept for things that need attention. These colors are the same everywhere: pills, column headings, the funnel.
+
+| Stage | Color | | Status | Color |
+|---|---|---|---|---|
+| New | Cerulean | | Lead | Cerulean |
+| Qualified | Marigold | | Qualified | Marigold |
+| Proposal | Coral | | Customer | Sea Green |
+| Negotiation | Midnight | | | |
+| Won | Sea Green | | | |
+| Lost | grey `#9DB0B6` | | | |
+
+In dark mode two stages change, because Midnight barely shows on the dark page and black panels. Negotiation becomes Sea Mist `#CDD8DB`, and Lost becomes the darker grey `#4E6E78`, so the two greys don't look alike. The other stages and the statuses keep their colors. Negotiation's pill is Sea Mist text on a dark grey `#393C3D`, and Lost's is ink-muted text on `#2C3133`.
+
+On the board, each column heading is filled with its stage color. New's heading uses the darker Cerulean `#0B6E8F`, so its white text is readable. Negotiation's heading has white text on Midnight, and the others have Midnight text. In dark mode, Negotiation's heading has Midnight text on Sea Mist, and Lost's has white text on its darker grey.
+
+**Type**
+
+- **Instrument Sans** is used for everything by default:
+
+  | Use | Size and weight |
+  |---|---|
+  | Page titles | 28px semibold |
+  | Section headings | 18px semibold |
+  | Body text | 14px |
+  | Small labels | 12px medium |
+
+- **JetBrains Mono** is used for money, percentages, counts and the dashboard's figures. In tables, money and percentages are right-aligned.
+- **Instrument Serif** is only an accent: today's date at the top of the dashboard, and the line in an empty state.
+
+**Shapes**
+
+- Panels are white on the grey page, or black on the dark page in dark mode, with 16px corners and no outline or shadow.
+- Board cards are compact, with 10px corners, a small shadow and 6px between cards.
+  - A late card has its "Late" label in its top right corner and its close date in the darker Raspberry.
+  - A card being dragged lifts and tilts slightly, with a larger shadow. Its old place fades, and a grey slot shows where it will land.
+- Column headings on the board are 42px tall with 12px corners.
+- Buttons and inputs have 10px corners. Inputs are filled with the page color and have no border. Focus shows as a 2px Cerulean ring. In the sidebar the ring is Sea Green in both modes, because Cerulean on Midnight only reaches about 3:1. For the same reason, dark mode's ring is the lighter Cerulean `#5CC3E6`, since its dialogs are Midnight.
+- The chosen option in the status filter and in the activity type is filled with ink: white text on Midnight, or Midnight text on Sea Mist in dark mode. The status filter's count beside it is Sea Mist in light mode and the muted Midnight `#3A5B65` in dark mode.
+- Dialogs sit over a backdrop that dims the page: Midnight at 40% in light mode, black at 60% in dark mode.
+- Pills are fully rounded.
+- Timeline icons are Midnight on light grey for notes, calls and emails, or Sea Mist on dark grey in dark mode.
+
+**Avoid**
+
+- Borders on one edge. That means no colored stripe down the side of a card or panel, no line under the top of the page, and no lines between table rows. Rows are separated by spacing and a grey fill on hover.
+- Gradient fills. The area under the line chart is a flat Sea Green wash.
+
+**Layout**
+
+- **Sidebar:** 224px of Midnight in both modes, with the wordmark at the top, the five sections with icons below it, and the dark mode switch pinned to the bottom. The brand has no logo, so the wordmark is the name "Accountable". The active section sits on a Sea Green pill with Midnight text. The switch is a moon icon, the label "Dark mode" and a small switch: a faint white track when off, and Sea Green with a Midnight knob when on.
+- **Main area:** 32px padding. Each page has a header row with the title and its main button, and the content sits in panels 20px apart, as in the chosen mockup.
+- **Screen sizes:** the layout is designed for screens 1280 to 1920px wide. If the window is too narrow for six columns, the board scrolls sideways inside its own area, and the page itself never does. The page keeps the scrollbar's space even when it doesn't scroll, so a column that grows during a drag can't shift the board sideways.
+- **Tables:** cells have 10px of space on each side. In the Contacts table, names and phone numbers stay on one line, and an email address breaks only before the @ when space is short.
+- **Dashboard:**
+  - The title "Dashboard" comes first, with today's date under it.
+  - Then a row of four figures, and the revenue line chart across the full width.
+  - Then three columns: the funnel above the bar chart, then follow-ups, then recent activity.
+- **Pipeline:**
+  - The header holds the title, the board's three figures (open pipeline, expected revenue and open deals) and "Add deal".
+  - Below it are six columns of equal width. Each column has, from the top:
+    - a heading bar filled with the stage color, with the stage name and the number of deals
+    - its total value, with its expected revenue on the next line ("Last 30 days" for Won and Lost)
+    - an "Add deal" button
+    - its cards
+- **Reference:** `docs/mockups/d-chosen.html` shows the dashboard and the pipeline as they look in light mode (3.11).
+
+**Charts**
+
+- **General:** the brand fonts, faint horizontal grid lines only, no frame, and axis labels in ink-muted at 12px. Money axes use short amounts such as $50k. Tooltips are raised panels with the full amounts. Charts take every color from the tokens, so they follow the mode like the rest of the page.
+- **Line chart:** a 2px Sea Green line over a flat Sea Green wash, light in light mode and dark in dark mode, with points on hover. Only the best month and the current month ("So far") have labels.
+- **Bar chart:** Sea Green bars, at most 24px wide, with 4px rounded tops. The current month is fainter because it isn't over yet. Only the best month and the current month show their numbers.
+- **Funnel:** a tapering funnel with one band per stage, from New to Won, in the stage colors and with 3px gaps between bands. Beside each band are the stage name, its value, its number of deals and the share carried on from the stage before. A note under the funnel explains the percentages.
+- **Brand colors in charts:** the brand's colors are light against white, and Marigold and Coral are close to each other. So every band and highlighted point has a text label, and color is never the only way to tell stages apart.
+
+**Words**
+
+- Labels are short and plain, in sentence case: "Add deal", "Log activity", "Mark done", "Delete organization". There are no exclamation marks.
+- Money always shows its currency: `$125,000`. Short forms such as `$1.2M` appear only on chart axes and in the dashboard's figures, with the full amount on hover.
+- Dates look like `Dec 3, 2026`, and times like `2:15 PM`.
+- Delete dialogs spell things out:
+  - "Delete Harbor Health? This also deletes its 4 deals and the 23 activities on them. Its 6 contacts are kept, with no organization. This can't be undone."
+  - "Delete Dana Reyes? The 9 activities logged on this contact are deleted. The 2 deals where they're main contact are kept, with no main contact. This can't be undone."
+- A short message confirms each save and delete, such as "Added Harbor Health" or "Deleted Website rebuild".
+- Errors say what failed and what to do: "Couldn't save the deal. Try again."
+
+## 3.11 Mockups
+
+`docs/mockups/d-chosen.html`, with its screenshot `d-chosen.png` beside it, is the design the app follows: Mockup A's layout and dashboard (the Midnight sidebar, the four figures, the revenue chart across the full width and the three columns under it), with Mockup C's tapering funnel and its pipeline board, where column headings are filled with the stage color and cards are compact.
+
+Mockups A (a sidebar workspace), B (a top bar and a Midnight hero) and C (an icon rail, with today first) were the options it was chosen from, and they stay for reference.
+
+All the mockups load their fonts from Google Fonts for convenience. The app bundles them (3.5).
+
+The mockups show light mode only. Dark mode follows the tokens in 3.6.

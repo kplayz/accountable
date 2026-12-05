@@ -4,9 +4,10 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-Read `docs/spec.md` first. It describes the whole product as it stands: what it's for, what it does, how it looks and how it's built.
+Read `docs/spec.md` first. It's a short summary of the whole product as it stands, with the rules and qualities that hold in every area, and an index of the area files in `docs/specs/`. The area files hold the detail: what each area does, how it looks and how it's built. Then read only the area files the current change touches. The index says what each one covers.
 
-- `docs/spec.md`: the product as it stands
+- `docs/spec.md`: the product as it stands, in short, and the index of the area files
+- `docs/specs/`: one file per area of the product, such as `docs/specs/deals.md`
 - `docs/changes/<branch name>/`: one folder for each change, named after its branch, with its `intent.md` (what the change is for) and `plan.md` (how it's built)
 - `docs/STANDARDS.md`: how code is written in this repo. Follow it in every change.
 - `docs/TECH_STACK.md`: the stack
@@ -14,7 +15,7 @@ Read `docs/spec.md` first. It describes the whole product as it stands: what it'
 
 Read only the current change's folder: the one named after the branch you're on (`git branch --show-current`). The other folders in `docs/changes/` are finished changes, so don't read them. If there's no folder for the current branch, the spec is all you need.
 
-A change updates `docs/spec.md` on its own branch, so that once it merges, the spec describes the product with it. If the change leaves something in the spec untrue, such as a gap left for the owner to decide, say so in the spec at that point, not only in `docs/STATUS.md`.
+A change keeps the spec up to date on its own branch: `docs/spec.md` and every area file the change affects, in the same change, so that once it merges, the spec describes the product with it. If the change needs a new area, add a file for it and put it in the index. If the change leaves something in the spec untrue, such as a gap left for the owner to decide, say so in the spec at that point, not only in `docs/STATUS.md`.
 
 Before a plan counts on a tool working a certain way, such as which files a config picks up or what an option does, try it.
 
@@ -57,4 +58,4 @@ Fix what a check finds instead of weakening it: no disable comments, ignores or 
 Two project subagents live in `.claude/agents/`. Both run on Sonnet, report back and change nothing:
 
 - `reviewer` reviews a branch, commit or range of commits against `docs/REVIEW.md` and reports its findings by severity. A hook in its file, `.claude/hooks/reviewer-read-only.mjs`, lets its shell run only commands that read, such as `git diff`, `git log`, `git show` and `grep`.
-- `ui-check` opens the running app with the Playwright MCP server, takes a screenshot of each page in light and dark mode, checks it against the brand skill and `docs/spec.md`, and reports anything off-brand or broken. Start the app first (`npm run dev`) and stop it afterwards. Its screenshots go in `.playwright-mcp/`, which git ignores.
+- `ui-check` opens the running app with the Playwright MCP server, takes a screenshot of each page in light and dark mode, checks it against the brand skill and the spec, and reports anything off-brand or broken. Start the app first (`npm run dev`) and stop it afterwards. Its screenshots go in `.playwright-mcp/`, which git ignores.
