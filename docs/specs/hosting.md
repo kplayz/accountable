@@ -1,0 +1,67 @@
+# Where it runs: settings, Supabase and Render
+
+Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has the summary, what holds in every area, and the index. Numbers such as 2.3 and R12 are the spec's own, so they're the same in every file.
+
+## 3.13 Where it runs
+
+**The three setups**
+
+| | `npm run dev`, `npm run seed` and the tests | `npm run live` | Render |
+|---|---|---|---|
+| Database | SQLite: `data/accountable.db`, or the tests' own file | Postgres on Supabase | Postgres on Supabase |
+| Sign-in | the local stand-in, with made-up people | Supabase Auth | Supabase Auth |
+| Frontend | the Vite dev server | built, and served by the backend | built, and served by the backend |
+| Address | `http://127.0.0.1:5173` | `http://127.0.0.1:8080` | `https://<service name>.onrender.com` |
+| Settings | none | `.env` | entered in Render |
+| Today (R24) | the computer's date | the computer's date | the date in `TEAM_TIME_ZONE` |
+| Internet | not needed | needed | needed |
+
+**Which setup.** The command that starts the backend decides, never which settings happen to be set:
+
+- `npm run dev`, `npm run seed` and the tests always use the local setup. They ignore any Supabase settings in the environment, so they can't reach Supabase, with or without the settings in `.env`.
+- `npm run live` and Render always use Supabase. The backend refuses to start if any of the three Supabase settings is missing, and says which ones, without ever printing a setting's value.
+- Only `npm run live` reads `.env`.
+
+**Settings**
+
+| Setting | Set in | What it is |
+|---|---|---|
+| `DATABASE_URL` | `.env` and Render | the Postgres connection string for Supabase's session pooler, from the project's "Connect" panel. The pooler works over IPv4, which Render and most home networks have. It holds the database password, so it's a secret |
+| `SUPABASE_URL` | `.env` and Render | the project's address, `https://<project>.supabase.co` |
+| `SUPABASE_PUBLISHABLE_KEY` | `.env` and Render | the project's publishable key. It's made to be public, and the browser gets it from the backend (3.4) |
+| `TEAM_TIME_ZONE` | Render | the team's time zone for "today" (R24), as a name such as `America/New_York` |
+| `ACCOUNTABLE_DB` | the tests | the local setup only: where the SQLite file is (3.1) |
+
+- `.env.example` lists the three Supabase settings with placeholders, as a guide to filling in `.env`.
+- `.env` is git-ignored. gitleaks skips it on disk, and its scan of git history would catch it if it were ever committed (3.9).
+
+**Supabase.** These are done once, by hand, in Supabase's dashboard:
+
+- New sign-ups are turned off, so nobody can make an account with the publishable key (Q10).
+- The project signs its tokens with asymmetric keys, its JWT signing keys, so the backend can check tokens with the public keys alone (3.12).
+- Each person is added under Authentication, Users, with an email, a password and a display name (R26).
+
+And these happen by themselves:
+
+- The first start against the empty database makes the tables and adds the sample data (3.1, 3.8). Supabase starts with the sample data. Nothing moves the data in a local copy to Supabase.
+- The migrations turn on row level security, with no policies, on every table the app makes, the migrations' own record included (3.3). So Supabase's Data API can't reach the data (Q10). The backend connects as the tables' owner, which row level security doesn't limit.
+
+Supabase's free plan pauses a project after a week with no use. While it's paused, the app can't start or sign anyone in, until the owner restores the project in the dashboard.
+
+**Render.** `render.yaml` describes one web service on the free plan:
+
+- Build: `npm ci`, which also installs the Python packages, then `npm run build`, which builds the frontend.
+- Start: `npm start`. The backend brings the database up to date (3.3), adds the sample data if the database is new, then serves the built frontend and the API. It listens on all addresses at the port Render gives it, as Render requires.
+- Health check: `/api/health`, which needs no sign-in.
+- `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `TEAM_TIME_ZONE` are entered in Render's dashboard. The file names them, with `sync: false`, and never holds their values.
+- The service answers at its onrender.com address, over HTTPS.
+- Render builds from a GitHub repository that the owner's Render account can reach, and deploys each push to its branch.
+- On the free plan, the service stops after 15 minutes without a visit, and the next visit waits about a minute while it starts again (Q3).
+
+**`npm run live`** runs the app on this computer the way Render does. It reads `.env`, runs `npm run build`, then starts the backend as `npm start` does, but listening only on 127.0.0.1, at port 8080 (Q7). Port 8080 leaves 8000 free, so it can run beside `npm run dev`.
+
+**Serving the built app.** With `npm run live` and on Render, the backend serves the built frontend from `frontend/dist`:
+
+- `/api/...` routes as before (3.4). An `/api/...` address that isn't a route gets a JSON 404.
+- The built files, such as scripts, styles and fonts, at their own addresses.
+- The frontend's `index.html` for any other address, so its router shows the page, or "Page not found" (2.3).

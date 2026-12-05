@@ -6,7 +6,7 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 
 **Dashboard** (`/`), the landing page
 
-- Today's date, under the title.
+- Today's date, under the title, as the backend counts it (R24).
 - Four figures:
   - open pipeline, as value and number of deals
   - expected revenue
@@ -16,7 +16,7 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 - A bar chart of deals won per month over the same months.
 - A funnel showing the value that reached each stage, from New to Won.
 - Follow-ups in two lists, Overdue and Coming up. Each item shows its description, the contact or deal it's for, its date and a box to mark it done.
-- Recent activity: the latest 10 timeline entries from anywhere, automatic ones included.
+- Recent activity: the latest 10 timeline entries from anywhere, automatic ones included, each with who added it (2.5).
 - Section 3.7 defines every figure.
 
 ## 3.7 Dashboard figures

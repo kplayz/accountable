@@ -37,4 +37,5 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 
 - Contact and deal pages have "Log activity". It takes a type (Note, Call or Email), a description, when it happened (defaulting to now) and an optional follow-up date.
 - Each entry in a timeline has an icon for its kind: note, call, email, stage move or became a customer.
+- Each entry says who added it, after its time, such as "Dec 3, 2:15 PM · Priya Shah" (R25). For a stage move or a contact becoming a customer, that's the person whose change made it.
 - Each note, call or email in a timeline has Edit and Delete. A follow-up shows its date, in the alert color if it's overdue, and a box to mark it done.

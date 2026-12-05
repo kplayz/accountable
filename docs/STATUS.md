@@ -1,6 +1,6 @@
 # Status
 
-The MVP went through Build, Test and Deploy and is on `main`. The entries below record the work in order, oldest first. Dark mode, the two subagents and CI leaving out the end-to-end tests are merged into `main`. The latest is the spec split by area, on the `multi-user` branch.
+The MVP went through Build, Test and Deploy and is on `main`. The entries below record the work in order, oldest first. Dark mode, the two subagents and CI leaving out the end-to-end tests are merged into `main`. The latest is the Design of `multi-user`: the spec split by area, then updated for sign-in, search and the user menu.
 
 - **Plan:** done. `docs/changes/mvp/intent.md` has the answers from the interview.
 - **Design:** `docs/spec.md` was written and its five concerns were answered. Three mockups of the dashboard and pipeline are in `docs/mockups/`, each with a screenshot beside it: A (sidebar workspace), B (top bar and Midnight hero) and C (icon rail, today first). The chosen design is Mockup A's layout and dashboard, with Mockup C's funnel and pipeline board. It's in `docs/mockups/d-chosen.html` and recorded in section 3.11 of `docs/spec.md`.
@@ -167,6 +167,10 @@ The MVP went through Build, Test and Deploy and is on `main`. The entries below 
   - Wording changed only where the move needed it: the spec's opening paragraphs, short pointers to the area files under 2, 2.1, 2.2 and 3, `docs/` in 3.2's repository layout, which now lists `specs/`, and "this spec" in 3.9's line on ui-check, now "the spec".
   - AGENTS.md: read `docs/spec.md` first, then only the area files the change touches, and a change brings `docs/spec.md` and every area file it affects up to date in the same change. REVIEW.md's two spec passes cover the area files. The reviewer's file uses the passes' new names, and ui-check's file points at the area files for 2.3, 2.7 and 3.6.
   - Checked by a script that compared the old spec with the new files line by line: all 505 non-blank lines of the old spec are in the new files, apart from the four changed above. The only lines that repeat are section and rule group headings, such as "2.2 Rules" and "Deleting", in each file that has part of them.
+- **Design for `multi-user`:** the spec now describes the product with sign-in, search and the menu under your initials, from `docs/changes/multi-user/intent.md`. No code changed yet.
+  - New area files: `specs/sign-in.md` (R25 who added and changed a record, R26 names, 2.8 signing in, 3.12 how it's built), `specs/search.md` (R27, 2.9) and `specs/hosting.md` (3.13: the three setups, the settings, Supabase and Render).
+  - Changed: section 1 (a small team on the web, 1.5 where it runs), R24 (today in the team's time zone), Q1, Q2, Q3, Q5, Q6, Q7 and Q8, and new Q9 (signed in), Q10 (the data only through the API) and Q11 (each unit test under a second). The area files for the app, activities, dashboard, visual design (2.7 is now light, dark and system), architecture, database (people, migrations), API, frontend, sample data, commands and testing.
+  - Open: the concerns in the Design reply, for the owner. Two pytest tests already take over a second (1.17s and 1.12s with `--durations`), and Vitest's slowest took about 2s at the last count, so Q11 isn't true yet.
 
 ## Install and run
 

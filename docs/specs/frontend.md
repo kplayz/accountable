@@ -13,8 +13,9 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 | Tables: search, sorting, pages | TanStack Table |
 | Charts | Recharts |
 | Drag and drop, with keyboard support | dnd-kit (core and sortable) |
-| Dialogs, menus, selects | Radix UI, through shadcn/ui components restyled to the brand |
-| Searchable pickers for organization and contact | cmdk |
+| Dialogs, menus, selects | Radix UI, through shadcn/ui components restyled to the brand. The menu under your initials is Radix's dropdown menu |
+| Searchable pickers for organization and contact, and the top bar's search list | cmdk |
+| Signing in with Supabase Auth | Supabase's own JavaScript client, or plain `fetch` to Supabase Auth's API: the plan chooses, and makes the case if it adds the library |
 | Forms and validation | React Hook Form with Zod |
 | Messages | Sonner |
 | Dates | date-fns |
@@ -22,7 +23,15 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 | Styling | Tailwind CSS, with the brand's colors and fonts as its theme |
 | Fonts, bundled so they work offline (Q1) | Fontsource: Instrument Sans, Instrument Serif, JetBrains Mono |
 
-**Routes.** The routes are those in 2.3.
+**Routes.** The routes are those in 2.3. Signed out, every route shows the sign-in screen instead, and signing in shows the route that was asked for (2.8).
+
+**Signing in.**
+- On start, the app reads `/api/sign-in-settings` and shows the matching sign-in screen: Supabase's email and password, or the local stand-in's list of made-up people (2.8, 3.12).
+- The sign-in is kept in the browser's `localStorage`, so it lasts through refreshes and restarts until Sign out. Against Supabase, the access token is renewed before it runs out.
+- While the app reads a saved sign-in, it shows only the page background, so neither the sign-in screen nor a page flashes up first.
+- The API client adds the token to every request. A 401 from any request ends the sign-in in this browser and shows the sign-in screen.
+- Signing out forgets the sign-in, ends it with Supabase too, and clears TanStack Query's cache, so nothing loaded for one person is left for the next.
+- `/api/me` gives the signed-in person, for the menu and the initials, and today's date (R24). Late labels, the board's 30-day window, follow-up labels and the dashboard's date all use that date, never the browser's own.
 
 **Data.**
 - Pages load their data through query hooks. If a page's data fails to load, it says so, such as "Couldn't load deals. Try again.", with a Try again button.
@@ -30,11 +39,12 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 - Board moves update the screen first and then save. If the save fails, the screen goes back to how it was and a message explains.
 - A form shows the backend's 422 messages on the fields they're about. An edit sends only the fields that changed.
 
-**Light and dark.** Dark mode (2.7) needs no library.
+**Light, dark and system.** The theme (2.7) needs no library.
 - Every color is a token: a CSS variable in `src/styles/index.css`. The light values sit in Tailwind's `@theme`, and the dark values in one block that applies when `<html>` has the `dark` class. Components, stage colors and charts only name tokens, never a color value, so a color changes in that file alone. Recharts gets them as `var(--color-…)`, so the charts switch with the rest of the page.
 - The `dark` class also sets the browser's `color-scheme` to dark, so the scrollbars and the date and time pickers turn dark too.
-- The choice is saved in the browser's `localStorage` under `accountable-theme`, as `light` or `dark`. A missing or unknown value, or storage that can't be read, means light, with nothing in the console.
-- A few lines of script in `index.html` read the saved choice and set the class before the page draws, so a reload in dark mode doesn't flash light first. The switch sets the class and saves the choice.
+- The choice is saved in the browser's `localStorage` under `accountable-theme`, as `light`, `dark` or `system`. A missing or unknown value, or storage that can't be read, means system, with nothing in the console. A `light` or `dark` saved before this change keeps working.
+- System reads the device's setting through `prefers-color-scheme`, and listens for it to change, so the page follows the device at once while it's open.
+- A few lines of script in `index.html` read the saved choice, and the device's setting for system, and set the class before the page draws, so a reload in dark mode doesn't flash light first. The menu sets the class and saves the choice.
 
 **Shared pieces.**
 - `DataTable` and one record dialog per kind of record (`OrganizationDialog`, `ContactDialog`, `DealDialog`), used for both adding and editing.
@@ -43,4 +53,6 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 - `RecordLink`, which every record name goes through, and `RecordPicker`, the searchable picker for an organization or contact.
 - `StatusFilter`, `StagePill`, `StatusPill`, `LateLabel`, `Money` and `DateText`.
 - `Panel`, `PageHeader`, `EmptyState` and `QueryState`, which shows the loading failure above.
-- `ThemeToggle`, the sidebar's dark mode switch.
+- `TopBar`, which holds `Search`, the search box and its list, and `UserMenu`, the menu under your initials with the theme and Sign out.
+- `SignInScreen`, in its Supabase and local stand-in forms.
+- `AddedBy`, the lines on record pages and timeline entries that say who added a record and who last changed it.

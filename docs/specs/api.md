@@ -6,15 +6,21 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 
 All routes are under `/api` and use JSON.
 
-- An unknown record gets 404.
+- Every route needs a sign-in, sent as `Authorization: Bearer <token>` (3.12), apart from the three marked "no sign-in" below. Without a valid one, a route gets 401 with `{"detail": "Sign in to continue."}`, before anything else is checked (Q9).
+- An unknown record gets 404, and so does an `/api/...` address that isn't a route.
 - Invalid input gets 422, with a message for each field.
 - A change that a rule refuses gets 409, such as editing an automatic entry.
-- A request addressed to any host but 127.0.0.1 or localhost gets 400 (Q7).
+- On a computer, a request addressed to any host but 127.0.0.1 or localhost gets 400 (Q7).
 - `PATCH` changes only the fields it's sent.
+- Every record and timeline entry the API sends includes `created_at`, `created_by`, `updated_at` and `updated_by`, with each person as `{ "id", "name" }`, or null for a record from before sign-in (R25). A request can't set them: any such field it sends is ignored.
 
 | Route | Does |
 |---|---|
-| `GET /health` | answers `{"status": "ok"}`, so the dev command and the tests know the backend is up |
+| `GET /health` | no sign-in. Answers `{"status": "ok"}`, so the dev command, the tests and Render's health check know the backend is up |
+| `GET /sign-in-settings` | no sign-in. Which sign-in screen to show (2.8). Against Supabase: `{ "kind": "supabase", "url", "publishable_key" }`. With the local stand-in: `{ "kind": "local", "people": [{ "id", "name", "email" }] }`, the made-up people |
+| `POST /local/sign-in` | no sign-in, and only with the local stand-in: it doesn't exist against Supabase. Body `{ "person_id" }`, one of the made-up people. Answers with a token for them (3.12). Any other id gets 422 |
+| `GET /me` | the signed-in person, `{ "id", "name", "email" }`, and `today`, the date the backend counts as today (R24) |
+| `GET /search?q=` | R27, for the top bar's search (2.9): `organizations`, `contacts` and `deals`, each with its first 5 matches in order and `total`, how many matched in all. Each match has its `id`, `name` and the detail the list shows. An empty `q` gets empty groups |
 | `GET /organizations` | all organizations, with numbers of contacts and open deals |
 | `POST /organizations` | adds one |
 | `GET /organizations/{id}` | one organization, with its contacts and deals |

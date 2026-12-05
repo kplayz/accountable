@@ -5,16 +5,30 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 ## 3.10 Testing
 
 - **Vitest** covers:
-  - the functions in `src/lib`: money format, dates, late, the 30-day window, board figures and moves, stage probabilities, search, websites, the form schemas and the dashboard's wording
+  - the functions in `src/lib`: money format, dates, late, the 30-day window, board figures and moves, stage probabilities, search, websites, the form schemas, the dashboard's wording and initials (2.8)
   - the confirm-delete wording, the status filter, the data table, the activity form, and when the close date question appears and what it says
-  - the dark mode switch: it starts light, switches both ways by click and by Space, saves the choice, starts from a saved choice, and keeps working when the choice can't be saved
-  - the script in `index.html`, run from the file itself: dark for a saved `dark`, light for `light`, nothing saved, an unknown value or storage that can't be read, and it reads back what the switch saved
+  - the theme in the menu: it starts at System, each choice works by click and by keyboard and is saved, the app starts from a saved choice, a `light` or `dark` saved before this change still works, System follows the device's setting and its changes, and it keeps working when the choice can't be saved
+  - the script in `index.html`, run from the file itself: dark for a saved `dark`, light for `light`, and for `system`, nothing saved, an unknown value or storage that can't be read, the device's setting, dark or light. It reads back what the menu saved
+  - both sign-in screens: Supabase's form signs in, says "Wrong email or password." for a refused password and "Couldn't sign in…" for any other failure, and can't be sent twice; the stand-in lists the made-up people and signs in as the one clicked
+  - staying signed in, signing out, and a 401 from any request: each ends on the sign-in screen, and signing out leaves no loaded data behind
+  - the search box: the list for what's typed, its groups and totals, the keyboard, Ctrl+K, nothing found, a failed search, and a late answer for older text being ignored
+  - the "Added by" and "Last changed by" lines, with and without a person
+  - late labels, the 30-day window and follow-ups using the backend's today, not the browser's
+  - Supabase itself is never reached: its answers are stubbed `fetch` responses.
   - the colors, worked out from the tokens in `index.css` whether or not a screen shows them: in both modes, every text color on every surface it sits on, each pill's text on its tint and each column heading's text on its fill reach 4.5:1. Every token the stages and charts name exists. And no color value outside `index.css`, and no `dark:` class
-  - every screen, dialog and form through what a person sees and does, with only `fetch` stubbed: the record and list pages, the dashboard and its charts, the pipeline board with keyboard and mouse moves, the app's routes and sidebar, and the API client
+  - every screen, dialog and form through what a person sees and does, with only `fetch` stubbed: the record and list pages, the dashboard and its charts, the pipeline board with keyboard and mouse moves, the app's routes, sidebar and top bar, and the API client
   - It runs in a time zone west of UTC, so a date that slips by a day shows up.
 - Both unit test suites measure coverage, and each fails below 80%: Vitest on lines, branches, functions and statements of `frontend/src` (tests and test helpers aside), and pytest on lines and branches of `backend/` (its tests aside).
-- **pytest** runs against a temporary database with a fixed "today", set through `ACCOUNTABLE_TODAY`, which only the tests use. It covers:
-  - every rule in 2.2
+- Every unit test, in Vitest and in pytest, takes under a second on the owner's computer (Q11). A test that would take longer is made quicker, or what it checks moves to the end-to-end tests.
+- **pytest** runs against a temporary SQLite database with a fixed "today", set through `ACCOUNTABLE_TODAY`, which only the tests use, and in the local setup. It never reads `.env` and never reaches Supabase. It covers:
+  - every rule in 2.2, R25 to R27 included: who added and changed each kind of record through each kind of change, names from the token, and search with case, accents, `%`, `_` and spaces
+  - sign-in (Q9): every route refuses a request with no token, a malformed one, an expired one, one signed with another key and an anonymous one, apart from the three open routes. The list of routes comes from the app itself, so a new route can't be left out. A person named in a request's body is ignored
+  - Supabase's tokens, checked against keys the tests make and serve in place of Supabase's published ones, with no network. That includes a token signed with a key the backend doesn't have yet
+  - the setups (3.13): the local setup ignores Supabase settings in the environment, the Supabase setup refuses to start with any of them missing and doesn't print their values, nothing but `npm run live` reads `.env`, `npm run seed` never uses `DATABASE_URL`, and the stand-in's sign-in route doesn't exist against Supabase
+  - migrations: a new database, and one made before this change, which keeps its data and gains the new tables and columns
+  - the Postgres-only steps, such as the save lock and row level security, checked as the SQL they'd send, without a Postgres server
+  - "today" in `TEAM_TIME_ZONE` and without it (R24)
+  - serving the built frontend: the files, `index.html` for any other address, and a JSON 404 for an unknown `/api/...` address
   - the dashboard figures for a small hand-made data set
   - delete counts and cascades
   - validation errors
@@ -24,11 +38,16 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
   - a speed check at the full size in Q3, built by `backend/tests/fullsize.py`
   - the Claude Code hooks in `.claude/hooks/`: which edits and commands the `.env` guard refuses and which it lets through, that the stop hook sends back only the failing steps and blocks only once, and which commands the reviewer's guard lets through and which it refuses
 - **Playwright Test** uses the installed Chrome (`channel: "chrome"`).
-  - It starts its own backend on port 8100 and frontend on 5180, with its own database, freshly seeded before each test, so it never clashes with `npm run dev`. The speed checks use a production build of the frontend on port 5181.
+  - It starts its own backend on port 8100, in the local setup with the stand-in sign-in, and frontend on 5180, with its own database, freshly seeded before each test, so it never clashes with `npm run dev` and never reaches Supabase. The speed checks use a production build of the frontend on port 5181.
+  - Each test starts signed in as one of the made-up people, apart from the tests of signing in and out.
   - It goes through every screen and action the way a salesperson would.
-  - A dark mode test turns the switch on and checks that the page and the chart's axis labels have turned dark, reloads and checks it's still dark on every kind of page, then turns it off and checks that light mode is back after another reload (2.7).
-  - A no-flash test saves dark mode and loads the production build with its script replaced by an empty one. The page is still dark, with the dark class and background, so a reload can't flash light before the app's code runs.
+  - Signed out, every kind of page shows the sign-in screen, and every API route answers 401. Signing in by choosing a made-up person shows the page that was asked for, and Sign out goes back to the sign-in screen with nothing left on the page.
+  - Records added and changed while signed in as one person, then another, show each person's name on the record's page and in its timeline (R25).
+  - Search finds an organization, a contact and a deal by part of their name, in any case, and opens each by mouse and by keyboard.
+  - A theme test chooses Dark in the menu and checks that the page and the chart's axis labels have turned dark, reloads and checks it's still dark on every kind of page, then chooses Light and checks that light mode is back after another reload. It then chooses System and switches the device's setting between dark and light, and the page follows each time without a reload (2.7).
+  - A no-flash test saves dark mode and loads the production build with its script replaced by an empty one. The page is still dark, with the dark class and background, so a reload can't flash light before the app's code runs. It does the same with System on a dark device.
   - Any console error or warning fails the test, and so does any request that leaves the computer (Q1).
-  - axe checks every screen and dialog for accessibility problems (Q8), in light mode and again in dark mode, once any fade on the page has finished, so it judges the colors people see.
+  - axe checks every screen and dialog for accessibility problems (Q8), the sign-in screen, the open search list and the open menu included, in light mode and again in dark mode, once any fade on the page has finished, so it judges the colors people see.
   - When the `CI` environment variable is set, it also writes an HTML report, with the traces of failed tests, to `e2e/.tmp/report`. CI on GitHub no longer runs these tests (3.9), so nothing uses this report now. Whether to keep it is for the owner to decide.
-- No test touches `data/accountable.db`.
+- No test touches `data/accountable.db`, reads `.env` or reaches Supabase.
+- The Supabase sign-in form and the Postgres side are checked by hand, by running `npm run live` against Supabase and signing in, since the tests never reach it.

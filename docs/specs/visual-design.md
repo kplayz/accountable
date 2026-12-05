@@ -1,18 +1,17 @@
-# Visual design and dark mode
+# Visual design, light and dark
 
 Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has the summary, what holds in every area, and the index. Numbers such as 2.3 and R12 are the spec's own, so they're the same in every file.
 
-## 2.7 Dark mode
+## 2.7 Light, dark and system
 
-- Light mode is the default. A "Dark mode" switch at the bottom of the sidebar, on every page, turns dark mode on and off.
-- The switch changes the whole app at once, without a reload: every section, and the dialogs, menus, pickers, tooltips, charts and messages.
-- The app remembers the choice in this browser, after a refresh and after a restart. Chrome and Edge each keep their own. It's a display setting, so it isn't in the database, and `npm run seed` leaves it alone.
-- A reload in dark mode is dark from the start, with no flash of light mode first.
-- The app doesn't follow the device's own light or dark setting.
+- The menu under your initials (2.3) has "Theme", with three choices: Light, Dark and System. System follows the device's own light or dark setting, and it's the choice until someone picks another.
+- A choice changes the whole app at once, without a reload: every section, and the dialogs, menus, pickers, search list, tooltips, charts and messages. With System, the app changes as soon as the device does, while it's open.
+- The app remembers the choice in this browser, after a refresh and after a restart. Chrome and Edge each keep their own. It's a display setting, so it isn't in the database: it doesn't follow a person to another browser, signing out leaves it as it is, and `npm run seed` leaves it alone. The sign-in screen follows it too.
+- A reload in dark mode is dark from the start, with no flash of light mode first, whether Dark was chosen or System found the device dark.
 
 ## 3.6 Visual design
 
-The brand comes before any general design advice. The app has a light mode, the default, and a dark mode (2.7). Each section below describes light mode and then what changes in dark mode. The brand sets dark mode's surfaces: a `#04232E` page with black panels and cards, and Sea Mist ink.
+The brand comes before any general design advice. The app has a light mode and a dark mode, and System picks between them from the device's setting (2.7). Each section below describes light mode and then what changes in dark mode. The brand sets dark mode's surfaces: a `#04232E` page with black panels and cards, and Sea Mist ink.
 
 **Colors**
 
@@ -20,8 +19,8 @@ The brand comes before any general design advice. The app has a light mode, the 
 |---|---|---|---|
 | page | `#F0F4F5` | `#04232E` | page background |
 | panel | `#FFFFFF` | black `#000000` | panels and cards |
-| raised | `#FFFFFF` | Midnight `#073B4C` | dialogs, tooltips and messages |
-| popover | `#FFFFFF` | black `#000000` | menus and pickers |
+| raised | `#FFFFFF` | Midnight `#073B4C` | dialogs, tooltips, messages, the menu under your initials and the search list |
+| popover | `#FFFFFF` | black `#000000` | pickers and selects inside dialogs |
 | ink | Midnight `#073B4C` | Sea Mist `#CDD8DB` | text and headings |
 | ink-muted | `#4E6E78` | `#8FA9B1` | secondary text, table headings, axis labels |
 | sidebar | Midnight, with Sea Mist `#CDD8DB` text | the same | navigation |
@@ -31,7 +30,7 @@ The brand comes before any general design advice. The app has a light mode, the 
 | information | Cerulean `#118AB2` | the same | New, leads, the focus ring in light mode (Sea Green in the sidebar) |
 | alert | Raspberry `#EF476F` | the same | late deals, overdue follow-ups, deleting |
 
-- In dark mode, things that float above the page are Midnight instead of black. Shadows don't show on black, so a black dialog over a black panel would have no visible edge. Menus and pickers only open inside dialogs, so they go the other way, to black: a Midnight list on a Midnight dialog would have no edge either.
+- In dark mode, things that float above the page are Midnight instead of black. Shadows don't show on black, so a black dialog over a black panel would have no visible edge. The menu under your initials and the search list float over the page and its black panels, so they're Midnight too. Pickers and selects only open inside dialogs, so they go the other way, to black: a Midnight list on a Midnight dialog would have no edge either.
 - The smaller tokens have dark values too: grid lines `#12323C`, row hover `#0E2730`, and `#163A45` for the drag slot and for hover on controls filled with the page color. Shadows are black in dark mode, and stronger than in light mode, since a faint Midnight shadow doesn't show on the dark page. Each shadow's color is a token, because Tailwind copies a shadow's color into its CSS when it builds.
 
 **Text shades.** These are for small text, and each has a contrast of at least 4.5:1 on every surface it sits on. In light mode, the brand darkens Sea Green and Marigold for small text on white, and Coral, Cerulean and Raspberry are too light on white as well, so all five have a darker shade. In dark mode, the brand lightens them for small text on black, the dark page and Midnight. Labels and pills use a tint of the color behind text in its shade: a light tint in light mode and a dark one in dark mode.
@@ -80,7 +79,8 @@ On the board, each column heading is filled with its stage color. New's heading 
   - A late card has its "Late" label in its top right corner and its close date in the darker Raspberry.
   - A card being dragged lifts and tilts slightly, with a larger shadow. Its old place fades, and a grey slot shows where it will land.
 - Column headings on the board are 42px tall with 12px corners.
-- Buttons and inputs have 10px corners. Inputs are filled with the page color and have no border. Focus shows as a 2px Cerulean ring. In the sidebar the ring is Sea Green in both modes, because Cerulean on Midnight only reaches about 3:1. For the same reason, dark mode's ring is the lighter Cerulean `#5CC3E6`, since its dialogs are Midnight.
+- Buttons and inputs have 10px corners. Inputs are filled with the page color and have no border. The top bar's search box is the one exception: it sits on the page itself, so it's filled with the panel color, white or black, to stand out from it. Focus shows as a 2px Cerulean ring. In the sidebar the ring is Sea Green in both modes, because Cerulean on Midnight only reaches about 3:1. For the same reason, dark mode's ring is the lighter Cerulean `#5CC3E6`, since its dialogs are Midnight.
+- Your initials sit in a 32px circle of Sea Green, with Midnight text at 12px semibold, in both modes.
 - The chosen option in the status filter and in the activity type is filled with ink: white text on Midnight, or Midnight text on Sea Mist in dark mode. The status filter's count beside it is Sea Mist in light mode and the muted Midnight `#3A5B65` in dark mode.
 - Dialogs sit over a backdrop that dims the page: Midnight at 40% in light mode, black at 60% in dark mode.
 - Pills are fully rounded.
@@ -93,8 +93,11 @@ On the board, each column heading is filled with its stage color. New's heading 
 
 **Layout**
 
-- **Sidebar:** 224px of Midnight in both modes, with the wordmark at the top, the five sections with icons below it, and the dark mode switch pinned to the bottom. The brand has no logo, so the wordmark is the name "Accountable". The active section sits on a Sea Green pill with Midnight text. The switch is a moon icon, the label "Dark mode" and a small switch: a faint white track when off, and Sea Green with a Midnight knob when on.
-- **Main area:** 32px padding. Each page has a header row with the title and its main button, and the content sits in panels 20px apart, as in the chosen mockup.
+- **Sidebar:** 224px of Midnight in both modes, with the wordmark at the top and the five sections with icons below it. The brand has no logo, so the wordmark is the name "Accountable". The active section sits on a Sea Green pill with Midnight text.
+- **Top bar:** 64px tall across the main area, with the same 32px padding at each side. It's part of the page, on the page background, with no fill of its own and no line under it. The search box is on the left, 400px wide and 40px tall, and your initials are on the right. The search list opens under the box, as wide as it, as a raised panel with 12px corners and the larger shadow. Its group headings are small labels in ink-muted, and the chosen result has the row hover fill. The menu under your initials opens under the circle, lined up with its right edge, 240px wide, as a raised panel with the same corners and shadow. Its name is 14px semibold, with the email under it in ink-muted at 12px, and the theme choice has a tick by the current one.
+- **Main area:** 32px padding, starting under the top bar instead of at the top of the window. Each page has a header row with the title and its main button, and the content sits in panels 20px apart, as in the chosen mockup.
+- **Sign-in screen:** no sidebar or top bar. A panel 400px wide in the middle of the page, with 32px padding: the wordmark "Accountable" in ink at 18px semibold, the title "Sign in" at 28px, then the fields and a full-width primary "Sign in" button. An error shows under the fields in the alert text shade. The local stand-in's people are rows with the name in 14px and the email in ink-muted at 12px, with the row hover fill.
+- **Who added it:** on a record's page, the "Added by" and "Last changed by" lines sit at the bottom of its details in ink-muted at 12px. In a timeline, the person's name follows the time, after a "·".
 - **Screen sizes:** the layout is designed for screens 1280 to 1920px wide. If the window is too narrow for six columns, the board scrolls sideways inside its own area, and the page itself never does. The page keeps the scrollbar's space even when it doesn't scroll, so a column that grows during a drag can't shift the board sideways.
 - **Tables:** cells have 10px of space on each side. In the Contacts table, names and phone numbers stay on one line, and an email address breaks only before the @ when space is short.
 - **Dashboard:**
@@ -128,6 +131,7 @@ On the board, each column heading is filled with its stage color. New's heading 
   - "Delete Dana Reyes? The 9 activities logged on this contact are deleted. The 2 deals where they're main contact are kept, with no main contact. This can't be undone."
 - A short message confirms each save and delete, such as "Added Harbor Health" or "Deleted Website rebuild".
 - Errors say what failed and what to do: "Couldn't save the deal. Try again."
+- Signing in and the top bar use the same plain words: "Sign in", "Sign out", "Theme", "Light", "Dark", "System", "Wrong email or password.", "Added by Priya Shah on Dec 3, 2026".
 
 ## 3.11 Mockups
 
@@ -138,3 +142,5 @@ Mockups A (a sidebar workspace), B (a top bar and a Midnight hero) and C (an ico
 All the mockups load their fonts from Google Fonts for convenience. The app bundles them (3.5).
 
 The mockups show light mode only. Dark mode follows the tokens in 3.6.
+
+The mockups came before sign-in, so they have no top bar, menu or sign-in screen. Those follow 3.6's layout, and there's no mockup of them yet.
