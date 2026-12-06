@@ -3,10 +3,11 @@
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Response
-from sqlalchemy import Connection, Table, delete, insert, select, update
+from sqlalchemy import Connection, Table, delete, insert, select
 
-from backend import timeline
-from backend.db import Conn, activities, contacts, deals, require, to_utc_text
+from backend import rules, timeline
+from backend.auth import CurrentPerson
+from backend.db import Conn, activities, added_by, contacts, deals, require, to_utc_text
 from backend.schemas import ActivityIn, ActivityPatch, TimelineEntry, field_error
 
 router = APIRouter(tags=["activities"])
@@ -32,7 +33,7 @@ def refuse_automatic(row: Any) -> None:
 
 
 @router.post("/activities", status_code=201, response_model=TimelineEntry)
-def log_activity(body: ActivityIn, conn: Conn) -> dict[str, Any]:
+def log_activity(body: ActivityIn, conn: Conn, person: CurrentPerson) -> dict[str, Any]:
     if (body.contact_id is None) == (body.deal_id is None):
         raise field_error("contact_id", "Log the activity on one contact or one deal.")
     if body.contact_id is not None and not exists(conn, contacts, body.contact_id):
@@ -51,6 +52,7 @@ def log_activity(body: ActivityIn, conn: Conn) -> dict[str, Any]:
             occurred_at=body.occurred_text(),
             follow_up_date=body.follow_up_date,
             follow_up_done=body.follow_up_done,
+            **added_by(person.id),
         )
         .returning(activities.c.id)
     ).scalar_one()
@@ -58,7 +60,9 @@ def log_activity(body: ActivityIn, conn: Conn) -> dict[str, Any]:
 
 
 @router.patch("/activities/{activity_id}", response_model=TimelineEntry)
-def edit_activity(activity_id: int, body: ActivityPatch, conn: Conn) -> dict[str, Any]:
+def edit_activity(
+    activity_id: int, body: ActivityPatch, conn: Conn, person: CurrentPerson
+) -> dict[str, Any]:
     """Edits a note, call or email, including marking its follow-up done or not done."""
     row = require(conn, activities, activity_id, "Activity")
     refuse_automatic(row)
@@ -70,7 +74,7 @@ def edit_activity(activity_id: int, body: ActivityPatch, conn: Conn) -> dict[str
         if data.get("follow_up_done"):
             raise field_error("follow_up_done", "Set a follow-up date before marking it done.")
         data["follow_up_done"] = False  # clearing the date clears "done"
-    conn.execute(update(activities).where(activities.c.id == activity_id).values(**data))
+    rules.save_changes(conn, activities, row, data, person.id)
     return load_entry(conn, activity_id)
 
 

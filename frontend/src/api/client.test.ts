@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import { accessToken, SESSION_KEY } from "@/api/session";
 import { mockApi } from "@/test/api";
+import { signInForTest, testToken } from "@/test/render";
 import { ApiError, api, queryClient, reloadEverything } from "./client";
 
 describe("api", () => {
@@ -17,8 +19,39 @@ describe("api", () => {
     ]);
     expect(fetch).toHaveBeenCalledWith(
       "/api/organizations",
-      expect.objectContaining({ headers: { "Content-Type": "application/json" } }),
+      expect.objectContaining({
+        headers: expect.objectContaining({ "Content-Type": "application/json" }),
+      }),
     );
+  });
+
+  it("sends the sign-in's token with every request (3.12)", async () => {
+    signInForTest();
+    mockApi({ "GET /deals": [], "DELETE /deals/9": undefined });
+    await api("/deals");
+    await api("/deals/9", { method: "DELETE" });
+    for (const [, init] of vi.mocked(fetch).mock.calls) {
+      expect(init?.headers).toEqual(
+        expect.objectContaining({ Authorization: `Bearer ${testToken}` }),
+      );
+    }
+  });
+
+  it("sends no token when signed out", async () => {
+    mockApi({ "GET /sign-in-settings": { kind: "local", people: [] } });
+    await api("/sign-in-settings");
+    expect(vi.mocked(fetch).mock.calls[0][1]?.headers).toEqual({});
+  });
+
+  it("ends the sign-in when the backend refuses it with a 401", async () => {
+    signInForTest();
+    queryClient.setQueryData(["deals"], []);
+    mockApi({ "GET /deals": Response.json({ detail: "Sign in to continue." }, { status: 401 }) });
+    const error = await api("/deals").catch((e: unknown) => e);
+    expect(error).toMatchObject({ status: 401, message: "Sign in to continue." });
+    await vi.waitFor(() => expect(localStorage.getItem(SESSION_KEY)).toBeNull());
+    expect(await accessToken()).toBeNull();
+    expect(queryClient.getQueryCache().getAll()).toEqual([]);
   });
 
   it("returns nothing for a 204", async () => {

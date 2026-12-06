@@ -13,9 +13,9 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 | Tables: search, sorting, pages | TanStack Table |
 | Charts | Recharts |
 | Drag and drop, with keyboard support | dnd-kit (core and sortable) |
-| Dialogs, menus, selects | Radix UI, through shadcn/ui components restyled to the brand. The menu under your initials is Radix's dropdown menu |
+| Dialogs, menus, selects | Radix UI, through shadcn/ui components restyled to the brand. The menu under your initials is Radix's dropdown menu, at 2.2.1 to match the other Radix packages: 2.2.2 would split Radix's shared internals into two copies |
 | Searchable pickers for organization and contact, and the top bar's search list | cmdk |
-| Signing in with Supabase Auth | Supabase's own JavaScript client, or plain `fetch` to Supabase Auth's API: the plan chooses, and makes the case if it adds the library |
+| Signing in with Supabase Auth | `@supabase/auth-js` 2.x, Supabase's own auth client: the auth part of `supabase-js`, without its database, storage and realtime clients. It's loaded with a dynamic `import()`, in a file of its own, only when the backend says Supabase, so it never loads with the stand-in (Q1) |
 | Forms and validation | React Hook Form with Zod |
 | Messages | Sonner |
 | Dates | date-fns |
@@ -26,12 +26,14 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 **Routes.** The routes are those in 2.3. Signed out, every route shows the sign-in screen instead, and signing in shows the route that was asked for (2.8).
 
 **Signing in.**
-- On start, the app reads `/api/sign-in-settings` and shows the matching sign-in screen: Supabase's email and password, or the local stand-in's list of made-up people (2.8, 3.12).
-- The sign-in is kept in the browser's `localStorage`, so it lasts through refreshes and restarts until Sign out. Against Supabase, the access token is renewed before it runs out.
+- On start, the app reads `/api/sign-in-settings` and shows the matching sign-in screen: Supabase's email and password, or the local stand-in's list of made-up people (2.8, 3.12). If it can't be read, the screen says the backend couldn't be reached, with Try again (2.8).
+- The sign-in is kept in the browser's `localStorage`, so it lasts through refreshes and restarts until Sign out. The stand-in's is kept as `accountable-session`, holding `{ "token" }`. Supabase's client keeps its own, and renews the access token before it runs out. It sends Supabase only the publishable key, as the `apikey` header.
 - While the app reads a saved sign-in, it shows only the page background, so neither the sign-in screen nor a page flashes up first.
+  - The one exception, which the owner accepts, is a saved sign-in that the backend refuses. The app checks only that a sign-in is saved, not that the backend still accepts it. So the page, with its sidebar and a loading state, shows for a moment until the first 401 brings the sign-in screen. With Supabase that's rare, because a renewal Supabase refuses signs out before anything shows. Checking first would put a `/api/me` request in front of every load.
 - The API client adds the token to every request. A 401 from any request ends the sign-in in this browser and shows the sign-in screen.
-- Signing out forgets the sign-in, ends it with Supabase too, and clears TanStack Query's cache, so nothing loaded for one person is left for the next.
+- Signing out forgets the sign-in, ends it with Supabase too, and clears TanStack Query's cache, so nothing loaded for one person is left for the next. With Supabase it ends only this browser's sign-in (Supabase's `local` scope), so the person's other browsers stay signed in.
 - `/api/me` gives the signed-in person, for the menu and the initials, and today's date (R24). Late labels, the board's 30-day window, follow-up labels and the dashboard's date all use that date, never the browser's own.
+- Each page that needs today gets it once, through `QueryStateWithToday`, and passes it down to its timeline, board, follow-ups and record lists, which never read it themselves. The page waits for `/api/me` as well as its own data, and if `/api/me` fails, it says it couldn't load, with Try again.
 
 **Data.**
 - Pages load their data through query hooks. If a page's data fails to load, it says so, such as "Couldn't load deals. Try again.", with a Try again button.
@@ -49,10 +51,10 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 **Shared pieces.**
 - `DataTable` and one record dialog per kind of record (`OrganizationDialog`, `ContactDialog`, `DealDialog`), used for both adding and editing.
 - `ConfirmDelete`, which fetches the delete impact and writes the sentence.
-- `Timeline` and `ActivityForm`.
+- `Timeline` and `ActivityForm`. In `Timeline.tsx`, `EntryWhen` gives an entry's time and who added it (2.5), on timelines and in the dashboard's recent activity.
 - `RecordLink`, which every record name goes through, and `RecordPicker`, the searchable picker for an organization or contact.
 - `StatusFilter`, `StagePill`, `StatusPill`, `LateLabel`, `Money` and `DateText`.
-- `Panel`, `PageHeader`, `EmptyState` and `QueryState`, which shows the loading failure above.
+- `Panel`, `PageHeader`, `EmptyState` and `QueryState`, which shows the loading failure above. `QueryStateWithToday` does the same and also waits for today from `/api/me`.
 - `TopBar`, which holds `Search`, the search box and its list, and `UserMenu`, the menu under your initials with the theme and Sign out.
-- `SignInScreen`, in its Supabase and local stand-in forms.
-- `AddedBy`, the lines on record pages and timeline entries that say who added a record and who last changed it.
+- `SessionGate`, which shows the sign-in screen or the app, and `SignInScreen`, in its Supabase and local stand-in forms.
+- `AddedBy`, the lines under a record page's details that say who added the record and who last changed it (2.3).

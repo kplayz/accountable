@@ -1,6 +1,13 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { column, contactByName, dealByName, expectNoHorizontalScroll, orgByName } from "./helpers";
+import {
+  column,
+  contactByName,
+  dealByName,
+  expectNoHorizontalScroll,
+  orgByName,
+  PEOPLE,
+} from "./helpers";
 
 // Q4: on the smallest screen the app supports, 1280 x 720, no screen scrolls sideways, and the
 // board scrolls inside its own area.
@@ -33,6 +40,19 @@ test("no screen scrolls sideways at 1280 x 720", async ({ page }) => {
     await page.waitForLoadState("networkidle");
     await expectNoHorizontalScroll(page);
   }
+});
+
+test.describe("signed out", () => {
+  test.use({ signedIn: false });
+
+  test("the sign-in screen fits at 1280 x 720, every made-up person in view", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    for (const person of Object.values(PEOPLE)) {
+      await expect(page.getByText(person.email)).toBeInViewport({ ratio: 1 });
+    }
+    await expectNoHorizontalScroll(page);
+  });
 });
 
 test("dialogs fit at 1280 x 720, with their buttons in reach", async ({ page }) => {

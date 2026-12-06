@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useDeals } from "@/api/deals";
 import type { Deal } from "@/api/types";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
@@ -9,10 +9,10 @@ import { DateText } from "@/components/Money";
 import { PageHeader } from "@/components/PageHeader";
 import { Panel } from "@/components/Panel";
 import { LateLabel, StagePill } from "@/components/Pills";
-import { QueryState } from "@/components/QueryState";
+import { QueryStateWithToday } from "@/components/QueryState";
 import { RecordLink } from "@/components/RecordLink";
 import { Button } from "@/components/ui/button";
-import { formatDay, isLate, todayISO } from "@/lib/dates";
+import { formatDay, isLate } from "@/lib/dates";
 import { money } from "@/lib/money";
 import { STAGE_KEYS, stageName } from "@/lib/stages";
 
@@ -75,9 +75,35 @@ function columns(today: string): Column<Deal>[] {
   ];
 }
 
+/** The table of deals. Its columns depend on today, for the late labels (R7, R24). */
+function DealsTable({
+  rows,
+  today,
+  onEdit,
+  onDelete,
+}: {
+  rows: Deal[];
+  today: string;
+  onEdit: (deal: Deal) => void;
+  onDelete: (deal: Deal) => void;
+}) {
+  const cols = useMemo(() => columns(today), [today]);
+  return (
+    <DataTable
+      rows={rows}
+      columns={cols}
+      initialSort={{ id: "close_date" }}
+      noun="deals"
+      rowHref={(d) => `/deals/${d.id}`}
+      rowName={(d) => d.name}
+      onEdit={onEdit}
+      onDelete={onDelete}
+    />
+  );
+}
+
 export function DealsPage() {
   const deals = useDeals();
-  const [cols] = useState(() => columns(todayISO()));
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Deal | null>(null);
   const [deleting, setDeleting] = useState<Deal | null>(null);
@@ -93,22 +119,13 @@ export function DealsPage() {
           </Button>
         }
       />
-      <QueryState query={deals} what="deals">
-        {(rows) => (
+      <QueryStateWithToday query={deals} what="deals">
+        {(rows, today) => (
           <Panel>
-            <DataTable
-              rows={rows}
-              columns={cols}
-              initialSort={{ id: "close_date" }}
-              noun="deals"
-              rowHref={(d) => `/deals/${d.id}`}
-              rowName={(d) => d.name}
-              onEdit={setEditing}
-              onDelete={setDeleting}
-            />
+            <DealsTable rows={rows} today={today} onEdit={setEditing} onDelete={setDeleting} />
           </Panel>
         )}
-      </QueryState>
+      </QueryStateWithToday>
       <DealDialog open={adding} onOpenChange={setAdding} />
       <DealDialog
         open={editing !== null}

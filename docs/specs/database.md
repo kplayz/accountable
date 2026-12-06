@@ -10,7 +10,7 @@ The four kinds of record, `organizations`, `contacts`, `deals` and `activities`,
 
 | Table | Columns |
 |---|---|
-| `people` | `id` text primary key: the person's id from Supabase, or a fixed id for each made-up person of the sample data; `email` not null; `display_name`, empty when none is set (R26). The app never deletes a person |
+| `people` | `id` text primary key: the person's id from Supabase, or a fixed id for each made-up person of the sample data; `email` not null; `display_name` text, null when none is set (R26). The app never deletes a person |
 | `organizations` | `name` not null, `website`, `industry`, `notes` |
 | `contacts` | `name` not null, `email`, `phone`, `job_title`, `organization_id` → organizations **on delete set null**, `status` not null, one of lead, qualified, customer |
 | `deals` | `name` not null, `organization_id` not null → organizations **on delete cascade**, `main_contact_id` → contacts **on delete set null**, `stage` not null, `value` integer ≥ 0, `probability` integer 0–100, `close_date` not null, `position` integer (place in its column, 0 at the top), `furthest_stage` not null (for the funnel) |
@@ -23,6 +23,8 @@ The four kinds of record, `organizations`, `contacts`, `deals` and `activities`,
 
 **Migrations**
 
-- Each change to the tables is a migration in `backend/migrations/`, and the database keeps a record of which have run. The backend runs any that haven't as it starts (3.1), on SQLite and on Postgres.
-- A database made before migrations existed, such as `data/accountable.db` from before this change, is brought up to date on its first start and keeps all its data. Its records get empty `created_by` and `updated_by` (R25).
-- On Postgres, the migrations turn on row level security, with no policies, on every table the app makes, the migrations' own record included (Q10). These setup lines, like SQLite's `PRAGMA`s, are SQL text, because SQLAlchemy has no construct for them.
+- Each change to the tables is an Alembic migration in `backend/migrations/versions/`, and the database keeps a record of which have run, in Alembic's `alembic_version` table. As the backend starts (3.1), `backend/migrate.py` runs any that haven't, on SQLite and on Postgres, in one transaction under the write lock, together with the sample data for a new database.
+- The first migration, `0001`, makes the tables as they were before sign-in. A database made before migrations existed, such as `data/accountable.db` from before this change, has those tables but no record, so it's recorded as having had `0001`, then the rest run. It keeps all its data, and its records get empty `created_by` and `updated_by` (R25).
+- On SQLite, a migration that adds a foreign key copies the table and drops the old one (Alembic's batch mode). With foreign keys on, the drop would delete every row that points at the table. So the migrations run with foreign keys off, switched before the transaction starts, since SQLite ignores the switch inside one. The transaction commits only if `PRAGMA foreign_key_check` finds no row pointing at a row that isn't there.
+- Foreign keys that migrations add are named `fk_<table>_<column>`, and indexes `ix_<table>_<column>`.
+- On Postgres, the migrations turn on row level security, with no policies, on every table the app makes, the migrations' own record included (Q10). A later migration that adds a table turns it on for that table too. These setup lines, like SQLite's `PRAGMA`s, are SQL text, because SQLAlchemy has no construct for them.

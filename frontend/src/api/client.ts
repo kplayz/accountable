@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
+import { accessToken, signInRefused } from "@/api/session";
 
 /** An error from the API, with the message for each field when the server sent a 422. */
 export class ApiError extends Error {
@@ -32,24 +33,32 @@ function readError(status: number, data: unknown): ApiError {
   return new ApiError(status, "Something went wrong. Try again.");
 }
 
-/** JSON in and out of `/api`. Throws ApiError for any status that isn't a success. */
+/**
+ * JSON in and out of `/api`, with the sign-in's token. Throws ApiError for any status that isn't
+ * a success. A 401 means the sign-in has ended, so it also shows the sign-in screen (3.5).
+ */
 export async function api<T>(
   path: string,
   options: { method?: string; body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
   const { method = "GET", body, signal } = options;
+  const token = await accessToken();
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
       method,
       signal,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new ApiError(0, "Couldn't reach Accountable. Check that it's running, then try again.");
   }
+  if (response.status === 401) void signInRefused(token);
   if (response.status === 204) return undefined as T;
   const data: unknown = await response.json().catch(() => null);
   if (!response.ok) throw readError(response.status, data);

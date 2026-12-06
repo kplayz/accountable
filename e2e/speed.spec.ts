@@ -17,6 +17,9 @@ import { BUILT_APP_URL, E2E_DB } from "./playwright.config";
 // This times a production build of the frontend. `npm run dev` runs React in development mode,
 // which does several times the work per element: at full size the board's 700 cards take about
 // 0.7 to 1.3 seconds there, against 0.35 to 0.7 in the build. The sample data is unaffected.
+//
+// It runs signed in, as Priya Shah: the fixtures put her sign-in in the build's storage too, so
+// every request carries a token and the backend checks each one, as it would for a real visit.
 
 const BUDGET_MS = 1000;
 
@@ -39,7 +42,10 @@ async function timed(click: Locator, ...ready: Locator[]): Promise<number> {
   return Math.round(performance.now() - start);
 }
 
-/** A fresh copy of the app, open on a page that loads no data, so nothing is cached. */
+/**
+ * A fresh copy of the app, open on a page that loads no data, so nothing is cached. It shows only
+ * once the saved sign-in is read, not the sign-in screen.
+ */
 async function freshApp(page: Page) {
   await page.goto("/no-such-page");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();

@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   dueLabel,
   followUpState,
   formatDay,
+  formatDayOf,
   formatLongDay,
   formatTime,
   formatWhen,
@@ -10,7 +11,6 @@ import {
   isLate,
   overdueLabel,
   parseDay,
-  todayISO,
 } from "./dates";
 
 const TODAY = "2026-12-03";
@@ -26,6 +26,11 @@ describe("formats", () => {
     expect(formatDay("2026-12-03")).toBe("Dec 3, 2026");
     expect(formatTime("2026-12-03T22:15:00Z")).toBe("2:15 PM"); // Los Angeles is UTC-8 in December
     expect(formatLongDay("2026-12-03")).toBe("Thursday, December 3");
+  });
+
+  it("shows the local date of a timestamp", () => {
+    expect(formatDayOf("2026-12-03T17:00:00Z")).toBe("Dec 3, 2026");
+    expect(formatDayOf("2026-12-04T06:30:00Z")).toBe("Dec 3, 2026"); // 10:30 PM in Los Angeles
   });
 
   it("says Today, Yesterday or the date for timeline entries", () => {
@@ -51,10 +56,6 @@ describe("parseDay", () => {
     expect(day.getMonth()).toBe(11);
     expect(day.getDate()).toBe(3);
     expect(new Date("2026-12-03").getDate()).toBe(2); // the trap parseDay avoids
-  });
-
-  it("gives today's local date", () => {
-    expect(todayISO(new Date(2026, 11, 3, 23, 30))).toBe("2026-12-03");
   });
 });
 
@@ -95,5 +96,21 @@ describe("followUpState (R22)", () => {
     expect(due("2026-12-11")).toBe(null);
     expect(due("2026-12-01", true)).toBe(null);
     expect(followUpState({ follow_up_date: null, follow_up_done: false }, TODAY)).toBe(null);
+  });
+});
+
+describe("today (R24)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("is the day it's given, even when the browser's date is a day later", () => {
+    vi.setSystemTime(new Date(2026, 11, 4, 10, 0));
+    expect(isLate({ stage: "proposal", close_date: "2026-12-03" }, TODAY)).toBe(false);
+    expect(inBoardWindow("2026-11-03", TODAY)).toBe(true);
+    expect(followUpState({ follow_up_date: "2026-12-03", follow_up_done: false }, TODAY)).toBe(
+      "coming_up",
+    );
+    expect(dueLabel("2026-12-03", TODAY)).toBe("Today");
+    expect(overdueLabel("2026-12-02", TODAY)).toBe("1 day overdue");
+    expect(formatWhen("2026-12-03T19:40:00Z", TODAY)).toBe("Today, 11:40 AM");
   });
 });

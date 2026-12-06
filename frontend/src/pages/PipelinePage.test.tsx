@@ -1,12 +1,12 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mockApi } from "@/test/api";
+import { me, mockApi } from "@/test/api";
 import { deal } from "@/test/records";
 import { renderApp } from "@/test/render";
 import { PipelinePage } from "./PipelinePage";
 
-// Today is Dec 3, 2026 in these tests.
+// Today is Dec 3, 2026 in these tests, as /api/me gives it.
 const deals = [
   deal({ id: 1, name: "Fleet tracking", stage: "new", probability: 10, value: 20_000 }),
   deal({ id: 3, name: "Data migration", stage: "qualified", probability: 25, value: 30_000 }),
@@ -29,7 +29,9 @@ const deals = [
   }),
 ];
 
-beforeEach(() => vi.setSystemTime(new Date(2026, 11, 3, 10, 0)));
+// The browser's date is a day later, so these tests show the board counts from the backend's
+// today (R24).
+beforeEach(() => vi.setSystemTime(new Date(2026, 11, 4, 10, 0)));
 afterEach(() => vi.useRealTimers());
 
 function openPage(routes: Record<string, unknown> = {}) {
@@ -64,6 +66,40 @@ describe("PipelinePage", () => {
     await user.click(within(alert).getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("region", { name: "New column" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("draws the board only once it has today, and says so when /api/me fails", async () => {
+    let reachable = false;
+    const { user } = openPage({
+      "GET /me": () =>
+        reachable ? me : Response.json({ detail: "Server error" }, { status: 500 }),
+    });
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't load deals. Try again.");
+    expect(screen.queryByRole("region", { name: "New column" })).not.toBeInTheDocument();
+
+    reachable = true;
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("region", { name: "New column" })).toBeInTheDocument();
+  });
+
+  it("shows Won and Lost deals that closed in the 30 days before /api/me's today (R8)", async () => {
+    openPage({
+      "GET /deals": [
+        deal({ id: 6, name: "Brand refresh", stage: "won", close_date: "2026-11-03" }),
+        deal({ id: 7, name: "Office move", stage: "won", close_date: "2026-11-02" }),
+      ],
+    });
+    const won = within(await screen.findByRole("region", { name: "Won column" }));
+    expect(won.getByText("Brand refresh")).toBeInTheDocument();
+    expect(won.queryByText("Office move")).not.toBeInTheDocument();
+  });
+
+  it("doesn't label a card late on its close date by /api/me's today (R7)", async () => {
+    openPage({ "GET /deals": [deal({ id: 1, name: "Fleet tracking", close_date: "2026-12-03" })] });
+    const proposal = within(await screen.findByRole("region", { name: "Proposal column" }));
+    expect(proposal.getByText("Fleet tracking")).toBeInTheDocument();
+    expect(proposal.queryByText("Late")).not.toBeInTheDocument();
   });
 
   it("shows the total value, expected revenue and number of the open deals above the board", async () => {

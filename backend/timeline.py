@@ -4,13 +4,15 @@ from typing import Any
 
 from sqlalchemy import Connection, Select, or_, select
 
+from backend import who
 from backend.db import activities, contacts, deals
 
 
 def entries_query() -> Select:
+    """Entries with the contact or deal each is on, and who added and last changed it (R25)."""
     contact = contacts.alias("entry_contact")
     deal = deals.alias("entry_deal")
-    return select(
+    entries = select(
         activities.c.id,
         activities.c.kind,
         activities.c.description,
@@ -28,13 +30,14 @@ def entries_query() -> Select:
             deal, activities.c.deal_id == deal.c.id
         )
     )
+    return who.with_people(entries, activities)
 
 
 NEWEST_FIRST = (activities.c.occurred_at.desc(), activities.c.id.desc())
 
 
 def entry(row: Any) -> dict[str, Any]:
-    """One timeline entry, naming the contact or deal it's on."""
+    """One timeline entry, naming the contact or deal it's on, and who added it."""
     return {
         "id": row.id,
         "kind": row.kind,
@@ -46,6 +49,7 @@ def entry(row: Any) -> dict[str, Any]:
         "deal": {"id": row.deal_id, "name": row.deal_name} if row.deal_id else None,
         "from_stage": row.from_stage,
         "to_stage": row.to_stage,
+        **who.stamps(row),
     }
 
 

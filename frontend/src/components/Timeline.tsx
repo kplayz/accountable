@@ -8,14 +8,7 @@ import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { RecordLink } from "@/components/RecordLink";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  dueLabel,
-  followUpState,
-  formatDay,
-  formatWhen,
-  overdueLabel,
-  todayISO,
-} from "@/lib/dates";
+import { dueLabel, followUpState, formatDay, formatWhen, overdueLabel } from "@/lib/dates";
 import { stageInfo } from "@/lib/stages";
 import { cn } from "@/lib/utils";
 
@@ -50,6 +43,21 @@ export function EntryIcon({ entry }: { entry: TimelineEntry }) {
   return (
     <span aria-hidden className={cn(base, OTHER_CHIP)}>
       <Icon />
+    </span>
+  );
+}
+
+/** When an entry happened, then who added it after a "·" (2.5, R25). */
+export function EntryWhen({ entry, today }: { entry: TimelineEntry; today: string }) {
+  return (
+    <span>
+      <time dateTime={entry.occurred_at}>{formatWhen(entry.occurred_at, today)}</time>
+      {entry.created_by && (
+        <>
+          {" "}
+          <span aria-hidden>·</span> {entry.created_by.name}
+        </>
+      )}
     </span>
   );
 }
@@ -117,8 +125,15 @@ type Context = "contact" | "deal" | "organization";
  * A record's timeline, newest first (R18 to R21). Notes, calls and emails have Edit and Delete,
  * except on the organization page, where the timeline is read-only. Automatic entries never do (R17).
  */
-export function Timeline({ entries, context }: { entries: TimelineEntry[]; context: Context }) {
-  const today = todayISO();
+export function Timeline({
+  entries,
+  context,
+  today,
+}: {
+  entries: TimelineEntry[];
+  context: Context;
+  today: string;
+}) {
   const [editing, setEditing] = useState<TimelineEntry | null>(null);
   const [deleting, setDeleting] = useState<TimelineEntry | null>(null);
   const editable = context !== "organization";
@@ -140,7 +155,7 @@ export function Timeline({ entries, context }: { entries: TimelineEntry[]; conte
               <p className="break-words whitespace-pre-line">{entry.description}</p>
               <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[13px] text-ink-muted">
                 {context !== "deal" && <EntryRecord entry={entry} />}
-                <time dateTime={entry.occurred_at}>{formatWhen(entry.occurred_at, today)}</time>
+                <EntryWhen entry={entry} today={today} />
               </p>
               <FollowUpLine entry={entry} today={today} />
             </div>

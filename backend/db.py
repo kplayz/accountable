@@ -1,4 +1,4 @@
-"""The engine, the four tables, and one transaction per request."""
+"""The engine, the tables, who added and changed a record, and one transaction per request."""
 
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -26,8 +26,12 @@ from sqlalchemy import (
     create_engine,
     event,
     false,
+    func,
     or_,
+    select,
 )
+
+from backend.settings import Setup
 
 STAGES = ("new", "qualified", "proposal", "negotiation", "won", "lost")
 FURTHEST_STAGES = ("new", "qualified", "proposal", "negotiation", "won")
@@ -64,13 +68,51 @@ class UTCTimestamp(TypeDecorator):
 
 
 def _timestamps() -> list[Column]:
+    # No onupdate: it would stamp every UPDATE, such as the cards a move shifts to make room, which
+    # R25 says don't count. The routes stamp what they change through changed_by (Risk 6).
     return [
         Column("created_at", UTCTimestamp, nullable=False, default=utcnow),
-        Column("updated_at", UTCTimestamp, nullable=False, default=utcnow, onupdate=utcnow),
+        Column("updated_at", UTCTimestamp, nullable=False, default=utcnow),
     ]
 
 
+def _stamps(table: str) -> list[Column]:
+    """Created and updated times, then who added the record and who last changed it (R25).
+
+    The people are empty only for records from before sign-in (3.3).
+    """
+    return [
+        *_timestamps(),
+        *(
+            Column(column, Text, ForeignKey("people.id", name=f"fk_{table}_{column}"), index=True)
+            for column in ("created_by", "updated_by")
+        ),
+    ]
+
+
+def added_by(person_id: str) -> dict[str, str]:
+    """Who added a record and when, for an insert (R25)."""
+    now = utcnow()
+    return {"created_by": person_id, "updated_by": person_id, "created_at": now, "updated_at": now}
+
+
+def changed_by(person_id: str) -> dict[str, str]:
+    """Who last changed a record and when, for an update (R25)."""
+    return {"updated_by": person_id, "updated_at": utcnow()}
+
+
 metadata = MetaData()
+
+# Everyone who has signed in, and the made-up people of the sample data (3.12). The id is the
+# person's id from Supabase, or a made-up person's fixed one. The app never deletes a person.
+people = Table(
+    "people",
+    metadata,
+    Column("id", Text, primary_key=True),
+    Column("email", String(320), nullable=False),
+    Column("display_name", Text),
+    *_timestamps(),
+)
 
 organizations = Table(
     "organizations",
@@ -80,7 +122,7 @@ organizations = Table(
     Column("website", String(500)),
     Column("industry", String(200)),
     Column("notes", Text),
-    *_timestamps(),
+    *_stamps("organizations"),
 )
 
 contacts = Table(
@@ -98,7 +140,7 @@ contacts = Table(
         index=True,
     ),
     Column("status", String(20), nullable=False, default="lead"),
-    *_timestamps(),
+    *_stamps("contacts"),
     CheckConstraint(column("status").in_(STATUSES), name="contact_status"),
 )
 
@@ -126,7 +168,7 @@ deals = Table(
     Column("close_date", Date, nullable=False),
     Column("position", Integer, nullable=False, default=0),
     Column("furthest_stage", String(20), nullable=False),
-    *_timestamps(),
+    *_stamps("deals"),
     CheckConstraint(column("stage").in_(STAGES), name="deal_stage"),
     CheckConstraint(column("furthest_stage").in_(FURTHEST_STAGES), name="deal_furthest_stage"),
     CheckConstraint(and_(column("value") >= 0, column("value") <= 100_000_000), name="deal_value"),
@@ -160,7 +202,7 @@ activities = Table(
     Column("follow_up_done", Boolean, nullable=False, default=False, server_default=false()),
     Column("from_stage", String(20)),
     Column("to_stage", String(20)),
-    *_timestamps(),
+    *_stamps("activities"),
     CheckConstraint(column("kind").in_(KINDS), name="activity_kind"),
     CheckConstraint(
         or_(
@@ -174,14 +216,36 @@ activities = Table(
 )
 
 
-def make_engine(path: Path | str) -> Engine:
+def make_engine(setup: Setup) -> Engine:
+    """The engine for the setup's database: a SQLite file, or Postgres on Supabase."""
+    if isinstance(setup.database, Path):
+        return _sqlite_engine(setup.database)
+    return _postgres_engine(setup.database)
+
+
+def _postgres_engine(url: str) -> Engine:
+    """Postgres through Supabase's session pooler, which limits connections and drops idle ones,
+    so the pool is small and checks each connection before using it (Risk 10)."""
+    engine = create_engine(url, pool_size=3, max_overflow=2, pool_pre_ping=True)
+    event.listen(engine, "begin", take_the_write_lock)
+    return engine
+
+
+def take_the_write_lock(conn: Connection) -> None:
+    """On Postgres, a transaction that will write takes one lock for the whole app as it starts, so
+    saves take turns (3.1). Postgres lets it go when the transaction ends. Reads don't take it."""
+    if conn.get_execution_options().get(WRITES, False):
+        conn.execute(WRITE_LOCK)
+
+
+def _sqlite_engine(path: Path) -> Engine:
     """SQLite with foreign keys on, WAL, and a 5-second busy timeout on every connection.
 
     Makes the database's folder if it isn't there yet, such as data/ on the first start.
     """
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     engine = create_engine(
-        f"sqlite:///{Path(path).as_posix()}",
+        f"sqlite:///{path.as_posix()}",
         connect_args={"check_same_thread": False, "timeout": 5},
     )
 
@@ -206,8 +270,12 @@ def make_engine(path: Path | str) -> Engine:
     return engine
 
 
-# The execution option that starts a connection's transactions with BEGIN IMMEDIATE.
+# The execution option for a connection whose transactions will write: on SQLite they start with
+# BEGIN IMMEDIATE, and on Postgres they take the app's advisory lock.
 WRITES = "accountable_writes"
+
+# Any number, as long as every copy of the app uses the same one.
+WRITE_LOCK = select(func.pg_advisory_xact_lock(20_261_203))
 
 READ_METHODS = ("GET", "HEAD", "OPTIONS")
 
@@ -216,8 +284,8 @@ def get_conn(request: Request) -> Iterator[Connection]:
     """One connection inside one transaction for each request. Commits if the route returns.
 
     A request that changes data takes the write lock as its transaction starts, so two at once
-    queue for up to the busy timeout instead of one failing. Reads don't, so the burst of reloads
-    after a save still runs side by side.
+    take turns instead of one failing. Reads don't, so the burst of reloads after a save still
+    runs side by side.
     """
     with request.app.state.engine.connect() as conn:
         conn.execution_options(**{WRITES: request.method not in READ_METHODS})

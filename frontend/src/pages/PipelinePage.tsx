@@ -3,10 +3,9 @@ import { useState } from "react";
 import { useDeals } from "@/api/deals";
 import { DealDialog } from "@/components/DealDialog";
 import { PageHeader } from "@/components/PageHeader";
-import { QueryState } from "@/components/QueryState";
+import { QueryStateWithToday } from "@/components/QueryState";
 import { Button } from "@/components/ui/button";
 import { boardTotals, type Totals } from "@/lib/board";
-import { todayISO } from "@/lib/dates";
 import { money } from "@/lib/money";
 import type { Stage } from "@/lib/stages";
 import { Board } from "@/pages/pipeline/Board";
@@ -32,7 +31,6 @@ function BoardFigures({ totals }: { totals: Totals }) {
 
 export function PipelinePage() {
   const deals = useDeals();
-  const today = todayISO();
   const [adding, setAdding] = useState<Stage | null>(null);
 
   return (
@@ -47,9 +45,9 @@ export function PipelinePage() {
           </Button>
         }
       />
-      <QueryState query={deals} what="deals">
-        {(data) => <Board deals={data} today={today} onAdd={setAdding} />}
-      </QueryState>
+      <QueryStateWithToday query={deals} what="deals">
+        {(data, today) => <Board deals={data} today={today} onAdd={setAdding} />}
+      </QueryStateWithToday>
       <DealDialog
         open={adding !== null}
         onOpenChange={(open) => !open && setAdding(null)}

@@ -1,24 +1,13 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { TimelineEntry } from "@/api/types";
 import { Toaster } from "@/components/ui/sonner";
 import { mockApi, writes } from "@/test/api";
+import { timelineEntry } from "@/test/records";
 import { renderApp } from "@/test/render";
 import { ActivityDialog, ActivityForm } from "./ActivityForm";
 
-const entry: TimelineEntry = {
-  id: 12,
-  kind: "call",
-  description: "Talked through the scope",
-  occurred_at: "2026-12-01T22:15:00Z",
-  follow_up_date: "2026-12-07",
-  follow_up_done: false,
-  contact: { id: 3, name: "Dana Reyes" },
-  deal: null,
-  from_stage: null,
-  to_stage: null,
-};
+const entry = timelineEntry({ id: 12, kind: "call", follow_up_date: "2026-12-07" });
 
 describe("ActivityForm", () => {
   it("starts 'when' at the current date and time", () => {

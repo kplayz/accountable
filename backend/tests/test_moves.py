@@ -1,7 +1,8 @@
 """R5, R9, R10: stage entries and card order."""
 
+from backend import settings
 from backend.main import create_app
-from backend.tests.conftest import ok
+from backend.tests.conftest import local_client, ok, sign_in
 
 
 def column(client, stage: str) -> list[str]:
@@ -95,7 +96,7 @@ def test_positions_are_whole_numbers_from_zero(client, make_org, make_deal):
     assert positions == [0, 1, 2, 3]
 
 
-def test_the_order_survives_a_restart(client, db_file, make_org, make_deal):
+def test_the_order_survives_a_restart(client, make_org, make_deal):
     org = make_org()
     a = make_deal(org, "A", stage="proposal")
     b = make_deal(org, "B", stage="proposal")
@@ -105,9 +106,7 @@ def test_the_order_survives_a_restart(client, db_file, make_org, make_deal):
     expected = column(client, "proposal")
     assert expected == ["A", "B", "C"]
 
-    from fastapi.testclient import TestClient
-
-    app = create_app(db_file)
-    with TestClient(app, base_url="http://127.0.0.1") as again:
+    app = create_app(settings.local())
+    with sign_in(local_client(app)) as again:
         assert column(again, "proposal") == expected
     app.state.engine.dispose()

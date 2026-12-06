@@ -1,27 +1,30 @@
-"""Spec 3.8: the sample data, its exact counts, and the same data each run."""
+"""Spec 3.8: the sample data, its exact counts, its people, and the same data each run."""
 
+import sqlite3
 import threading
 from collections.abc import Sequence
 from datetime import date, timedelta
 from itertools import pairwise
 
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import Row, event, select
 
-from backend.db import activities, contacts, deals, make_engine, organizations
+from backend import settings
+from backend.db import activities, contacts, deals, make_engine, organizations, people
 from backend.main import create_app
 from backend.rules import FURTHEST_ORDER, OPEN_STAGES
-from backend.seed import add_months, reset
+from backend.seed import MADE_UP_PEOPLE, add_months, reset
+from backend.tests.conftest import local_at, local_client, sign_in
 
 DAYS = [date(2026, 12, 3), date(2027, 1, 1), date(2026, 7, 31), date(2028, 2, 29)]
 
 
 def load(db_file, today: date) -> dict[str, Sequence[Row]]:
-    engine = make_engine(db_file)
+    engine = make_engine(local_at(db_file))
     reset(engine, today)
     with engine.connect() as conn:
         data = {
+            "people": conn.execute(select(people).order_by(people.c.id)).all(),
             "organizations": conn.execute(select(organizations).order_by(organizations.c.id)).all(),
             "contacts": conn.execute(select(contacts).order_by(contacts.c.id)).all(),
             "deals": conn.execute(select(deals).order_by(deals.c.id)).all(),
@@ -179,8 +182,8 @@ def test_the_exact_counts_hold_on_awkward_days(db_file, monkeypatch, today):
     assert len(waiting) == 11  # every other follow-up is done
 
     monkeypatch.setenv("ACCOUNTABLE_TODAY", today.isoformat())
-    app = create_app(db_file)
-    with TestClient(app, base_url="http://127.0.0.1") as client:
+    app = create_app(settings.local())
+    with sign_in(local_client(app)) as client:
         board = client.get("/api/dashboard").json()
     app.state.engine.dispose()
     assert len(board["follow_ups"]["overdue"]) == 5
@@ -194,7 +197,7 @@ def test_the_exact_counts_hold_on_awkward_days(db_file, monkeypatch, today):
 
 
 def test_reset_replaces_existing_data(db_file):
-    engine = make_engine(db_file)
+    engine = make_engine(settings.local())
     reset(engine, date(2026, 12, 3))
     with engine.begin() as conn:
         conn.execute(organizations.insert().values(name="Added by hand"))
@@ -207,15 +210,30 @@ def test_reset_replaces_existing_data(db_file):
     engine.dispose()
 
 
+def another_connection_can_write(path) -> bool:
+    """Whether a connection that doesn't wait could start writing to the database right now."""
+    probe = sqlite3.connect(path, timeout=0, isolation_level=None)
+    try:
+        probe.execute("BEGIN IMMEDIATE")
+        probe.execute("ROLLBACK")
+        return True
+    except sqlite3.OperationalError:  # database is locked
+        return False
+    finally:
+        probe.close()
+
+
 def test_reset_waits_for_a_save_the_running_app_makes_at_the_same_moment(client, db_file):
     """`npm run seed` works with the app running (3.8). The seed reads which tables exist before it
-    drops them. If the app saved in between and the seed's transaction had started with a plain
-    BEGIN, SQLite failed the seed at once with "database is locked". Here the app saves at exactly
-    that moment, so the test doesn't depend on timing luck."""
-    engine = make_engine(db_file)
+    drops them. If its transaction had started with a plain BEGIN and the app saved in between,
+    SQLite failed the seed at once with "database is locked". So the seed holds the write lock
+    from the start: just before its first drop, nothing else can start writing, and a save the app
+    makes at that moment waits for the seed, then succeeds."""
+    engine = make_engine(settings.local())
     reset(engine, date(2026, 12, 3))
     org_id = client.get("/api/organizations").json()[0]["id"]
 
+    could_write: list[bool] = []
     statuses: list[int] = []
     saver = threading.Thread(
         target=lambda: statuses.append(
@@ -228,15 +246,71 @@ def test_reset_waits_for_a_save_the_running_app_makes_at_the_same_moment(client,
     @event.listens_for(engine, "before_cursor_execute")
     def save_just_before_the_first_drop(_conn, _cursor, statement, *_args):
         if statement.lstrip().upper().startswith("DROP TABLE") and saver.ident is None:
+            could_write.append(another_connection_can_write(db_file))
             saver.start()
-            # Give the save time to finish, as it can when the seed hasn't taken the write lock.
-            saver.join(timeout=1)
 
     counts = reset(engine, date(2026, 12, 3))
     saver.join()
     engine.dispose()
+    assert could_write == [False]
     assert counts["organizations"] == 30
     assert statuses == [200]
+
+
+def test_the_four_made_up_people(seeded):
+    """3.8: one of them has no display name, so their records show their email (R26)."""
+    found = [(p.id, p.email, p.display_name) for p in seeded["people"]]
+    assert found == [tuple(person) for person in MADE_UP_PEOPLE]
+    assert [p.display_name for p in MADE_UP_PEOPLE].count(None) == 1
+    assert all(p.email.endswith("@accountable.example") for p in MADE_UP_PEOPLE)
+
+
+@pytest.mark.parametrize("table", ["organizations", "contacts", "deals", "activities"])
+def test_every_record_names_who_added_and_last_changed_it(seeded, table):
+    """R25 and 3.8: each one names one of the four, spread across all of them."""
+    team = {person.id for person in MADE_UP_PEOPLE}
+    rows = seeded[table]
+    assert {row.created_by for row in rows} == team
+    assert {row.updated_by for row in rows} == team
+    assert any(row.created_by != row.updated_by for row in rows)
+
+
+def test_automatic_entries_name_the_person_behind_the_change(seeded):
+    """R25: a stage move is added by whoever moved the deal, and "became a customer" by whoever
+    won the deal, who also last changed the contact."""
+    deal_by_id = {deal.id: deal for deal in seeded["deals"]}
+    deal_by_name = {deal.name: deal for deal in seeded["deals"]}
+    contact_by_id = {contact.id: contact for contact in seeded["contacts"]}
+    moves: dict[int, list] = {}
+    for entry in seeded["activities"]:
+        if entry.kind == "stage_change":
+            moves.setdefault(entry.deal_id, []).append(entry)
+    assert moves
+    for deal_id, entries in moves.items():
+        entries.sort(key=lambda e: (e.occurred_at, e.id))
+        deal = deal_by_id[deal_id]
+        assert entries[-1].created_by == deal.updated_by, deal.name  # the last move
+        assert all(e.created_by == deal.created_by for e in entries[:-1]), deal.name
+
+    became = [e for e in seeded["activities"] if e.kind == "became_customer"]
+    assert became
+    for entry in became:
+        won = deal_by_name[
+            entry.description.removeprefix("Became a customer when ")[: -len(" was won")]
+        ]
+        assert entry.created_by == won.updated_by
+        assert contact_by_id[entry.contact_id].updated_by == won.updated_by
+
+
+def test_reset_keeps_the_people_s_ids_and_the_stand_in_key(db_file):
+    """3.8: whoever is signed in stays signed in, since the made-up people keep their ids and the
+    stand-in's key beside the database is left alone."""
+    key = db_file.parent / "stand-in-key.pem"
+    key.write_bytes(b"the stand-in's key")
+    first = load(db_file, date(2026, 12, 3))["people"]
+    second = load(db_file, date(2026, 12, 3))["people"]
+    assert [p.id for p in first] == [p.id for p in second] == [p.id for p in MADE_UP_PEOPLE]
+    assert key.read_bytes() == b"the stand-in's key"
 
 
 def test_the_seed_command_prints_its_summary(db_file, capsys):

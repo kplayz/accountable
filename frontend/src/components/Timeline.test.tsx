@@ -1,13 +1,15 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TimelineEntry } from "@/api/types";
 import { Toaster } from "@/components/ui/sonner";
 import { mockApi, writes } from "@/test/api";
-import { timelineEntry } from "@/test/records";
+import { SAM, timelineEntry } from "@/test/records";
 import { currentLocation, renderApp } from "@/test/render";
 import { Timeline } from "./Timeline";
+
+const TODAY = "2026-12-03";
 
 function renderTimeline(
   entries: TimelineEntry[],
@@ -15,7 +17,7 @@ function renderTimeline(
 ) {
   renderApp(
     <>
-      <Timeline entries={entries} context={context} />
+      <Timeline entries={entries} context={context} today={TODAY} />
       <Toaster />
     </>,
   );
@@ -32,10 +34,6 @@ const entryItem = (description: string) =>
 const iconDrawing = (item: HTMLElement) => item.querySelector("svg")?.innerHTML;
 
 const onDeal = { contact: null, deal: { id: 9, name: "Website rebuild" } };
-
-beforeEach(() => {
-  vi.setSystemTime(new Date("2026-12-03T10:00:00"));
-});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -80,6 +78,58 @@ describe("Timeline", () => {
     ]);
     expect(within(entryItem("This morning")).getByText("Today, 9:30 AM")).toBeInTheDocument();
     expect(within(entryItem("Earlier")).getByText("Dec 1, 2:15 PM")).toBeInTheDocument();
+  });
+
+  it("says who added each entry after its time (R25)", () => {
+    renderTimeline([
+      timelineEntry({ id: 1, description: "Logged by Priya", occurred_at: "2026-12-03T17:30:00Z" }),
+      timelineEntry({
+        id: 2,
+        kind: "stage_change",
+        description: "Moved from Qualified to Proposal",
+        occurred_at: "2026-12-01T22:15:00Z",
+        from_stage: "qualified",
+        to_stage: "proposal",
+        created_by: SAM,
+        ...onDeal,
+      }),
+      timelineEntry({
+        id: 3,
+        description: "Logged by Jordan",
+        created_by: {
+          id: "00000000-0000-4000-8000-000000000004",
+          name: "jordan@accountable.example",
+        },
+      }),
+      timelineEntry({ id: 4, description: "From before sign-in", created_by: null }),
+    ]);
+    expect(entryItem("Logged by Priya")).toHaveTextContent("Today, 9:30 AM · Priya Shah");
+    expect(entryItem("Moved from Qualified to Proposal")).toHaveTextContent(
+      "Dec 1, 2:15 PM · Sam Okafor",
+    );
+    expect(entryItem("Logged by Jordan")).toHaveTextContent(
+      "Dec 1, 2:15 PM · jordan@accountable.example",
+    );
+    expect(entryItem("From before sign-in")).toHaveTextContent(/Dec 1, 2:15 PM$/);
+  });
+
+  it("counts days from the today it's given, even when the browser's date is a day later (R24)", () => {
+    vi.setSystemTime(new Date(2026, 11, 4, 10, 0));
+    renderTimeline([
+      timelineEntry({
+        id: 1,
+        description: "Call back",
+        occurred_at: "2026-12-03T17:30:00Z",
+        follow_up_date: "2026-12-03",
+      }),
+      timelineEntry({ id: 2, description: "Send the proposal", follow_up_date: "2026-12-02" }),
+    ]);
+    const callBack = within(entryItem("Call back"));
+    expect(callBack.getByText("Today, 9:30 AM")).toBeInTheDocument();
+    expect(callBack.getByText("Follow up today")).toBeInTheDocument();
+    expect(
+      within(entryItem("Send the proposal")).getByText("Follow up by Dec 2, 2026, 1 day overdue"),
+    ).toBeInTheDocument();
   });
 
   it("says when each follow-up is due, or that it's done", () => {

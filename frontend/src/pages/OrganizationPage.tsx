@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useOrganization, useOrganizationTimeline } from "@/api/organizations";
 import type { OrganizationDetail } from "@/api/types";
+import { AddedBy } from "@/components/AddedBy";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { ContactDialog } from "@/components/ContactDialog";
 import { DealDialog } from "@/components/DealDialog";
@@ -10,7 +11,7 @@ import { Details, WebsiteLink } from "@/components/Details";
 import { OrganizationDialog } from "@/components/OrganizationDialog";
 import { PageHeader } from "@/components/PageHeader";
 import { Panel, PanelHeader } from "@/components/Panel";
-import { QueryState } from "@/components/QueryState";
+import { QueryState, QueryStateWithToday } from "@/components/QueryState";
 import { RecordActions, RecordColumns, useRecordId } from "@/components/RecordPage";
 import { ContactRows, DealRows } from "@/components/RecordLists";
 import { Timeline } from "@/components/Timeline";
@@ -27,13 +28,13 @@ export function OrganizationPage() {
 function OrganizationView({ id }: { id: number }) {
   const organization = useOrganization(id);
   return (
-    <QueryState query={organization} what="organization">
-      {(org) => <OrganizationContent org={org} />}
-    </QueryState>
+    <QueryStateWithToday query={organization} what="organization">
+      {(org, today) => <OrganizationContent org={org} today={today} />}
+    </QueryStateWithToday>
   );
 }
 
-function OrganizationContent({ org }: { org: OrganizationDetail }) {
+function OrganizationContent({ org, today }: { org: OrganizationDetail; today: string }) {
   const navigate = useNavigate();
   const timeline = useOrganizationTimeline(org.id);
   const [dialog, setDialog] = useState<"edit" | "delete" | "contact" | "deal" | null>(null);
@@ -67,6 +68,7 @@ function OrganizationContent({ org }: { org: OrganizationDetail }) {
                 },
               ]}
             />
+            <AddedBy record={org} />
           </Panel>
           <Panel aria-labelledby="org-contacts">
             <PanelHeader
@@ -92,7 +94,7 @@ function OrganizationContent({ org }: { org: OrganizationDetail }) {
                 Add deal
               </Button>
             </PanelHeader>
-            <DealRows deals={org.deals} empty="No deals here yet." />
+            <DealRows deals={org.deals} empty="No deals here yet." today={today} />
           </Panel>
         </div>
         <Panel aria-labelledby="org-timeline">
@@ -102,7 +104,7 @@ function OrganizationContent({ org }: { org: OrganizationDetail }) {
             sub="Activity on its contacts and deals"
           />
           <QueryState query={timeline} what="the timeline">
-            {(entries) => <Timeline entries={entries} context="organization" />}
+            {(entries) => <Timeline entries={entries} context="organization" today={today} />}
           </QueryState>
         </Panel>
       </RecordColumns>

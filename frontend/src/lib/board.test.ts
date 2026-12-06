@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Deal } from "@/api/types";
 import type { Stage } from "@/lib/stages";
+import { deal as sampleDeal } from "@/test/records";
 import {
   applyMove,
   beforeIdAfterDrop,
@@ -19,7 +20,7 @@ let nextId = 1;
 
 function deal(stage: Stage, position: number, fields: Partial<Deal> = {}): Deal {
   const id = nextId++;
-  return {
+  return sampleDeal({
     id,
     name: `Deal ${id}`,
     organization: { id: 1, name: "Harbor Health" },
@@ -33,7 +34,7 @@ function deal(stage: Stage, position: number, fields: Partial<Deal> = {}): Deal 
     position,
     furthest_stage: stage,
     ...fields,
-  };
+  });
 }
 
 const names = (deals: Deal[]) => deals.map((d) => d.name);

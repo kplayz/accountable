@@ -1,6 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ApiError } from "@/api/client";
+import { useMe } from "@/api/me";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/ui/button";
 
@@ -38,5 +39,31 @@ export function QueryState<T>({
     <div aria-busy="true" className="rounded-panel bg-panel px-6 py-5 text-ink-muted">
       Loading {what}
     </div>
+  );
+}
+
+/**
+ * As QueryState, but also waits for today from `/api/me`, for pages whose late labels, board or
+ * follow-ups depend on it (R24). Both load side by side, and the placeholder shows until both are
+ * in. If `/api/me` fails, the page says it couldn't load, and Try again asks again.
+ */
+export function QueryStateWithToday<T>({
+  query,
+  what,
+  children,
+}: {
+  query: UseQueryResult<T>;
+  what: string;
+  children: (data: T, today: string) => ReactNode;
+}) {
+  const me = useMe();
+  return (
+    <QueryState query={me} what={what}>
+      {({ today }) => (
+        <QueryState query={query} what={what}>
+          {(data) => children(data, today)}
+        </QueryState>
+      )}
+    </QueryState>
   );
 }

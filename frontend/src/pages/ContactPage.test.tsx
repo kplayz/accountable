@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContactDetail, TimelineEntry } from "@/api/types";
 import { Toaster } from "@/components/ui/sonner";
 import { mockApi, writes } from "@/test/api";
-import { contact, deal, organization, timelineEntry } from "@/test/records";
+import { contact, deal, organization, SAM, timelineEntry } from "@/test/records";
 import { currentLocation, renderApp } from "@/test/render";
 import { ContactPage } from "./ContactPage";
 
@@ -39,8 +39,10 @@ const details = () =>
 
 const failure = () => Response.json({ detail: "Server error" }, { status: 500 });
 
+// The browser's date is a day later than /api/me's today, Dec 3, so these tests show the page
+// counts from the backend's today (R24).
 beforeEach(() => {
-  vi.setSystemTime(new Date("2026-12-03T10:00:00"));
+  vi.setSystemTime(new Date("2026-12-04T10:00:00"));
 });
 
 afterEach(() => {
@@ -115,6 +117,32 @@ describe("ContactPage", () => {
 
     await user.click(within(panel("Deals")).getByRole("link", { name: "Website rebuild" }));
     expect(currentLocation()).toBe("/deals/9");
+  });
+
+  it("says who added the contact and who last changed it, and who logged each entry (R25)", async () => {
+    mockApi({
+      "GET /contacts/3": dana({ updated_at: "2026-12-02T18:00:00Z", updated_by: SAM }),
+      "GET /contacts/3/timeline": [timelineEntry({ id: 1, created_by: SAM })],
+    });
+    renderContactPage();
+
+    const details = within(await screen.findByRole("region", { name: "Details" }));
+    expect(details.getByText("Added by Priya Shah on Dec 1, 2026")).toBeInTheDocument();
+    expect(details.getByText("Last changed by Sam Okafor on Dec 2, 2026")).toBeInTheDocument();
+    expect(await within(panel("Timeline")).findByText(/Sam Okafor/)).toBeInTheDocument();
+  });
+
+  it("doesn't label a deal late on its close date by /api/me's today", async () => {
+    mockApi({
+      "GET /contacts/3": dana({ main_contact_deals: [deal({ close_date: "2026-12-03" })] }),
+      "GET /contacts/3/timeline": [],
+    });
+    renderContactPage();
+    const [rebuild] = await within(
+      await screen.findByRole("region", { name: "Deals" }),
+    ).findAllByRole("listitem");
+    expect(rebuild).toHaveTextContent(/Website rebuild.*Dec 3, 2026/);
+    expect(within(rebuild).queryByText("Late")).not.toBeInTheDocument();
   });
 
   it("shows a freelancer with no details or deals yet", async () => {

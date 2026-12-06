@@ -48,6 +48,8 @@ export default defineConfig(({ mode }) => ({
       "@radix-ui/react-select",
       "@radix-ui/react-label",
       "@radix-ui/react-slot",
+      "@radix-ui/react-dropdown-menu",
+      "@supabase/auth-js",
       "class-variance-authority",
       "clsx",
       "tailwind-merge",

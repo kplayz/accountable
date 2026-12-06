@@ -13,13 +13,14 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 | Frontend | the Vite dev server | built, and served by the backend | built, and served by the backend |
 | Address | `http://127.0.0.1:5173` | `http://127.0.0.1:8080` | `https://<service name>.onrender.com` |
 | Settings | none | `.env` | entered in Render |
-| Today (R24) | the computer's date | the computer's date | the date in `TEAM_TIME_ZONE` |
+| Today (R24) | the computer's date | the computer's date, or the date in `TEAM_TIME_ZONE` if `.env` sets it | the date in `TEAM_TIME_ZONE` |
 | Internet | not needed | needed | needed |
 
 **Which setup.** The command that starts the backend decides, never which settings happen to be set:
 
 - `npm run dev`, `npm run seed` and the tests always use the local setup. They ignore any Supabase settings in the environment, so they can't reach Supabase, with or without the settings in `.env`.
-- `npm run live` and Render always use Supabase. The backend refuses to start if any of the three Supabase settings is missing, and says which ones, without ever printing a setting's value.
+- `npm run live` and Render always use Supabase. The backend refuses to start if any of the three Supabase settings is missing, and says which ones, without ever printing a setting's value. A blank setting counts as missing. An unknown `TEAM_TIME_ZONE` also stops it, with a message that doesn't print the value.
+- `npm start` refuses to start without `PORT`, and points to `npm run live`. Render always sets `PORT`, and a computer usually doesn't, so `npm start` doesn't listen on every address of a computer by mistake (Q7).
 - Only `npm run live` reads `.env`.
 
 **Settings**
@@ -29,10 +30,11 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 | `DATABASE_URL` | `.env` and Render | the Postgres connection string for Supabase's session pooler, from the project's "Connect" panel. The pooler works over IPv4, which Render and most home networks have. It holds the database password, so it's a secret |
 | `SUPABASE_URL` | `.env` and Render | the project's address, `https://<project>.supabase.co` |
 | `SUPABASE_PUBLISHABLE_KEY` | `.env` and Render | the project's publishable key. It's made to be public, and the browser gets it from the backend (3.4) |
-| `TEAM_TIME_ZONE` | Render | the team's time zone for "today" (R24), as a name such as `America/New_York` |
+| `TEAM_TIME_ZONE` | Render, and optionally `.env` | the team's time zone for "today" (R24), as a name such as `America/New_York` |
 | `ACCOUNTABLE_DB` | the tests | the local setup only: where the SQLite file is (3.1) |
 
-- `.env.example` lists the three Supabase settings with placeholders, as a guide to filling in `.env`.
+- `.env.example` lists the three Supabase settings with placeholders, and `TEAM_TIME_ZONE` as an optional line, commented out, as a guide to filling in `.env`.
+- `DATABASE_URL` is pasted as Supabase gives it. The backend reaches Postgres through psycopg 3, so it rewrites a `postgresql://` or `postgres://` connection string to `postgresql+psycopg://` itself.
 - `.env` is git-ignored. gitleaks skips it on disk, and its scan of git history would catch it if it were ever committed (3.9).
 
 **Supabase.** These are done once, by hand, in Supabase's dashboard:
@@ -46,11 +48,12 @@ And these happen by themselves:
 - The first start against the empty database makes the tables and adds the sample data (3.1, 3.8). Supabase starts with the sample data. Nothing moves the data in a local copy to Supabase.
 - The migrations turn on row level security, with no policies, on every table the app makes, the migrations' own record included (3.3). So Supabase's Data API can't reach the data (Q10). The backend connects as the tables' owner, which row level security doesn't limit.
 
-Supabase's free plan pauses a project after a week with no use. While it's paused, the app can't start or sign anyone in, until the owner restores the project in the dashboard.
+Supabase's free plan pauses a project after a week with no use. While it's paused, the app can't start or sign anyone in, until the owner restores the project in the dashboard. A start that can't reach the database stops with a message to check `DATABASE_URL` and whether the project is paused, and never prints the setting.
 
 **Render.** `render.yaml` describes one web service on the free plan:
 
 - Build: `npm ci`, which also installs the Python packages, then `npm run build`, which builds the frontend.
+  - **Not tried yet, waiting on the owner's first deploy:** whether Render's Node runtime has uv and Python 3.12, which `npm ci` needs for the Python packages. If it has no uv, the build command will need to install it first.
 - Start: `npm start`. The backend brings the database up to date (3.3), adds the sample data if the database is new, then serves the built frontend and the API. It listens on all addresses at the port Render gives it, as Render requires.
 - Health check: `/api/health`, which needs no sign-in.
 - `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `TEAM_TIME_ZONE` are entered in Render's dashboard. The file names them, with `sync: false`, and never holds their values.
@@ -62,6 +65,8 @@ Supabase's free plan pauses a project after a week with no use. While it's pause
 
 **Serving the built app.** With `npm run live` and on Render, the backend serves the built frontend from `frontend/dist`:
 
-- `/api/...` routes as before (3.4). An `/api/...` address that isn't a route gets a JSON 404.
-- The built files, such as scripts, styles and fonts, at their own addresses.
-- The frontend's `index.html` for any other address, so its router shows the page, or "Page not found" (2.3).
+- `/api/...` routes as before (3.4). An `/api/...` address that isn't a route gets a JSON 404, or 405 for a request other than GET, once signed in.
+- The built files, such as scripts, styles and fonts, at their own addresses, with their media types listed in the backend rather than taken from the computer's own list, which can have none for `.woff2`.
+- The frontend's `index.html` for any other address, so its router shows the page, or "Page not found" (2.3). It's sent with `Cache-Control: no-cache`, so the browser checks for a new build each time. No address reaches a file outside `frontend/dist`.
+- FastAPI's `/docs`, `/redoc` and `/openapi.json` are off, so those addresses get `index.html` too (3.4).
+- If there's no build, the backend stops as it starts, with "Run `npm run build` first".

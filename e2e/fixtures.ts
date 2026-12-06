@@ -1,7 +1,8 @@
 import { execSync } from "node:child_process";
 import path from "node:path";
-import { test as base, expect } from "@playwright/test";
-import { E2E_DB } from "./playwright.config";
+import { test as base, expect, type Page } from "@playwright/test";
+import { PEOPLE, type Person, SESSION_KEY, tokenFor } from "./helpers";
+import { APP_URL, BUILT_APP_URL, E2E_DB } from "./playwright.config";
 
 const root = path.resolve(__dirname, "..");
 const REAL_DB = path.resolve(root, "data", "accountable.db");
@@ -19,14 +20,47 @@ export function resetData() {
   });
 }
 
+/** The browser's storage with a person's stand-in sign-in, on the dev server and the build. */
+async function signedInStorage(person: Person) {
+  const session = JSON.stringify({ token: await tokenFor(person) });
+  return {
+    cookies: [],
+    origins: [APP_URL, BUILT_APP_URL].map((origin) => ({
+      origin,
+      localStorage: [{ name: SESSION_KEY, value: session }],
+    })),
+  };
+}
+
+/**
+ * Signs the page in as another made-up person mid-test, as if they'd signed in on this browser:
+ * their sign-in replaces the one in the page's storage, and the page loads again.
+ */
+export async function signInAs(page: Page, person: Person) {
+  const session = JSON.stringify({ token: await tokenFor(person) });
+  if (page.url() === "about:blank") await page.goto("/"); // storage belongs to the app's address
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [SESSION_KEY, session]);
+  await page.reload();
+}
+
 type Fixtures = {
   /** Console messages a test expects, such as the error a held-back failed save logs. */
   allowConsole: RegExp[];
+  /** Starts the test signed in as Priya Shah. The tests of signing in and out turn it off. */
+  signedIn: boolean;
   freshData: void;
 };
 
 export const test = base.extend<Fixtures>({
   allowConsole: [[], { option: true }],
+  signedIn: [true, { option: true }],
+
+  // storageState fills the browser's storage once, as the test's browser starts. addInitScript
+  // would put the sign-in back on every load, so a test of Sign out would sign straight back in
+  // (Risk 22).
+  storageState: async ({ signedIn }, use) => {
+    await use(signedIn ? await signedInStorage(PEOPLE.priya) : undefined);
+  },
 
   // Every test starts from fresh sample data.
   freshData: [

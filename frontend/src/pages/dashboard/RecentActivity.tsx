@@ -1,9 +1,8 @@
 import type { TimelineEntry } from "@/api/types";
 import { PanelHeader } from "@/components/Panel";
-import { EntryIcon, EntryRecord } from "@/components/Timeline";
-import { formatWhen } from "@/lib/dates";
+import { EntryIcon, EntryRecord, EntryWhen } from "@/components/Timeline";
 
-/** The latest 10 timeline entries from anywhere, automatic ones included. */
+/** The latest 10 timeline entries from anywhere, automatic ones included, each with who added it. */
 export function RecentActivity({ entries, today }: { entries: TimelineEntry[]; today: string }) {
   return (
     <section aria-labelledby="recent-heading" className="rounded-panel bg-panel px-6 py-[22px]">
@@ -19,7 +18,7 @@ export function RecentActivity({ entries, today }: { entries: TimelineEntry[]; t
                 <p className="break-words">{entry.description}</p>
                 <p className="mt-px flex flex-wrap gap-x-2.5 gap-y-0.5 text-[13px] text-ink-muted">
                   <EntryRecord entry={entry} />
-                  <time dateTime={entry.occurred_at}>{formatWhen(entry.occurred_at, today)}</time>
+                  <EntryWhen entry={entry} today={today} />
                 </p>
               </div>
             </li>

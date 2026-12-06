@@ -2,12 +2,11 @@ import type { Contact, Deal } from "@/api/types";
 import { DateText, Money } from "@/components/Money";
 import { LateLabel, StagePill, StatusPill } from "@/components/Pills";
 import { RecordLink } from "@/components/RecordLink";
-import { isLate, todayISO } from "@/lib/dates";
+import { isLate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 /** A compact list of deals on a record page: name, stage, value and close date. */
-export function DealRows({ deals, empty }: { deals: Deal[]; empty: string }) {
-  const today = todayISO();
+export function DealRows({ deals, empty, today }: { deals: Deal[]; empty: string; today: string }) {
   if (deals.length === 0) return <p className="text-ink-muted">{empty}</p>;
   const sorted = [...deals].sort(
     (a, b) => a.close_date.localeCompare(b.close_date) || a.name.localeCompare(b.name),

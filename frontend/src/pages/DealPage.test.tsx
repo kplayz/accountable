@@ -4,8 +4,8 @@ import { Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Deal, TimelineEntry } from "@/api/types";
 import { Toaster } from "@/components/ui/sonner";
-import { mockApi, writes } from "@/test/api";
-import { contact, deal, organization, timelineEntry } from "@/test/records";
+import { me, mockApi, writes } from "@/test/api";
+import { contact, deal, organization, SAM, timelineEntry } from "@/test/records";
 import { currentLocation, renderApp } from "@/test/render";
 import { DealPage } from "./DealPage";
 
@@ -35,8 +35,10 @@ const details = () =>
 
 const failure = () => Response.json({ detail: "Server error" }, { status: 500 });
 
+// The browser's date is a day later than /api/me's today, Dec 3, so these tests show the page
+// counts from the backend's today (R24).
 beforeEach(() => {
-  vi.setSystemTime(new Date("2026-12-03T10:00:00"));
+  vi.setSystemTime(new Date("2026-12-04T10:00:00"));
 });
 
 afterEach(() => {
@@ -92,6 +94,36 @@ describe("DealPage", () => {
 
     await user.click(within(panel("Details")).getByRole("link", { name: "Dana Reyes" }));
     expect(currentLocation()).toBe("/contacts/3");
+  });
+
+  it("says who added the deal and who last changed it, and who logged each entry (R25)", async () => {
+    mockApi({
+      "GET /deals/9": deal({ updated_at: "2026-12-02T18:00:00Z", updated_by: SAM }),
+      "GET /deals/9/timeline": [timelineEntry({ id: 1, kind: "call", created_by: SAM })],
+    });
+    renderDealPage();
+
+    const details = within(await screen.findByRole("region", { name: "Details" }));
+    expect(details.getByText("Added by Priya Shah on Dec 1, 2026")).toBeInTheDocument();
+    expect(details.getByText("Last changed by Sam Okafor on Dec 2, 2026")).toBeInTheDocument();
+    expect(await within(panel("Timeline")).findByText(/Sam Okafor/)).toBeInTheDocument();
+  });
+
+  it("isn't late on its close date by /api/me's today, though the browser's date is a day later", async () => {
+    mockApi({ "GET /deals/9": deal({ close_date: "2026-12-03" }), "GET /deals/9/timeline": [] });
+    renderDealPage();
+    expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(screen.queryByText("Late")).not.toBeInTheDocument();
+  });
+
+  it("labels a deal late once /api/me's today is past its close date", async () => {
+    mockApi({
+      "GET /me": { ...me, today: "2026-12-04" },
+      "GET /deals/9": deal({ close_date: "2026-12-03" }),
+      "GET /deals/9/timeline": [],
+    });
+    renderDealPage();
+    expect(await screen.findByText("Late")).toBeInTheDocument();
   });
 
   it("labels a late deal and says when it has no main contact", async () => {

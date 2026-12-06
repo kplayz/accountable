@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { timelineEntry } from "@/test/records";
+import { SAM, timelineEntry } from "@/test/records";
 import { renderApp } from "@/test/render";
 import { RecentActivity } from "./RecentActivity";
 
@@ -17,6 +17,7 @@ const entries = [
     deal: { id: 9, name: "Website rebuild" },
     from_stage: "proposal",
     to_stage: "negotiation",
+    created_by: SAM,
   }),
   timelineEntry({
     id: 30,
@@ -74,6 +75,13 @@ describe("RecentActivity", () => {
     expect(within(items[1]).getByText("Yesterday, 9:05 AM")).toBeInTheDocument();
     expect(within(items[2]).getByText("Nov 20, 3:00 PM")).toBeInTheDocument();
     expect(within(items[3]).getByText("Dec 10, 2025, 12:30 PM")).toBeInTheDocument();
+  });
+
+  it("says who added each entry, after its time (R25)", () => {
+    renderApp(<RecentActivity entries={entries} today={TODAY} />);
+    const items = list();
+    expect(items[0]).toHaveTextContent("Today, 2:15 PM · Sam Okafor");
+    expect(items[2]).toHaveTextContent("Nov 20, 3:00 PM · Priya Shah");
   });
 
   it("says when nothing has been logged", () => {

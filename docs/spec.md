@@ -78,7 +78,7 @@ R1 to R23 and R25 to R27 are in the area files, as the index shows. R24 holds in
 
 **Today**
 
-- **R24.** "Today" and "this month" mean the date in the team's time zone, set in Render as `TEAM_TIME_ZONE` (3.13). Where it isn't set, as with `npm run dev` and `npm run live`, they mean the date on the computer running the backend. The backend works out today, and the frontend takes it from the backend (3.5), so a person whose browser is in another time zone sees the same late deals and follow-ups as everyone else.
+- **R24.** "Today" and "this month" mean the date in the team's time zone, set in Render as `TEAM_TIME_ZONE` (3.13). `npm run live` uses it too if `.env` sets it. Where it isn't set, as with `npm run dev`, they mean the date on the computer running the backend. The backend works out today, and the frontend takes it from the backend (3.5), so a person whose browser is in another time zone sees the same late deals and follow-ups as everyone else.
 
 ### 2.6 Quality
 
@@ -92,7 +92,7 @@ R1 to R23 and R25 to R27 are in the area files, as the index shows. R24 holds in
 - **Q8. Accessible basics.** Everything can be reached by keyboard, focus is visible, form fields have labels, and text has a contrast of at least 4.5:1, in light mode and in dark mode. That includes the sign-in screen, the search list and the menu under your initials.
 - **Q9. Signed in.** Every API route refuses a request without a valid sign-in with 401. The only exceptions are the health check, the sign-in settings that the sign-in screen reads, and, with the local stand-in, its own sign-in route (3.4). The backend takes who is making a request from their token, never from the request's body, query or other headers. A valid token is signed with the project's keys, or with the stand-in's on a computer, hasn't expired, and belongs to a person who signed in, not to an anonymous visitor (3.12).
 - **Q10. The data only through the API.** The browser holds only Supabase's publishable key, which is made to be public. The database's connection string and password stay in `.env` on a computer and in Render's settings, never in the repo or the built frontend. On Supabase, every table the app makes has row level security turned on with no policies, so Supabase's own Data API, which anyone with the publishable key can call, can't read or change them. New sign-ups are turned off in Supabase, so the publishable key can't make an account (3.13).
-- **Q11. Quick unit tests.** Every Vitest and pytest test takes under a second on the owner's computer, old tests and new, because CI runs them on a much slower machine.
+- **Q11. Quick unit tests.** Every Vitest and pytest test takes under a second on the owner's computer, old tests and new, because CI runs them on a much slower machine. A Vitest test's time is measured with its file run on its own, so it shows the test's own cost, not the load of other files running beside it (3.10).
 
 ## 3. Design
 

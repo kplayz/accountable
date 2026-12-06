@@ -2,7 +2,21 @@ import type { Stage, Status } from "@/lib/stages";
 
 export type Ref = { id: number; name: string };
 
-export type Organization = {
+/** A person on a record: their display name, or their email when they have none (R26). */
+export type PersonRef = { id: string; name: string };
+
+/**
+ * Who added a record and who last changed it, and when, as UTC timestamps (R25). The people are
+ * null on a record from before sign-in.
+ */
+export type Stamps = {
+  created_at: string;
+  created_by: PersonRef | null;
+  updated_at: string;
+  updated_by: PersonRef | null;
+};
+
+export type Organization = Stamps & {
   id: number;
   name: string;
   website: string | null;
@@ -12,7 +26,7 @@ export type Organization = {
   open_deal_count: number;
 };
 
-export type Contact = {
+export type Contact = Stamps & {
   id: number;
   name: string;
   email: string | null;
@@ -22,7 +36,7 @@ export type Contact = {
   status: Status;
 };
 
-export type Deal = {
+export type Deal = Stamps & {
   id: number;
   name: string;
   organization: Ref;
@@ -41,7 +55,7 @@ export type ContactDetail = Contact & { main_contact_deals: Deal[] };
 export type ActivityKind = "note" | "call" | "email" | "stage_change" | "became_customer";
 export type ManualKind = "note" | "call" | "email";
 
-export type TimelineEntry = {
+export type TimelineEntry = Stamps & {
   id: number;
   kind: ActivityKind;
   description: string;

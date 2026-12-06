@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from sqlalchemy import and_, case, func, or_, select
 
 from backend import rules, settings, timeline
@@ -25,8 +25,8 @@ def round_dollars(weighted: int) -> int:
 
 
 @router.get("/dashboard", response_model=Dashboard)
-def dashboard(conn: Conn) -> dict[str, Any]:
-    today = settings.today()
+def dashboard(request: Request, conn: Conn) -> dict[str, Any]:
+    today = settings.today(request.app.state.setup)
     this_month = today.replace(day=1)
     next_month = add_months(today, 1)
     last_month = add_months(today, -1)

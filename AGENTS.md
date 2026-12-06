@@ -33,6 +33,8 @@ At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`
 
 It runs all three even if one fails, ends with a table of each suite's exit code, and exits non-zero if any failed. The end-to-end tests start their own servers on ports 8100, 5180 and 5181 with their own database, so nothing else needs to be running and your data is never touched.
 
+`npm run live` is different: it reaches Supabase, with the owner's real data, so run it only when the owner asks.
+
 An end-to-end test that fails with Chrome's `net::ERR_NETWORK_CHANGED` was cut off by this computer's network reconnecting, which cancels even loads from 127.0.0.1. Rerun it on its own. The cause is already proven (`docs/STATUS.md`), so don't investigate the network again.
 
 ## Checks

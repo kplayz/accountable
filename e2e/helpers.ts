@@ -13,17 +13,94 @@ export type Deal = {
   position: number;
 };
 
+export type Person = { id: string; name: string; email: string };
+
+/**
+ * The made-up people of the sample data, with the ids `seed.MADE_UP_PEOPLE` gives them (3.8).
+ * `name` is the name the app shows.
+ */
+export const PEOPLE = {
+  priya: {
+    id: "00000000-0000-4000-8000-000000000001",
+    name: "Priya Shah",
+    email: "priya@accountable.example",
+  },
+  sam: {
+    id: "00000000-0000-4000-8000-000000000002",
+    name: "Sam Okafor",
+    email: "sam@accountable.example",
+  },
+  lena: {
+    id: "00000000-0000-4000-8000-000000000003",
+    name: "Lena Ortiz",
+    email: "lena@accountable.example",
+  },
+  // No display name, so the app shows the email (R26).
+  jordan: {
+    id: "00000000-0000-4000-8000-000000000004",
+    name: "jordan@accountable.example",
+    email: "jordan@accountable.example",
+  },
+} satisfies Record<string, Person>;
+
+/** Where the browser keeps the local stand-in's sign-in, as `{ "token" }` (3.12). */
+export const SESSION_KEY = "accountable-session";
+
+/**
+ * A request to the e2e backend on a connection of its own. `resetData()` blocks Node while the
+ * seed runs, and a seed longer than uvicorn's 5 seconds of keep-alive leaves a kept connection
+ * closed at the far end without Node noticing, so the next request on it fails with ECONNRESET.
+ */
+function backend(
+  path: string,
+  init: { method?: string; headers?: Record<string, string>; body?: string } = {},
+): Promise<Response> {
+  return fetch(`${API_URL}/api${path}`, {
+    ...init,
+    headers: { ...init.headers, Connection: "close" },
+  });
+}
+
+// The stand-in's tokens last 30 days, and resetting the data keeps its key, so one each will do.
+const tokens = new Map<string, string>();
+
+/** A stand-in token for a made-up person, from the e2e backend's own sign-in route (3.4). */
+export async function tokenFor(person: Person): Promise<string> {
+  const kept = tokens.get(person.id);
+  if (kept) return kept;
+  const response = await backend("/local/sign-in", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ person_id: person.id }),
+  });
+  if (!response.ok) throw new Error(`Signing in as ${person.name} gave ${response.status}`);
+  const { token } = (await response.json()) as { token: string };
+  tokens.set(person.id, token);
+  return token;
+}
+
 /** Reads straight from the e2e backend, to check what the screen shows. */
-export async function apiGet<T>(path: string): Promise<T> {
-  const response = await fetch(`${API_URL}/api${path}`);
+export async function apiGet<T>(path: string, as: Person = PEOPLE.priya): Promise<T> {
+  const response = await backend(path, {
+    headers: { Authorization: `Bearer ${await tokenFor(as)}` },
+  });
   if (!response.ok) throw new Error(`GET ${path} gave ${response.status}`);
   return (await response.json()) as T;
 }
 
-export async function apiSend<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`${API_URL}/api${path}`, {
+/** Changes data straight through the e2e backend, signed in as Priya Shah unless `as` says. */
+export async function apiSend<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  as: Person = PEOPLE.priya,
+): Promise<T> {
+  const response = await backend(path, {
     method,
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${await tokenFor(as)}`,
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!response.ok)

@@ -8,7 +8,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.main import create_app
+from backend.seed import MADE_UP_PEOPLE
 from backend.tests import fullsize
+from backend.tests.conftest import local_at, local_client, sign_in
 
 BUDGET_SECONDS = 0.3
 
@@ -17,8 +19,8 @@ BUDGET_SECONDS = 0.3
 def big(tmp_path_factory) -> Iterator[TestClient]:
     path = tmp_path_factory.mktemp("fullsize") / "full.db"
     fullsize.load(path, date(2026, 12, 3))
-    app = create_app(path)
-    with TestClient(app, base_url="http://127.0.0.1") as client:
+    app = create_app(local_at(path))
+    with sign_in(local_client(app)) as client:
         yield client
     app.state.engine.dispose()
 
@@ -36,6 +38,19 @@ def test_the_data_set_is_full_size(big):
     assert len(big.get("/api/organizations").json()) == 500
     assert len(big.get("/api/contacts").json()) == 2_000
     assert len(big.get("/api/deals").json()) == 1_000
+
+
+@pytest.mark.parametrize(
+    "path", ["/api/organizations", "/api/contacts", "/api/deals", "/api/deals/7/timeline"]
+)
+def test_every_record_names_its_people_so_the_reads_join_them(big, path):
+    """So the reads below are timed with the people joined, as on real data (R25)."""
+    rows = big.get(path).json()
+    assert rows
+    made_up = {person.id for person in MADE_UP_PEOPLE}
+    for who in ("created_by", "updated_by"):
+        assert {row[who]["id"] for row in rows if row[who]} <= made_up
+        assert all(row[who] for row in rows)
 
 
 @pytest.mark.parametrize(

@@ -1,8 +1,9 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { queryClient } from "@/api/client";
 import type { Deal } from "@/api/types";
-import { mockApi, writes } from "@/test/api";
+import { me, mockApi, writes } from "@/test/api";
 import { deal } from "@/test/records";
 import { currentLocation, renderApp } from "@/test/render";
 import { DealsPage } from "./DealsPage";
@@ -61,6 +62,8 @@ const column = (index: number) =>
 const names = () => column(0);
 const rowOf = (name: string) => bodyRows().find((row) => within(row).queryByText(name))!;
 
+afterEach(() => vi.useRealTimers());
+
 describe("DealsPage", () => {
   it("lists deals with their columns, the soonest close date first", async () => {
     mockApi({ "GET /deals": DEALS });
@@ -113,6 +116,19 @@ describe("DealsPage", () => {
     expect(within(rowOf("Warehouse audit")).getByText("Late")).toBeInTheDocument();
     expect(within(rowOf("Fleet tracking")).queryByText("Late")).not.toBeInTheDocument();
     expect(within(rowOf("Website rebuild")).queryByText("Late")).not.toBeInTheDocument();
+  });
+
+  it("counts late from /api/me's today, not the browser's date (R24)", async () => {
+    vi.setSystemTime(new Date(2026, 11, 4, 10, 0));
+    const dueToday = deal({ id: 5, name: "Kiosk pilot", close_date: "2026-12-03" });
+    mockApi({ "GET /deals": [dueToday] });
+    setup();
+    await loaded();
+    expect(within(rowOf("Kiosk pilot")).queryByText("Late")).not.toBeInTheDocument();
+
+    mockApi({ "GET /me": { ...me, today: "2026-12-04" }, "GET /deals": [dueToday] });
+    await queryClient.refetchQueries({ queryKey: ["me"] });
+    expect(await within(rowOf("Kiosk pilot")).findByText("Late")).toBeInTheDocument();
   });
 
   it("links each deal, organization and main contact to its page", async () => {

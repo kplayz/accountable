@@ -3,12 +3,13 @@
 from typing import Any
 
 from fastapi import APIRouter, Response
-from sqlalchemy import Connection, Select, delete, func, insert, select, update
+from sqlalchemy import Connection, Select, delete, func, insert, select
 
-from backend import rules, timeline
+from backend import rules, timeline, who
 from backend.api.contacts import contact_out, contact_query
 from backend.api.deals import deal_out, deal_query
-from backend.db import Conn, contacts, deals, organizations, require
+from backend.auth import CurrentPerson
+from backend.db import Conn, added_by, contacts, deals, organizations, require
 from backend.schemas import (
     OrganizationDetail,
     OrganizationImpact,
@@ -35,7 +36,7 @@ def organization_query() -> Select:
         .scalar_subquery()
         .label("open_deal_count")
     )
-    return select(
+    query = select(
         organizations.c.id,
         organizations.c.name,
         organizations.c.website,
@@ -44,6 +45,7 @@ def organization_query() -> Select:
         contact_count,
         open_deal_count,
     )
+    return who.with_people(query, organizations)
 
 
 def organization_out(row: Any) -> dict[str, Any]:
@@ -55,6 +57,7 @@ def organization_out(row: Any) -> dict[str, Any]:
         "notes": row.notes,
         "contact_count": row.contact_count,
         "open_deal_count": row.open_deal_count,
+        **who.stamps(row),
     }
 
 
@@ -76,9 +79,11 @@ def list_organizations(conn: Conn) -> list[dict[str, Any]]:
 
 
 @router.post("/organizations", status_code=201, response_model=OrganizationDetail)
-def create_organization(body: OrganizationIn, conn: Conn) -> dict[str, Any]:
+def create_organization(body: OrganizationIn, conn: Conn, person: CurrentPerson) -> dict[str, Any]:
     new_id = conn.execute(
-        insert(organizations).values(**body.model_dump()).returning(organizations.c.id)
+        insert(organizations)
+        .values(**body.model_dump(), **added_by(person.id))
+        .returning(organizations.c.id)
     ).scalar_one()
     return load_organization(conn, new_id)
 
@@ -89,10 +94,12 @@ def get_organization(organization_id: int, conn: Conn) -> dict[str, Any]:
 
 
 @router.patch("/organizations/{organization_id}", response_model=OrganizationDetail)
-def edit_organization(organization_id: int, body: OrganizationPatch, conn: Conn) -> dict[str, Any]:
-    require(conn, organizations, organization_id, "Organization")
+def edit_organization(
+    organization_id: int, body: OrganizationPatch, conn: Conn, person: CurrentPerson
+) -> dict[str, Any]:
+    organization = require(conn, organizations, organization_id, "Organization")
     data = body.model_dump(exclude_unset=True)
-    conn.execute(update(organizations).where(organizations.c.id == organization_id).values(**data))
+    rules.save_changes(conn, organizations, organization, data, person.id)
     return load_organization(conn, organization_id)
 
 

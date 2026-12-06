@@ -32,7 +32,8 @@ Section 3.13 says which command runs which, and with what settings.
 - Each request gets one connection inside one transaction. Rules that aren't simple cascades, such as R6, R12 and R25, run in the backend inside the same transaction as the change.
 - Saves take turns, so two saves made at the same moment wait for each other instead of one failing or both working from the same stale state. Reads still run side by side.
   - **SQLite:** the database runs in WAL mode with a 5-second busy timeout. A request that changes data takes the write lock as its transaction starts (`BEGIN IMMEDIATE`), and so does `npm run seed`, so a save never fails with "database is locked".
-  - **Postgres:** a request that changes data takes one lock for the whole app as its transaction starts, a transaction-level advisory lock, which Postgres lets go when the transaction ends. A small team's saves are few enough that waiting for one at a time costs nothing anyone would notice.
+  - **Postgres:** a request that changes data takes one lock for the whole app as its transaction starts, a transaction-level advisory lock (`pg_advisory_xact_lock(20261203)`), which Postgres lets go when the transaction ends. A small team's saves are few enough that waiting for one at a time costs nothing anyone would notice.
+  - On both, any transaction opened as a write (`db.WRITES`) takes the lock: a save, `npm run seed`, the migrations as the backend starts, and adding or updating a person from their token (3.12). So two copies of the app starting at once take turns, and the second finds no migration left to run.
 - Foreign keys: every SQLite connection switches them on (`PRAGMA foreign_keys = ON`), so the database enforces the deletes in 3.3. Postgres always enforces them.
 - **One app, two databases.** The same code runs on SQLite and on Postgres, through SQLAlchemy Core with no raw SQL in its queries. Where the two differ, the backend handles both, and the API answers the same:
   - comparing text whatever its case, for search (R27): SQLite's own case folding covers only A to Z
@@ -62,14 +63,17 @@ lefthook.yml          the pre-commit hook (3.9)
   skills/BRAND/       the brand skill
 backend/
   main.py             FastAPI app, routers, startup, the health check, serving the built frontend
-  db.py               engines for SQLite and Postgres, table definitions, connection setup
-  migrations/         one migration for each change to the tables, run on start (3.3)
+  serve.py            starts the Supabase setup: `npm start` on Render, `npm run live` on a computer (3.13)
+  db.py               engines for SQLite and Postgres, table definitions, connection setup, the stamps
+  migrate.py          brings the database up to date as the backend starts (3.3)
+  migrations/         Alembic's env.py, and in versions/ one migration for each change to the tables (3.3)
   settings.py         which setup it runs in, its settings, today()
   auth.py             checking tokens, the local stand-in, and people (3.12)
-  rules.py            stages, probabilities, moves, what a delete affects
+  who.py              who added and last changed a record, as the API sends them (R25, R26)
+  rules.py            stages, probabilities, moves, what a delete affects, and saving only what changed (R25)
   timeline.py         the timeline queries, shared by the routes and the dashboard
   schemas.py          Pydantic request and response models
-  api/                one module per kind of record, plus dashboard.py, search.py and the sign-in routes
+  api/                one module per kind of record, plus dashboard.py, search.py and sign_in.py
   seed.py             sample data; run with `uv run python -m backend.seed`
   tests/              pytest
 frontend/

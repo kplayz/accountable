@@ -1,7 +1,6 @@
 """Create, read, edit and delete for organizations, contacts and deals."""
 
-import time
-
+from backend import db
 from backend.tests.conftest import ok
 
 
@@ -141,16 +140,16 @@ def test_unknown_records_get_404(client):
     assert client.delete("/api/activities/999").status_code == 404
 
 
-def test_created_and_updated_times_are_set_and_updated_changes_on_edit(client, engine, make_org):
-    from backend.db import organizations
-
+def test_created_and_updated_times_are_set_and_updated_changes_on_edit(
+    client, monkeypatch, make_org
+):
+    # The clock is set, not waited for (Q11).
+    monkeypatch.setattr(db, "utcnow", lambda: "2026-12-01T09:00:00Z")
     org = make_org()
-    with engine.connect() as conn:
-        before = conn.execute(organizations.select().where(organizations.c.id == org["id"])).one()
-    assert before.created_at == before.updated_at
-    time.sleep(1.1)
+    assert org["created_at"] == org["updated_at"] == "2026-12-01T09:00:00Z"
+
+    monkeypatch.setattr(db, "utcnow", lambda: "2026-12-02T15:30:00Z")
     ok(client.patch(f"/api/organizations/{org['id']}", json={"industry": "Healthcare"}))
-    with engine.connect() as conn:
-        after = conn.execute(organizations.select().where(organizations.c.id == org["id"])).one()
-    assert after.created_at == before.created_at
-    assert after.updated_at > before.updated_at
+    saved = ok(client.get(f"/api/organizations/{org['id']}"))
+    assert saved["created_at"] == "2026-12-01T09:00:00Z"
+    assert saved["updated_at"] == "2026-12-02T15:30:00Z"

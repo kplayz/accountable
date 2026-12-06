@@ -10,12 +10,13 @@ import {
   dealByName,
   dragCard,
   orgByName,
+  PEOPLE,
   startInDarkMode,
 } from "./helpers";
 
 // Q8: keyboard access, a visible focus ring, labelled fields and readable contrast. axe checks
-// every screen and every dialog for serious and critical problems, contrast included, in light
-// mode and again in dark mode.
+// every screen and every dialog, the sign-in screen included, for serious and critical problems,
+// contrast included, in light mode and again in dark mode.
 
 const MODES = ["light", "dark"] as const;
 
@@ -185,6 +186,20 @@ for (const mode of MODES) {
       page.getByRole("dialog", { name: "Set the close date to today?" }),
       "the close date question",
     );
+  });
+
+  test.describe("signed out", () => {
+    test.use({ signedIn: false });
+
+    test(`axe finds no serious problems on the sign-in screen, in ${mode} mode`, async ({
+      page,
+    }) => {
+      if (mode === "dark") await startInDarkMode(page);
+      await page.goto("/");
+      await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+      await expect(page.getByText(PEOPLE.priya.email)).toBeVisible();
+      await expectNoSeriousProblems(page, "the sign-in screen");
+    });
   });
 
   test(`Tab reaches the sidebar and the table's actions, with a focus ring, in ${mode} mode`, async ({

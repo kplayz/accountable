@@ -239,7 +239,24 @@ class Ref(BaseModel):
     name: str
 
 
-class OrganizationOut(BaseModel):
+class PersonRef(BaseModel):
+    """A person, by the name records show: the display name, or the email (R26)."""
+
+    id: str
+    name: str
+
+
+class Stamped(BaseModel):
+    """Who added the record and who last changed it, and when (R25). The people are null for a
+    record from before sign-in. A request can't set them: the request models ignore them."""
+
+    created_at: str
+    created_by: PersonRef | None
+    updated_at: str
+    updated_by: PersonRef | None
+
+
+class OrganizationOut(Stamped):
     id: int
     name: str
     website: str | None
@@ -249,7 +266,7 @@ class OrganizationOut(BaseModel):
     open_deal_count: int
 
 
-class ContactOut(BaseModel):
+class ContactOut(Stamped):
     id: int
     name: str
     email: str | None
@@ -259,7 +276,7 @@ class ContactOut(BaseModel):
     status: Status
 
 
-class DealOut(BaseModel):
+class DealOut(Stamped):
     id: int
     name: str
     organization: Ref
@@ -281,7 +298,7 @@ class ContactDetail(ContactOut):
     main_contact_deals: list[DealOut]
 
 
-class TimelineEntry(BaseModel):
+class TimelineEntry(Stamped):
     id: int
     kind: str
     description: str

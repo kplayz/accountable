@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import { useDeal, useDealTimeline } from "@/api/deals";
 import type { Deal } from "@/api/types";
 import { ActivityDialog } from "@/components/ActivityForm";
+import { AddedBy } from "@/components/AddedBy";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { DealDialog } from "@/components/DealDialog";
 import { Details } from "@/components/Details";
@@ -11,13 +12,13 @@ import { DateText, Money } from "@/components/Money";
 import { PageHeader } from "@/components/PageHeader";
 import { Panel, PanelHeader } from "@/components/Panel";
 import { LateLabel, StagePill } from "@/components/Pills";
-import { QueryState } from "@/components/QueryState";
+import { QueryState, QueryStateWithToday } from "@/components/QueryState";
 import { RecordLink } from "@/components/RecordLink";
 import { RecordActions, RecordColumns, useRecordId } from "@/components/RecordPage";
 import { Timeline } from "@/components/Timeline";
 import { Button } from "@/components/ui/button";
 import { expectedRevenue } from "@/lib/board";
-import { isLate, todayISO } from "@/lib/dates";
+import { isLate } from "@/lib/dates";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 
 export function DealPage() {
@@ -29,18 +30,18 @@ export function DealPage() {
 function DealView({ id }: { id: number }) {
   const deal = useDeal(id);
   return (
-    <QueryState query={deal} what="deal">
-      {(d) => <DealContent deal={d} />}
-    </QueryState>
+    <QueryStateWithToday query={deal} what="deal">
+      {(d, today) => <DealContent deal={d} today={today} />}
+    </QueryStateWithToday>
   );
 }
 
-function DealContent({ deal }: { deal: Deal }) {
+function DealContent({ deal, today }: { deal: Deal; today: string }) {
   const navigate = useNavigate();
   const timeline = useDealTimeline(deal.id);
   const [dialog, setDialog] = useState<"edit" | "delete" | "log" | null>(null);
   const close = (open: boolean) => !open && setDialog(null);
-  const late = isLate(deal, todayISO());
+  const late = isLate(deal, today);
 
   return (
     <>
@@ -92,6 +93,7 @@ function DealContent({ deal }: { deal: Deal }) {
               },
             ]}
           />
+          <AddedBy record={deal} />
         </Panel>
         <Panel aria-labelledby="deal-timeline">
           <PanelHeader id="deal-timeline" title="Timeline">
@@ -101,7 +103,7 @@ function DealContent({ deal }: { deal: Deal }) {
             </Button>
           </PanelHeader>
           <QueryState query={timeline} what="the timeline">
-            {(entries) => <Timeline entries={entries} context="deal" />}
+            {(entries) => <Timeline entries={entries} context="deal" today={today} />}
           </QueryState>
         </Panel>
       </RecordColumns>

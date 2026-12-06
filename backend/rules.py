@@ -2,9 +2,9 @@
 
 from typing import Any, Literal
 
-from sqlalchemy import Connection, bindparam, func, insert, select, update
+from sqlalchemy import Connection, Insert, Table, bindparam, func, insert, select, update
 
-from backend.db import activities, contacts, deals, utcnow
+from backend.db import activities, added_by, changed_by, contacts, deals
 from backend.schemas import field_error
 
 STAGES = ("new", "qualified", "proposal", "negotiation", "won", "lost")
@@ -45,28 +45,55 @@ def probability_for(stage: str, probability: int | None) -> int:
     return USUAL_PROBABILITY[stage] if probability is None else probability
 
 
-def make_customer(conn: Connection, contact_id: int | None, deal_name: str) -> None:
+def save_changes(
+    conn: Connection, table: Table, row: Any, values: dict[str, Any], person_id: str
+) -> bool:
+    """R25: saves the values that differ from the record's row, as a change by the person.
+
+    A save that changes nothing leaves who last changed the record, and when, as they were.
+    Returns whether anything changed.
+    """
+    changes = {name: value for name, value in values.items() if getattr(row, name) != value}
+    if changes:
+        conn.execute(
+            update(table).where(table.c.id == row.id).values(**changes, **changed_by(person_id))
+        )
+    return bool(changes)
+
+
+def automatic_entry(person_id: str, **values: Any) -> Insert:
+    """R5 and R6: an entry the app adds, by the person whose change made it, at that moment (R25)."""
+    stamp = added_by(person_id)
+    return insert(activities).values(**values, occurred_at=stamp["created_at"], **stamp)
+
+
+def make_customer(conn: Connection, contact_id: int | None, deal_name: str, person_id: str) -> None:
     """R6: the main contact of a won deal becomes a customer, with an entry on their timeline."""
     if contact_id is None:
         return
     status = conn.execute(select(contacts.c.status).where(contacts.c.id == contact_id)).scalar()
     if status is None or status == "customer":
         return
-    conn.execute(update(contacts).where(contacts.c.id == contact_id).values(status="customer"))
     conn.execute(
-        insert(activities).values(
+        update(contacts)
+        .where(contacts.c.id == contact_id)
+        .values(status="customer", **changed_by(person_id))
+    )
+    conn.execute(
+        automatic_entry(
+            person_id,
             kind="became_customer",
             contact_id=contact_id,
             description=f"Became a customer when {deal_name} was won",
-            occurred_at=utcnow(),
         )
     )
 
 
 def change_stage(
-    conn: Connection, deal: Any, to_stage: str, probability: int | None = None
+    conn: Connection, deal: Any, to_stage: str, person_id: str, probability: int | None = None
 ) -> bool:
-    """Apply R3, R5 and R6 to a deal moving to another stage. Returns False if the stage is the same.
+    """Apply R3, R5 and R6 to a deal moving to another stage, as a change by the person (R25).
+    Returns False if the stage is the same.
 
     `deal` is the deal's row as it stands after any other changes in the same request, so the
     entries use its current name and main contact.
@@ -80,36 +107,38 @@ def change_stage(
             stage=to_stage,
             probability=probability_for(to_stage, probability),
             furthest_stage=advance_furthest(deal.furthest_stage, to_stage),
+            **changed_by(person_id),
         )
     )
     conn.execute(
-        insert(activities).values(
+        automatic_entry(
+            person_id,
             kind="stage_change",
             deal_id=deal.id,
             description=f"Moved from {STAGE_NAMES[deal.stage]} to {STAGE_NAMES[to_stage]}",
-            occurred_at=utcnow(),
             from_stage=deal.stage,
             to_stage=to_stage,
         )
     )
     if to_stage == "won":
-        make_customer(conn, deal.main_contact_id, deal.name)
+        make_customer(conn, deal.main_contact_id, deal.name, person_id)
     return True
 
 
-def place(conn: Connection, deal_id: int, stage: str, before: int | None | Literal["top"]) -> None:
+def place(conn: Connection, deal_id: int, stage: str, before: int | None | Literal["top"]) -> bool:
     """R9 and R10: put a deal in its column, just above `before`, at the bottom (None) or at the top.
 
     Positions are whole numbers from 0 at the top. The column's positions are rewritten, hidden
     Won and Lost cards included, so a card dropped at the bottom also goes below the hidden ones.
+    Nothing is stamped: the cards that shift to make room haven't been changed (R25), and the
+    caller stamps the deal itself. Returns whether the deal's place in the column changed.
     """
-    ids = list(
+    column = list(
         conn.execute(
-            select(deals.c.id)
-            .where(deals.c.stage == stage, deals.c.id != deal_id)
-            .order_by(deals.c.position, deals.c.id)
+            select(deals.c.id).where(deals.c.stage == stage).order_by(deals.c.position, deals.c.id)
         ).scalars()
     )
+    ids = [i for i in column if i != deal_id]
     if before == "top":
         ids.insert(0, deal_id)
     elif before is None:
@@ -130,16 +159,20 @@ def place(conn: Connection, deal_id: int, stage: str, before: int | None | Liter
             .values(position=bindparam("b_position")),
             changes,
         )
+    return ids != column
 
 
 def drop_main_contact_elsewhere(
-    conn: Connection, contact_id: int, organization_id: int | None
+    conn: Connection, contact_id: int, organization_id: int | None, person_id: str
 ) -> int:
-    """R12: a contact who changes organization stops being main contact on deals elsewhere."""
+    """R12: a contact who changes organization stops being main contact on deals elsewhere. Each
+    of those deals is changed by the person who moved the contact (R25)."""
     condition = deals.c.main_contact_id == contact_id
     if organization_id is not None:
         condition = condition & (deals.c.organization_id != organization_id)
-    result = conn.execute(update(deals).where(condition).values(main_contact_id=None))
+    result = conn.execute(
+        update(deals).where(condition).values(main_contact_id=None, **changed_by(person_id))
+    )
     return result.rowcount
 
 

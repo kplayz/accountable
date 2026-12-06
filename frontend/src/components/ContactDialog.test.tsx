@@ -32,7 +32,10 @@ function setup(props: {
       <Toaster />
     </>,
   );
-  return { onOpenChange, user: userEvent.setup() };
+  // No pause between keystrokes. user-event waits a setTimeout(0) after each one by default, and
+  // on Windows that takes a 15ms timer tick, so typing a long name took most of a second (Q11).
+  // Every key event is still sent, in order.
+  return { onOpenChange, user: userEvent.setup({ delay: null }) };
 }
 
 const organizationPicker = () => screen.getByRole("combobox", { name: "Organization" });

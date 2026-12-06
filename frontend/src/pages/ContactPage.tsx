@@ -4,13 +4,14 @@ import { useNavigate } from "react-router";
 import { useContact, useContactTimeline } from "@/api/contacts";
 import type { ContactDetail } from "@/api/types";
 import { ActivityDialog } from "@/components/ActivityForm";
+import { AddedBy } from "@/components/AddedBy";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { ContactDialog } from "@/components/ContactDialog";
 import { Details } from "@/components/Details";
 import { PageHeader } from "@/components/PageHeader";
 import { Panel, PanelHeader } from "@/components/Panel";
 import { StatusPill } from "@/components/Pills";
-import { QueryState } from "@/components/QueryState";
+import { QueryState, QueryStateWithToday } from "@/components/QueryState";
 import { RecordLink } from "@/components/RecordLink";
 import { RecordActions, RecordColumns, useRecordId } from "@/components/RecordPage";
 import { DealRows } from "@/components/RecordLists";
@@ -27,13 +28,13 @@ export function ContactPage() {
 function ContactView({ id }: { id: number }) {
   const contact = useContact(id);
   return (
-    <QueryState query={contact} what="contact">
-      {(c) => <ContactContent contact={c} />}
-    </QueryState>
+    <QueryStateWithToday query={contact} what="contact">
+      {(c, today) => <ContactContent contact={c} today={today} />}
+    </QueryStateWithToday>
   );
 }
 
-function ContactContent({ contact }: { contact: ContactDetail }) {
+function ContactContent({ contact, today }: { contact: ContactDetail; today: string }) {
   const navigate = useNavigate();
   const timeline = useContactTimeline(contact.id);
   const [dialog, setDialog] = useState<"edit" | "delete" | "log" | null>(null);
@@ -83,12 +84,14 @@ function ContactContent({ contact }: { contact: ContactDetail }) {
                 { label: "Phone", value: contact.phone },
               ]}
             />
+            <AddedBy record={contact} />
           </Panel>
           <Panel aria-labelledby="contact-deals">
             <PanelHeader id="contact-deals" title="Deals" sub="Where they're the main contact" />
             <DealRows
               deals={contact.main_contact_deals}
               empty="Not the main contact on any deal."
+              today={today}
             />
           </Panel>
         </div>
@@ -104,7 +107,7 @@ function ContactContent({ contact }: { contact: ContactDetail }) {
             </Button>
           </PanelHeader>
           <QueryState query={timeline} what="the timeline">
-            {(entries) => <Timeline entries={entries} context="contact" />}
+            {(entries) => <Timeline entries={entries} context="contact" today={today} />}
           </QueryState>
         </Panel>
       </RecordColumns>

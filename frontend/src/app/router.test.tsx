@@ -1,21 +1,13 @@
-import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { queryClient } from "@/api/client";
-import { routerFlushSync } from "@/lib/flushSync";
 import { mockApi } from "@/test/api";
 import { contact, deal, organization } from "@/test/records";
-import { routes } from "./router";
+import { renderRoutes, signInForTest } from "@/test/render";
 
-/** The app's own routes, at the given address. */
+/** The app's own routes at the given address, signed in, as main.tsx shows them. */
 function renderAt(address: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [address] });
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} flushSync={routerFlushSync} />
-    </QueryClientProvider>,
-  );
+  signInForTest();
+  renderRoutes(address);
 }
 
 const pageTitle = (name: string) => screen.findByRole("heading", { level: 1, name });

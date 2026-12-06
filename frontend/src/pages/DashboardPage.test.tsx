@@ -7,10 +7,11 @@ import { timelineEntry } from "@/test/records";
 import { renderApp } from "@/test/render";
 import { DashboardPage } from "./DashboardPage";
 
-// Thursday, December 3, 2026, mid-morning. Only the date is fixed, so timers still run.
+// /api/me says today is Thursday, December 3, 2026, and the browser's date is a day later, so these
+// tests show the page counts from the backend's today (R24). Only the date is faked, so timers run.
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(new Date(2026, 11, 3, 10, 0));
+  vi.setSystemTime(new Date(2026, 11, 4, 10, 0));
 });
 afterEach(() => vi.useRealTimers());
 
@@ -53,11 +54,11 @@ describe("DashboardPage", () => {
     mockApi({ "GET /dashboard": dashboard() });
     renderApp(<DashboardPage />);
     expect(screen.getByRole("heading", { level: 1, name: "Dashboard" })).toBeInTheDocument();
-    expect(screen.getByText("Thursday, December 3")).toBeInTheDocument();
+    expect(await screen.findByText("Thursday, December 3")).toBeInTheDocument();
     await screen.findByRole("region", { name: "Open pipeline" });
   });
 
-  it("shows the figures, the charts, the funnel, follow-ups and recent activity from one request", async () => {
+  it("shows the figures, the charts, the funnel, follow-ups and recent activity from one request, beside /api/me", async () => {
     const calls = mockApi({ "GET /dashboard": dashboard() });
     renderApp(<DashboardPage />);
     expect(await screen.findByRole("region", { name: "Open pipeline" })).toBeInTheDocument();
@@ -71,14 +72,26 @@ describe("DashboardPage", () => {
     expect(
       within(region("Recent activity")).getByText("Talked through the scope"),
     ).toBeInTheDocument();
-    expect(calls).toEqual([{ method: "GET", path: "/dashboard", body: undefined }]);
+    expect(calls.map((call) => `${call.method} ${call.path}`).sort()).toEqual([
+      "GET /dashboard",
+      "GET /me",
+    ]);
   });
 
-  it("counts follow-ups as overdue or due from the computer's own date", async () => {
-    mockApi({ "GET /dashboard": dashboard() });
+  it("counts follow-ups as overdue or due from /api/me's today, not the browser's date", async () => {
+    const dueToday = timelineEntry({
+      id: 13,
+      description: "Call back",
+      follow_up_date: "2026-12-03",
+    });
+    mockApi({
+      "GET /dashboard": dashboard({ follow_ups: { overdue: [followUp], coming_up: [dueToday] } }),
+    });
     renderApp(<DashboardPage />);
     const overdue = within(await screen.findByRole("region", { name: "Overdue" }));
     expect(overdue.getByText("2 days overdue")).toBeInTheDocument();
+    const comingUp = within(screen.getByRole("region", { name: "Coming up" }));
+    expect(comingUp.getByText("Today")).toBeInTheDocument();
   });
 
   it("says when the dashboard couldn't load, and loads it on Try again", async () => {

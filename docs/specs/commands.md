@@ -12,7 +12,7 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 | `npm run seed` | resets the local database to the sample data. It only ever uses the local database, `ACCOUNTABLE_DB` or `data/accountable.db`, so it can't reset the data on Supabase |
 | `npm run live` | runs the app on this computer the way Render does, against Supabase, with the settings in `.env`: it builds the frontend, then starts the backend, which serves it at `http://127.0.0.1:8080`. Ctrl+C stops it. It needs an internet connection (3.13) |
 | `npm run build` | builds the frontend into `frontend/dist`. Render runs it, and so does `npm run live` |
-| `npm start` | starts the backend against Supabase, serving the built frontend: Render's start command (3.13) |
+| `npm start` | starts the backend against Supabase, serving the built frontend: Render's start command (3.13). It refuses to start without `PORT`, which Render sets, and points to `npm run live` instead |
 | `npm run check` | runs every check, then every test, one at a time and all of them even if one fails: Prettier, ESLint, ruff format, ruff check, tsc, ty, gitleaks, then the three suites of `npm test`. It ends with a table of each step's exit code and fails if any failed |
 | `npm run check:quick` | the same without the end-to-end tests |
 | `npm run format` | fixes the formatting with Prettier and ruff format |
@@ -24,7 +24,7 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
   - ruff check covers `backend/` with ruff's default rules.
   - No function may have a cyclomatic complexity over 15: ESLint's `complexity` rule and ruff's C901.
   - tsc checks the frontend's types and ty the backend's.
-  - gitleaks scans git history with its default rules, then the files on disk with `.gitleaks-worktree.toml`, which skips only the git-ignored `.env` and `.venv/`. A committed `.env` still fails the history scan.
+  - gitleaks scans git history with its default rules, then the files on disk with `.gitleaks-worktree.toml`, which skips only what git ignores and never commits: `.env`, `.venv/`, and the local stand-in's key at `data/stand-in-key.pem` and `e2e/.tmp/stand-in-key.pem` (3.12). The scan of the files on disk reads git-ignored files too, so without that, the key that `npm run dev` or an end-to-end run makes would fail every `npm run check`. A private key anywhere else still fails, and a committed `.env` or stand-in key still fails the history scan.
   - TypeScript 7 has no JavaScript API, so typescript-eslint reads the code with TypeScript 6, installed at the root as `typescript` (an alias of `@typescript/typescript6`). The frontend's own `tsc` is TypeScript 7.
 - The hooks:
   - Before each commit, lefthook's pre-commit hook formats the staged files that `npm run format` covers and adds them back to the commit. Then, all at once, it runs ESLint and ruff check on the staged files, tsc and ty on the whole app, since a change in one file can break the types in another, and gitleaks with its default rules on the staged changes. It skips the tests, so it stays quick. A failure stops the commit. `git commit --no-verify` skips the hook.

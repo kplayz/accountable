@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OrganizationDetail } from "@/api/types";
 import { Toaster } from "@/components/ui/sonner";
 import { mockApi, writes } from "@/test/api";
-import { contact, deal, organization, timelineEntry } from "@/test/records";
+import { contact, deal, organization, SAM, timelineEntry } from "@/test/records";
 import { currentLocation, renderApp } from "@/test/render";
 import { OrganizationPage } from "./OrganizationPage";
 
@@ -47,8 +47,10 @@ const details = () =>
 
 const itemsIn = (name: string) => within(panel(name)).getAllByRole("listitem");
 
+// The browser's date is a day later than /api/me's today, Dec 3, so these tests show the page
+// counts from the backend's today (R24).
 beforeEach(() => {
-  vi.setSystemTime(new Date("2026-12-03T10:00:00"));
+  vi.setSystemTime(new Date("2026-12-04T10:00:00"));
 });
 
 afterEach(() => {
@@ -120,6 +122,42 @@ describe("OrganizationPage", () => {
     expect(
       within(timeline).queryByRole("button", { name: /^(Edit|Delete)/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it("says who added the organization and who last changed it, and who logged each entry (R25)", async () => {
+    mockApi({
+      "GET /organizations/1": northwind({ updated_at: "2026-12-02T18:00:00Z", updated_by: SAM }),
+      "GET /organizations/1/timeline": [timelineEntry({ id: 1, created_by: SAM })],
+    });
+    renderOrganizationPage();
+
+    const details = within(await screen.findByRole("region", { name: "Details" }));
+    expect(details.getByText("Added by Priya Shah on Dec 1, 2026")).toBeInTheDocument();
+    expect(details.getByText("Last changed by Sam Okafor on Dec 2, 2026")).toBeInTheDocument();
+    expect(await within(panel("Timeline")).findByText(/Sam Okafor/)).toBeInTheDocument();
+  });
+
+  it("says only when it was added for an organization from before sign-in", async () => {
+    mockApi({
+      "GET /organizations/1": northwind({ created_by: null, updated_by: null }),
+      "GET /organizations/1/timeline": [],
+    });
+    renderOrganizationPage();
+    const details = within(await screen.findByRole("region", { name: "Details" }));
+    expect(details.getByText("Added on Dec 1, 2026")).toBeInTheDocument();
+    expect(details.queryByText(/Added by|Last changed/)).not.toBeInTheDocument();
+  });
+
+  it("doesn't label a deal late on its close date by /api/me's today", async () => {
+    mockApi({
+      "GET /organizations/1": northwind({ deals: [deal({ close_date: "2026-12-03" })] }),
+      "GET /organizations/1/timeline": [],
+    });
+    renderOrganizationPage();
+    await screen.findByRole("region", { name: "Deals" });
+    const [rebuild] = itemsIn("Deals");
+    expect(rebuild).toHaveTextContent(/Website rebuild.*Dec 3, 2026/);
+    expect(within(rebuild).queryByText("Late")).not.toBeInTheDocument();
   });
 
   it("shows an organization with nothing added yet", async () => {

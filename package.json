@@ -1,7 +1,7 @@
 {
   "name": "accountable",
   "private": true,
-  "description": "A local sales CRM for a small team.",
+  "description": "A sales CRM for a small team, on the web.",
   "workspaces": [
     "frontend"
   ],
@@ -18,6 +18,9 @@
     "test:api": "uv run pytest --cov",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
     "seed": "uv run python -m backend.seed",
+    "build": "npm run build -w frontend",
+    "start": "uv run python -m backend.serve",
+    "live": "npm run build && uv run --env-file .env python -m backend.serve --live",
     "format": "prettier --write frontend e2e .claude/hooks eslint.config.mjs && uv run ruff format backend",
     "check": "concurrently --max-processes 1 --timings --names prettier,eslint,ruff-format,ruff,tsc,ty,gitleaks,web,api,e2e \"npm:check:prettier\" \"npm:check:eslint\" \"npm:check:ruff-format\" \"npm:check:ruff\" \"npm:check:tsc\" \"npm:check:ty\" \"npm:check:gitleaks\" \"npm:test:web\" \"npm:test:api\" \"npm:test:e2e\"",
     "check:quick": "concurrently --max-processes 1 --timings --names prettier,eslint,ruff-format,ruff,tsc,ty,gitleaks,web,api \"npm:check:prettier\" \"npm:check:eslint\" \"npm:check:ruff-format\" \"npm:check:ruff\" \"npm:check:tsc\" \"npm:check:ty\" \"npm:check:gitleaks\" \"npm:test:web\" \"npm:test:api\"",

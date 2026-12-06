@@ -7,22 +7,58 @@ import random
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta
 from itertools import pairwise
-from typing import Any
+from typing import Any, NamedTuple
 
 from sqlalchemy import Connection, Engine, bindparam, insert, update
 
-from backend import settings
+from backend import migrate, settings
 from backend.db import (
-    WRITES,
     activities,
     contacts,
     deals,
     make_engine,
-    metadata,
     organizations,
+    people,
     to_utc_text,
 )
 from backend.rules import FURTHEST_ORDER, STAGE_NAMES, USUAL_PROBABILITY
+
+
+class MadeUpPerson(NamedTuple):
+    id: str
+    email: str
+    display_name: str | None
+
+
+# The sales team of the sample data (3.8), and the people the local stand-in signs in as (2.8).
+# Their ids are fixed, so a reset keeps whoever is signed in signed in, and Supabase's random ones
+# won't match them (Risk 18).
+MADE_UP_PEOPLE = (
+    MadeUpPerson("00000000-0000-4000-8000-000000000001", "priya@accountable.example", "Priya Shah"),
+    MadeUpPerson("00000000-0000-4000-8000-000000000002", "sam@accountable.example", "Sam Okafor"),
+    MadeUpPerson("00000000-0000-4000-8000-000000000003", "lena@accountable.example", "Lena Ortiz"),
+    # No display name, so their records show the email and their initials come from it (R26).
+    MadeUpPerson("00000000-0000-4000-8000-000000000004", "jordan@accountable.example", None),
+)
+
+
+class Team:
+    """Which of the made-up people added and last changed each record (R25).
+
+    It has a random generator of its own, so choosing people leaves the rest of the sample data as
+    it was.
+    """
+
+    def __init__(self) -> None:
+        self.rng = random.Random(25)
+        self.ids = [person.id for person in MADE_UP_PEOPLE]
+
+    def stamps(self) -> dict[str, str]:
+        """Who added a record, and who last changed it: mostly the same person, sometimes not."""
+        added = self.rng.choice(self.ids)
+        changed = added if self.rng.random() < 0.7 else self.rng.choice(self.ids)
+        return {"created_by": added, "updated_by": changed}
+
 
 # (name, industry, notes). The first one in each industry is listed in the mockups.
 ORGANIZATIONS = [
@@ -356,17 +392,20 @@ def build(conn: Connection, today: date) -> dict[str, int]:
     order of these steps, and of the random calls inside each one.
     """
     rng = random.Random(2026)
-    org_ids = insert_organizations(conn)
+    team = Team()
+    conn.execute(insert(people), [person._asdict() for person in MADE_UP_PEOPLE])
+    org_ids = insert_organizations(conn, team)
     contact_rows = pick_contacts(rng)
     deal_rows = pick_deals(rng, today)
     # Contacts go in first, so deals can name their main contacts.
-    insert_contacts(conn, contact_rows, org_ids)
+    insert_contacts(conn, contact_rows, org_ids, team)
     status = pick_statuses(rng, [row["id"] for row in contact_rows])
     set_positions(deal_rows)
-    stage_changes = insert_deals(conn, rng, today, deal_rows, contact_rows, org_ids)
+    stage_changes = insert_deals(conn, rng, today, deal_rows, contact_rows, org_ids, team)
     became_customers = settle_statuses(conn, rng, today, deal_rows, status)
     manual = pick_follow_ups(rng, today, deal_rows, contact_rows)
     manual += pick_history(rng, today, deal_rows, contact_rows, MANUAL_ACTIVITIES - len(manual))
+    manual = [{**entry, **team.stamps()} for entry in manual]
     entries = stage_changes + became_customers + manual
     conn.execute(insert(activities), [{**EMPTY_ACTIVITY, **entry} for entry in entries])
     return {
@@ -384,14 +423,18 @@ def time_on(rng: random.Random, today: date, day: date) -> str:
     return local_time(day, rng.randint(8, 17), rng.choice(range(0, 60, 5)))
 
 
-def insert_organizations(conn: Connection) -> dict[str, int]:
+def insert_organizations(conn: Connection, team: Team) -> dict[str, int]:
     """Returns each organization's id by name."""
     org_ids: dict[str, int] = {}
     for name, industry, notes in ORGANIZATIONS:
         org_ids[name] = conn.execute(
             insert(organizations)
             .values(
-                name=name, website=f"https://{slug(name)}.example", industry=industry, notes=notes
+                name=name,
+                website=f"https://{slug(name)}.example",
+                industry=industry,
+                notes=notes,
+                **team.stamps(),
             )
             .returning(organizations.c.id)
         ).scalar_one()
@@ -400,15 +443,15 @@ def insert_organizations(conn: Connection) -> dict[str, int]:
 
 def pick_contacts(rng: random.Random) -> list[dict[str, Any]]:
     """Three people at most organizations, two at three of them, and three freelancers."""
-    people = [(first, last) for first in FIRST_NAMES for last in LAST_NAMES]
-    rng.shuffle(people)
+    names = [(first, last) for first in FIRST_NAMES for last in LAST_NAMES]
+    rng.shuffle(names)
     used = {n for named in NAMED_CONTACTS.values() for n, _ in named}
     contact_rows: list[dict[str, Any]] = []
     for index, (org_name, *_rest) in enumerate(ORGANIZATIONS):
         team = list(NAMED_CONTACTS.get(org_name, []))
         size = 2 if index in (2, 14, 23) else 3
         while len(team) < size:
-            first, last = people.pop()
+            first, last = names.pop()
             if f"{first} {last}" in used or any(first == n.split()[0] for n, _ in team):
                 continue
             used.add(f"{first} {last}")
@@ -514,7 +557,7 @@ def day_in_month(rng: random.Random, today: date, month_index: int) -> date:
 
 
 def insert_contacts(
-    conn: Connection, contact_rows: list[dict[str, Any]], org_ids: dict[str, int]
+    conn: Connection, contact_rows: list[dict[str, Any]], org_ids: dict[str, int], team: Team
 ) -> None:
     """Insert the contacts as leads, and note each one's id on its row."""
     for row in contact_rows:
@@ -528,6 +571,7 @@ def insert_contacts(
                 job_title=row["job_title"],
                 organization_id=org_ids[org_name] if org_name else None,
                 status="lead",
+                **team.stamps(),
             )
             .returning(contacts.c.id)
         ).scalar_one()
@@ -563,6 +607,7 @@ def insert_deals(
     deal_rows: list[dict[str, Any]],
     contact_rows: list[dict[str, Any]],
     org_ids: dict[str, int],
+    team: Team,
 ) -> list[dict[str, Any]]:
     """Insert the deals, most with a main contact from their organization.
 
@@ -583,6 +628,7 @@ def insert_deals(
         else:
             main = None
         row["main_contact_id"] = main
+        row["by"] = team.stamps()
         row["id"] = conn.execute(
             insert(deals)
             .values(
@@ -595,6 +641,7 @@ def insert_deals(
                 close_date=row["close_date"],
                 position=row["position"],
                 furthest_stage=row["furthest_stage"],
+                **row["by"],
             )
             .returning(deals.c.id)
         ).scalar_one()
@@ -604,14 +651,21 @@ def insert_deals(
 
 def stage_entries(rng: random.Random, today: date, deal: dict[str, Any]) -> list[dict[str, Any]]:
     """One entry for each move along the deal's path, spread evenly from when it was created to its
-    last move."""
+    last move.
+
+    Whoever added the deal moved it along, apart from its last move, which was by whoever last
+    changed it. Each entry is added by the person who made the move (R25).
+    """
     moves = list(pairwise(deal["path"]))
     gap = (deal["last_move"] - deal["created"]).days
     entries: list[dict[str, Any]] = []
     for step, (from_stage, to_stage) in enumerate(moves, start=1):
         day = deal["created"] + timedelta(days=gap * step // len(moves))
+        mover = deal["by"]["updated_by" if step == len(moves) else "created_by"]
         entries.append(
             {
+                "created_by": mover,
+                "updated_by": mover,
                 "kind": "stage_change",
                 "deal_id": deal["id"],
                 "description": f"Moved from {STAGE_NAMES[from_stage]} to {STAGE_NAMES[to_stage]}",
@@ -633,7 +687,8 @@ def settle_statuses(
     """Save each contact's status now that the deals are in. Returns the "became a customer" entries.
 
     A lead who is the main contact of a deal at proposal or negotiation is qualified. R6: every main
-    contact of a won deal is a customer, with the entry from their first win.
+    contact of a won deal is a customer, with the entry from their first win. Whoever moved that
+    deal to Won made them a customer, so they added the entry and last changed the contact (R25).
     """
     first_win: dict[int, dict[str, Any]] = {}
     for deal in deal_rows:
@@ -648,10 +703,14 @@ def settle_statuses(
             first_win[main] = deal
 
     entries: list[dict[str, Any]] = []
+    winner: dict[int, str] = {}
     for cid, deal in first_win.items():
         status[cid] = "customer"
+        winner[cid] = deal["by"]["updated_by"]
         entries.append(
             {
+                "created_by": winner[cid],
+                "updated_by": winner[cid],
                 "kind": "became_customer",
                 "contact_id": cid,
                 "description": f"Became a customer when {deal['name']} was won",
@@ -663,6 +722,12 @@ def settle_statuses(
         .where(contacts.c.id == bindparam("b_id"))
         .values(status=bindparam("b_status")),
         [{"b_id": cid, "b_status": s} for cid, s in status.items()],
+    )
+    conn.execute(
+        update(contacts)
+        .where(contacts.c.id == bindparam("b_id"))
+        .values(updated_by=bindparam("b_by")),
+        [{"b_id": cid, "b_by": person} for cid, person in winner.items()],
     )
     return entries
 
@@ -745,23 +810,22 @@ def day_during(rng: random.Random, today: date, deal: dict[str, Any]) -> date:
 
 
 def reset(engine: Engine, today: date) -> dict[str, int]:
-    """Drop and recreate the tables, then fill them, in one transaction.
+    """Drop every table, the migrations' record included, then run the migrations and fill the
+    tables, in one transaction.
 
     The transaction takes the write lock as it starts (BEGIN IMMEDIATE), as the app's saves do. With
     a plain BEGIN it reads which tables exist first, and a save the running app made in between
     failed the seed at once with "database is locked". Now that save and the seed take turns.
     """
-    with engine.connect() as conn:
-        conn.execution_options(**{WRITES: True})
-        with conn.begin():
-            metadata.drop_all(conn)
-            metadata.create_all(conn)
-            return build(conn, today)
+    with migrate.changing_tables(engine) as conn:
+        migrate.start_over(conn)
+        return build(conn, today)
 
 
 def main() -> None:
-    engine = make_engine(settings.db_path())
-    counts = reset(engine, settings.today())
+    setup = settings.local()
+    engine = make_engine(setup)
+    counts = reset(engine, settings.today(setup))
     engine.dispose()
     print(
         f"Sample data loaded: {counts['organizations']} organizations, {counts['contacts']} contacts, "

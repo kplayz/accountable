@@ -1,11 +1,13 @@
-"""Q5 and Q7: the root npm scripts work the same everywhere and keep the backend local."""
+"""Q5 and Q7: the root npm scripts work the same everywhere and keep the backend local, and 3.13:
+the commands that run it against Supabase, and Render's service."""
 
 import json
 import re
 
 from backend.settings import REPO_ROOT
 
-SCRIPTS = json.loads((REPO_ROOT / "package.json").read_text(encoding="utf-8"))["scripts"]
+PACKAGE = json.loads((REPO_ROOT / "package.json").read_text(encoding="utf-8"))
+SCRIPTS = PACKAGE["scripts"]
 
 
 def test_the_backend_listens_only_on_127_0_0_1():
@@ -13,6 +15,33 @@ def test_the_backend_listens_only_on_127_0_0_1():
     assert "0.0.0.0" not in json.dumps(SCRIPTS)
     config = (REPO_ROOT / "e2e" / "playwright.config.ts").read_text(encoding="utf-8")
     assert "--host 127.0.0.1" in config and "0.0.0.0" not in config
+    # live's address is in backend/serve.py, where --live means 127.0.0.1 (test_setups.py).
+    assert SCRIPTS["live"].endswith(" --live")
+
+
+def test_start_and_live_run_the_backend_against_supabase():
+    assert SCRIPTS["build"] == "npm run build -w frontend"
+    assert SCRIPTS["start"] == "uv run python -m backend.serve"
+    assert SCRIPTS["live"] == (
+        "npm run build && uv run --env-file .env python -m backend.serve --live"
+    )
+    assert "local" not in PACKAGE["description"]
+
+
+def test_render_builds_starts_and_checks_health_on_the_free_plan():
+    render = (REPO_ROOT / "render.yaml").read_text(encoding="utf-8")
+    assert "type: web" in render and "plan: free" in render
+    assert "buildCommand: npm ci && npm run build" in render
+    assert "startCommand: npm start" in render
+    assert "healthCheckPath: /api/health" in render
+    # The settings are entered in Render. The file names them and holds no values.
+    assert re.findall(r"- key: (\w+)\n\s+sync: false", render) == [
+        "DATABASE_URL",
+        "SUPABASE_URL",
+        "SUPABASE_PUBLISHABLE_KEY",
+        "TEAM_TIME_ZONE",
+    ]
+    assert "value:" not in render
 
 
 def test_no_script_sets_an_environment_variable_inline():

@@ -1,4 +1,5 @@
-"""The full-size data set in Q3: 500 organizations, 2,000 contacts, 1,000 deals, 10,000 activities.
+"""The full-size data set in Q3: 500 organizations, 2,000 contacts, 1,000 deals, 10,000 activities,
+each added and last changed by one of the seed's made-up people, as the sample data is.
 
 `uv run python -m backend.tests.fullsize` loads it into the database that ACCOUNTABLE_DB names,
 for the browser speed test. It refuses to touch data/accountable.db.
@@ -7,13 +8,15 @@ for the browser speed test. It refuses to touch data/accountable.db.
 import os
 import random
 import sys
+from dataclasses import replace
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
 from sqlalchemy import Connection, insert
 
-from backend import settings
-from backend.db import activities, contacts, deals, make_engine, metadata, organizations
+from backend import migrate, settings
+from backend.db import activities, contacts, deals, make_engine, organizations, people
+from backend.seed import MADE_UP_PEOPLE, Team
 
 ORGANIZATIONS = 500
 CONTACTS = 2_000
@@ -32,6 +35,8 @@ def stamp(day: date, hour: int) -> str:
 def build_fullsize(conn: Connection, today: date) -> None:
     """Bulk-insert the full-size data set into empty tables."""
     rng = random.Random(3)
+    team = Team()  # its own random generator, so the rest of the data is as it was
+    conn.execute(insert(people), [person._asdict() for person in MADE_UP_PEOPLE])
     conn.execute(
         insert(organizations),
         [
@@ -41,6 +46,7 @@ def build_fullsize(conn: Connection, today: date) -> None:
                 "website": f"https://org{i}.example",
                 "industry": f"Industry {i % 10}",
                 "notes": None,
+                **team.stamps(),
             }
             for i in range(1, ORGANIZATIONS + 1)
         ],
@@ -60,6 +66,7 @@ def build_fullsize(conn: Connection, today: date) -> None:
                 "job_title": "Manager",
                 "organization_id": org,
                 "status": rng.choice(["lead", "qualified", "customer"]),
+                **team.stamps(),
             }
         )
     conn.execute(insert(contacts), contact_rows)
@@ -82,6 +89,7 @@ def build_fullsize(conn: Connection, today: date) -> None:
                 "close_date": close,
                 "position": positions[stage],
                 "furthest_stage": "new" if stage == "lost" else stage,
+                **team.stamps(),
             }
         )
         positions[stage] += 1
@@ -103,16 +111,16 @@ def build_fullsize(conn: Connection, today: date) -> None:
                 "follow_up_done": bool(follow_up and follow_up < today - timedelta(days=7)),
                 "from_stage": None,
                 "to_stage": None,
+                **team.stamps(),
             }
         )
     conn.execute(insert(activities), activity_rows)
 
 
 def load(path: Path, today: date) -> None:
-    engine = make_engine(path)
-    with engine.begin() as conn:
-        metadata.drop_all(conn)
-        metadata.create_all(conn)
+    engine = make_engine(replace(settings.local(), database=path))
+    with migrate.changing_tables(engine) as conn:
+        migrate.start_over(conn)
         build_fullsize(conn, today)
     engine.dispose()
 
@@ -125,7 +133,7 @@ def main() -> None:
     path = settings.db_path()
     if path == settings.DEFAULT_DB.resolve():
         sys.exit("Refusing to fill data/accountable.db with the full-size test data.")
-    load(path, settings.today())
+    load(path, settings.today(settings.local()))
     print(
         f"Full-size data loaded: {ORGANIZATIONS} organizations, {CONTACTS} contacts, {DEALS} deals, "
         f"{ACTIVITIES} activities."

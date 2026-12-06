@@ -5,8 +5,9 @@ from typing import Any
 from fastapi import APIRouter, Response
 from sqlalchemy import Connection, Select, delete, insert, select, update
 
-from backend import rules, timeline
-from backend.db import Conn, contacts, deals, organizations, require
+from backend import rules, timeline, who
+from backend.auth import CurrentPerson
+from backend.db import Conn, added_by, changed_by, contacts, deals, organizations, require
 from backend.schemas import (
     DealImpact,
     DealIn,
@@ -25,7 +26,7 @@ _contact = contacts.alias("deal_contact")
 
 def deal_query() -> Select:
     """Deals with their organization's and main contact's names."""
-    return select(
+    query = select(
         deals.c.id,
         deals.c.name,
         deals.c.stage,
@@ -43,6 +44,7 @@ def deal_query() -> Select:
             _contact, deals.c.main_contact_id == _contact.c.id
         )
     )
+    return who.with_people(query, deals)
 
 
 def deal_out(row: Any) -> dict[str, Any]:
@@ -59,6 +61,7 @@ def deal_out(row: Any) -> dict[str, Any]:
         "close_date": row.close_date,
         "position": row.position,
         "furthest_stage": row.furthest_stage,
+        **who.stamps(row),
     }
 
 
@@ -92,7 +95,7 @@ def list_deals(conn: Conn) -> list[dict[str, Any]]:
 
 
 @router.post("/deals", status_code=201, response_model=DealOut)
-def create_deal(body: DealIn, conn: Conn) -> dict[str, Any]:
+def create_deal(body: DealIn, conn: Conn, person: CurrentPerson) -> dict[str, Any]:
     check_organization(conn, body.organization_id)
     check_main_contact(conn, body.main_contact_id, body.organization_id)
     deal_id = conn.execute(
@@ -107,12 +110,13 @@ def create_deal(body: DealIn, conn: Conn) -> dict[str, Any]:
             close_date=body.close_date,
             position=0,
             furthest_stage=rules.first_furthest(body.stage),
+            **added_by(person.id),
         )
         .returning(deals.c.id)
     ).scalar_one()
     rules.place(conn, deal_id, body.stage, "top")
     if body.stage == "won":
-        rules.make_customer(conn, body.main_contact_id, body.name)
+        rules.make_customer(conn, body.main_contact_id, body.name, person.id)
     return load_deal(conn, deal_id)
 
 
@@ -122,7 +126,7 @@ def get_deal(deal_id: int, conn: Conn) -> dict[str, Any]:
 
 
 @router.patch("/deals/{deal_id}", response_model=DealOut)
-def edit_deal(deal_id: int, body: DealPatch, conn: Conn) -> dict[str, Any]:
+def edit_deal(deal_id: int, body: DealPatch, conn: Conn, person: CurrentPerson) -> dict[str, Any]:
     """Applies R3, R5, R6, R10 and R11."""
     deal = require(conn, deals, deal_id, "Deal")
     data = body.model_dump(exclude_unset=True)
@@ -143,21 +147,25 @@ def edit_deal(deal_id: int, body: DealPatch, conn: Conn) -> dict[str, Any]:
     stage = data.get("stage", deal.stage)
     if stage == deal.stage and "probability" in data:
         values["probability"] = data["probability"]
-    conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
+    rules.save_changes(conn, deals, deal, values, person.id)
 
     if stage != deal.stage:
         current = require(conn, deals, deal_id, "Deal")
-        rules.change_stage(conn, current, stage, data.get("probability"))
+        rules.change_stage(conn, current, stage, person.id, data.get("probability"))
         rules.place(conn, deal_id, stage, "top")
     return load_deal(conn, deal_id)
 
 
 @router.post("/deals/{deal_id}/move", response_model=DealOut)
-def move_deal(deal_id: int, body: MoveIn, conn: Conn) -> dict[str, Any]:
-    """Puts the deal just above `before_id` in the column, or at the bottom when it's null."""
+def move_deal(deal_id: int, body: MoveIn, conn: Conn, person: CurrentPerson) -> dict[str, Any]:
+    """Puts the deal just above `before_id` in the column, or at the bottom when it's null.
+
+    Only this deal counts as changed, not the cards that shift to make room (R25).
+    """
     deal = require(conn, deals, deal_id, "Deal")
-    rules.change_stage(conn, deal, body.stage)
-    rules.place(conn, deal_id, body.stage, body.before_id)
+    rules.change_stage(conn, deal, body.stage, person.id)
+    if rules.place(conn, deal_id, body.stage, body.before_id):
+        conn.execute(update(deals).where(deals.c.id == deal_id).values(**changed_by(person.id)))
     return load_deal(conn, deal_id)
 
 
