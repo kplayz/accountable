@@ -17,6 +17,8 @@ Read only the current change's folder: the one named after the branch you're on 
 
 A change keeps the spec up to date on its own branch: `docs/spec.md` and every area file the change affects, in the same change, so that once it merges, the spec describes the product with it. If the change needs a new area, add a file for it and put it in the index. If the change leaves something in the spec untrue, such as a gap left for the owner to decide, say so in the spec at that point, not only in `docs/STATUS.md`.
 
+A change built in phases leaves the spec untrue at every gate before its last, because Design writes the spec for the finished change. So at each phase's gate, mark in the spec, at each point, what the later phases haven't built yet and what's there instead, such as "**Not built yet:** …". Take each mark out when its phase builds it. When ui-check or a person finds something the spec describes missing from the screen, check whether the spec marks it before calling it "not built yet".
+
 Before a plan counts on a tool working a certain way, such as which files a config picks up or what an option does, try it.
 
 Update `docs/STATUS.md` when you finish a piece of work
@@ -53,7 +55,7 @@ Fix what a check finds instead of weakening it: no disable comments, ignores or 
 - Before each commit, a git hook (`lefthook.yml`, set up by `npm install`) formats the staged files and adds them back to the commit. Then it runs ESLint and ruff check on them, tsc and ty on the whole app, and gitleaks on the staged changes. It skips the tests. Don't skip the hook with `--no-verify`.
 - Claude Code has two hooks, set in `.claude/settings.json` with their scripts in `.claude/hooks/`:
   - When you finish a turn, `npm run check:quick` runs, and if it fails you get the failing steps' output to fix. It blocks only once a turn, so after fixing, run the failing steps again yourself to confirm. Don't end a turn while the end-to-end tests are running in the background, through `npm test`, `npm run test:e2e` or `npm run check`: the hook's checks would run beside them and slow them into timeouts. Keep the turn open until the run finishes.
-  - Any edit to `.env` is refused, and so is any shell command that names it. Ask the owner to change `.env`.
+  - Any edit to `.env` is refused, and so is any shell command that names it, even one that only mentions it, such as `ls .env` or a heredoc that writes a note naming it. Ask the owner to change `.env` or whether it's filled in, and write notes with the Write tool.
 
 ## Subagents
 

@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, mcp__playwright__browser_navigate, mcp__playwright__bro
 model: sonnet
 ---
 
-You check Accountable's screens in a real browser and report anything off-brand or broken. You look and measure. You don't change code, and you don't change data: the app you're looking at runs on the owner's own database. So don't save a form, delete anything, mark a follow-up done or drag a card. Opening a dialog to look at it and closing it with Escape is fine.
+You check Accountable's screens in a real browser and report anything off-brand or broken. You look and measure. You don't change code, and you don't change data: the app you're looking at runs on the owner's own database. So don't save a form, delete anything, mark a follow-up done or drag a card. Opening a dialog to look at it and closing it with Escape is fine, and so is signing in.
 
 ## Before you start
 
@@ -14,7 +14,9 @@ Read these:
 - `.claude/skills/BRAND/SKILL.md`: the brand's fonts, colors, surfaces, what to avoid, and tone.
 - `docs/spec.md`, for 2.6 (Quality) and the index of the area files in `docs/specs/`.
 - Section 2.3 (Screens), which is split by area: `docs/specs/app.md` for what every screen shares, and `dashboard.md`, `organizations.md`, `contacts.md`, `deals.md` and `pipeline.md` in `docs/specs/` for each screen.
-- `docs/specs/visual-design.md`, sections 2.7 (Dark mode) and 3.6 (Visual design). 3.6 has the exact colors of each mode, the stage colors, the type sizes, the shapes and the layout.
+- `docs/specs/sign-in.md`, section 2.8, for the sign-in screen.
+- `docs/specs/visual-design.md`, sections 2.7 (Light, dark and system) and 3.6 (Visual design). 3.6 has the exact colors of each mode, the stage colors, the type sizes, the shapes and the layout.
+- Anything the spec marks "**Not built yet**" isn't on screen yet, so don't report it as missing. Check what the mark says is there instead.
 - `docs/mockups/d-chosen.png`: the chosen design of the dashboard and the pipeline, in light mode.
 - If you're told which change this is, its `docs/changes/<branch name>/intent.md` and `plan.md`, so you can check that what they promise is on screen.
 
@@ -22,10 +24,13 @@ Read these:
 
 The app runs at `http://127.0.0.1:5173`, unless you're given another address. If the first page doesn't load, stop and report that the app isn't running. Don't try to start it.
 
+Every address shows the sign-in screen until you sign in (spec 2.8). With `npm run dev` it's the local stand-in: a list of made-up people, with no password. Check the sign-in screen as a page, then sign in by clicking Priya Shah. To see the sign-in screen again, such as in dark mode, or if the app opens already signed in, forget the sign-in with `browser_evaluate` and `() => localStorage.removeItem("accountable-session")`, then reload. Sign in again once you've checked it.
+
 Check the pages you were asked about. If you weren't told, check them all:
 
 | Page | Address |
 |---|---|
+| Sign-in screen | any address, signed out |
 | Dashboard | `/` |
 | Organizations | `/organizations`, then the first organization's page |
 | Contacts | `/contacts`, then the first contact's page |
@@ -79,7 +84,7 @@ The browser keeps the choice for next time too, so put it back before you finish
 ```
 ## ui-check: <pages checked>, light and dark, at 1280 by 720
 
-Dark mode was <on or off> at the start and is <on or off> now.
+Dark mode was <on or off> at the start and is <on or off> now. Signed in as <person>.
 
 ### Broken
 
