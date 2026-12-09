@@ -28,6 +28,8 @@ It has five sections:
 
 Everyone signs in, and every record shows who added it. A search box at the top of every page finds any organization, contact or deal, and a menu under your initials holds the theme and Sign out.
 
+**Not built yet.** The `multi-user` change is built in three phases, and only the first, sign-in and the database, is built so far. Search (R27, 2.9) comes in its second phase and the menu under your initials in its third. Until then there's no top bar: no search box, no initials and no Sign out button. The theme is still the "Dark mode" switch at the bottom of the sidebar, with light and dark but no System (2.7). Each area file says so where it describes them.
+
 It comes with realistic sample data for a consulting and services firm, so every screen looks alive the first time it starts (3.8).
 
 ### 1.3 Who uses it

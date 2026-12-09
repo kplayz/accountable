@@ -58,6 +58,7 @@ Supabase's free plan pauses a project after a week with no use. While it's pause
 - Health check: `/api/health`, which needs no sign-in.
 - `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `TEAM_TIME_ZONE` are entered in Render's dashboard. The file names them, with `sync: false`, and never holds their values.
 - The service answers at its onrender.com address, over HTTPS.
+- **Until the menu is built,** in Phase 3 of the `multi-user` change, there's no Sign out on screen, so a sign-in stays in that browser (2.8). Sign in on Render only on a computer of your own.
 - Render builds from a GitHub repository that the owner's Render account can reach, and deploys each push to its branch.
 - On the free plan, the service stops after 15 minutes without a visit, and the next visit waits about a minute while it starts again (Q3).
 

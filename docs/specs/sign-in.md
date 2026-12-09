@@ -46,11 +46,15 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 - Everything the app had loaded is cleared from the page, so the next person to sign in on that browser sees none of it.
 - The theme stays as it was chosen.
 
+**Not built yet:** Sign out is in the menu under your initials, which comes in Phase 3 of the `multi-user` change. Until then there's no way to sign out on screen. A sign-in lasts in that browser until it ends some other way, as above, or until the browser's data for the site is cleared. So on Render, sign in only on a computer of your own (3.13).
+
 **Your initials**
 
 - The top bar shows your initials in a circle: the first letters of the first and last words of your name, such as "PS" for Priya Shah, or one letter for a name of one word.
 - With no name set, they're the first two letters of your email, such as "JO" for jordan@accountable.example.
 - Initials are always capitals. The circle's accessible name is "Account menu for" and your name.
+
+**Not built yet:** the initials come with the menu in Phase 3 of the `multi-user` change, so they don't show anywhere so far. `/api/me` already sends the name and email they're made from (3.4).
 
 ## 3.12 Sign-in, built
 

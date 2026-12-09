@@ -2,6 +2,8 @@
 
 Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has the summary, what holds in every area, and the index. Numbers such as 2.3 and R12 are the spec's own, so they're the same in every file. Section 2.2 is split by area, and this file has the part about search.
 
+**Not built yet:** nothing in this file is built so far. There's no search box and no `GET /api/search`. Search comes in Phase 2 of the `multi-user` change, once the owner has checked how Supabase's `lower()` treats accented letters (step 2.0 of its plan).
+
 ## 2.2 Rules
 
 **Search**

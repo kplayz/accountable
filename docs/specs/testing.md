@@ -4,6 +4,8 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 
 ## 3.10 Testing
 
+**Not built yet:** the tests below of search (R27, 2.9), the top bar, the menu, Sign out and the System theme come with those, in Phases 2 and 3 of the `multi-user` change. Until then the theme's tests are of the sidebar's "Dark mode" switch: `ThemeToggle.test.tsx`, `savedMode.test.tsx` for the script in `index.html`, and `e2e/dark-mode.spec.ts`, whose no-flash test covers a saved `dark`. `e2e/sign-in.spec.ts` covers signing in and staying signed in, but not signing out.
+
 - **Vitest** covers:
   - the functions in `src/lib`: money format, dates, late, the 30-day window, board figures and moves, stage probabilities, search, websites, the form schemas, the dashboard's wording and initials (2.8)
   - the confirm-delete wording, the status filter, the data table, the activity form, and when the close date question appears and what it says

@@ -214,6 +214,11 @@ The MVP went through Build, Test and Deploy and is on `main`. The entries below 
     - The `npm run live` check (plan step 1.3): on the first start, Supabase gets its tables and the sample data. Sign in as the person added at step 1.0, see the sample data with the made-up people as who added it, add a record and see your own name on it. It also confirms two things no test can reach: that Supabase's key set can be fetched without a key, and that signing in works with only the `apikey` header sent to Supabase.
     - Pushing the branch to Render and signing in there. The first deploy shows whether Render's Node runtime has uv and Python 3.12 (Risk 11). Spec 3.13 says so.
     - `test_speed.py` times one request after a warm-up, so it can fail when the computer is busy: one run took 337ms for contacts against the 300ms budget. Part 1 suggested taking the best of three tries, and left it to the owner. Spec 3.10 says so.
+  - Review at the gate, by the `reviewer` subagent, against `main`:
+    - Two Important findings, both fixed in the spec. It described search, the top bar, the menu under your initials, Sign out and the System theme as built, though Phase 1 builds none of them. `spec.md` and every area file that describes them now say "Not built yet" at that point, with what's there instead. Spec 2.8 and 3.13 say to sign in on Render only on a computer of your own until Sign out is built, since nothing on screen signs out. Spec 3.9 says `ui-check.md` doesn't sign in yet.
+    - The latest commit's message, "Build: sign-in, search and the user menu", names more than Phase 1 built. It's left for the owner.
+    - A nit, not fixed: `auth.py` keeps its lock while it fetches Supabase's keys, so during an outage at Supabase's key address, signed-in requests can wait up to 5 seconds about every 30.
+    - A second nit, that no test sends `created_by` in a request to check it's ignored, was wrong: `test_who.py`'s `test_a_request_cant_say_who_added_or_changed_a_record_or_when` does, for all four kinds of record, on adding and on editing.
 
 ## Install and run
 

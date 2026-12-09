@@ -36,7 +36,7 @@ Section 3.13 says which command runs which, and with what settings.
   - On both, any transaction opened as a write (`db.WRITES`) takes the lock: a save, `npm run seed`, the migrations as the backend starts, and adding or updating a person from their token (3.12). So two copies of the app starting at once take turns, and the second finds no migration left to run.
 - Foreign keys: every SQLite connection switches them on (`PRAGMA foreign_keys = ON`), so the database enforces the deletes in 3.3. Postgres always enforces them.
 - **One app, two databases.** The same code runs on SQLite and on Postgres, through SQLAlchemy Core with no raw SQL in its queries. Where the two differ, the backend handles both, and the API answers the same:
-  - comparing text whatever its case, for search (R27): SQLite's own case folding covers only A to Z
+  - comparing text whatever its case, for search (R27): SQLite's own case folding covers only A to Z. **Not built yet:** this comes with search, in Phase 2 of the `multi-user` change
   - how saves take turns, above
   - how times and true or false are stored
   - Postgres-only steps, such as turning on row level security (Q10), which run only on Postgres
@@ -97,3 +97,5 @@ docs/
   IMPROVE.md          improving the harness at Deploy, before the merge
   TECH_STACK.md       the stack
 ```
+
+**Not built yet:** `backend/api/search.py`, and in `frontend/src/app/` the top bar, search and the menu, come in Phases 2 and 3 of the `multi-user` change, and `initials` in `src/lib/` with the menu in Phase 3. Until then `src/app/` also has `ThemeToggle`, the sidebar's "Dark mode" switch, and `src/lib/search.ts` is only the tables' own filter (2.4).

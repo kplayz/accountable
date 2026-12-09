@@ -47,6 +47,7 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 - The choice is saved in the browser's `localStorage` under `accountable-theme`, as `light`, `dark` or `system`. A missing or unknown value, or storage that can't be read, means system, with nothing in the console. A `light` or `dark` saved before this change keeps working.
 - System reads the device's setting through `prefers-color-scheme`, and listens for it to change, so the page follows the device at once while it's open.
 - A few lines of script in `index.html` read the saved choice, and the device's setting for system, and set the class before the page draws, so a reload in dark mode doesn't flash light first. The menu sets the class and saves the choice.
+- **Not built yet:** the menu and System come in Phase 3 of the `multi-user` change. Until then `ThemeToggle`, the "Dark mode" switch at the bottom of the sidebar, sets the class and saves `light` or `dark`. The script in `index.html` turns dark mode on only for a saved `dark`, and nothing follows the device's setting.
 
 **Shared pieces.**
 - `DataTable` and one record dialog per kind of record (`OrganizationDialog`, `ContactDialog`, `DealDialog`), used for both adding and editing.
@@ -55,6 +56,6 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 - `RecordLink`, which every record name goes through, and `RecordPicker`, the searchable picker for an organization or contact.
 - `StatusFilter`, `StagePill`, `StatusPill`, `LateLabel`, `Money` and `DateText`.
 - `Panel`, `PageHeader`, `EmptyState` and `QueryState`, which shows the loading failure above. `QueryStateWithToday` does the same and also waits for today from `/api/me`.
-- `TopBar`, which holds `Search`, the search box and its list, and `UserMenu`, the menu under your initials with the theme and Sign out.
+- `TopBar`, which holds `Search`, the search box and its list, and `UserMenu`, the menu under your initials with the theme and Sign out. **Not built yet:** `TopBar` and `Search` come in Phase 2 of the `multi-user` change, and `UserMenu` in Phase 3. `signOut()` in `src/api/session.ts` is built, but no button calls it yet.
 - `SessionGate`, which shows the sign-in screen or the app, and `SignInScreen`, in its Supabase and local stand-in forms.
 - `AddedBy`, the lines under a record page's details that say who added the record and who last changed it (2.3).

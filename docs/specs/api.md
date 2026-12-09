@@ -22,7 +22,7 @@ All routes are under `/api` and use JSON.
 | `GET /sign-in-settings` | no sign-in. Which sign-in screen to show (2.8). Against Supabase: `{ "kind": "supabase", "url", "publishable_key" }`. With the local stand-in: `{ "kind": "local", "people": [{ "id", "name", "email" }] }`, the made-up people, where `name` is null for a person with no display name |
 | `POST /local/sign-in` | no sign-in, and only with the local stand-in: it doesn't exist against Supabase. Body `{ "person_id" }`, one of the made-up people. Answers `{ "token" }`, a token for them (3.12). Any other id gets 422 with "Choose one of the made-up people." |
 | `GET /me` | the signed-in person, `{ "id", "name", "email" }`, and `today`, the date the backend counts as today (R24). `name` is the display name, or null when there's none, so the menu can tell no name from a name and take the initials from the email (2.8) |
-| `GET /search?q=` | R27, for the top bar's search (2.9): `organizations`, `contacts` and `deals`, each with its first 5 matches in order and `total`, how many matched in all. Each match has its `id`, `name` and the detail the list shows. An empty `q` gets empty groups |
+| `GET /search?q=` | R27, for the top bar's search (2.9): `organizations`, `contacts` and `deals`, each with its first 5 matches in order and `total`, how many matched in all. Each match has its `id`, `name` and the detail the list shows. An empty `q` gets empty groups. **Not built yet:** this route doesn't exist so far. It comes in Phase 2 of the `multi-user` change |
 | `GET /organizations` | all organizations, with numbers of contacts and open deals |
 | `POST /organizations` | adds one |
 | `GET /organizations/{id}` | one organization, with its contacts and deals |
