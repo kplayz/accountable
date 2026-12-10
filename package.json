@@ -6,9 +6,10 @@
     "frontend"
   ],
   "engines": {
-    "node": "24.x"
+    "node": ">=24"
   },
   "scripts": {
+    "postinstall": "uv sync",
     "dev": "concurrently --kill-others --names api,web \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "uv run uvicorn backend.main:app --host 127.0.0.1 --port 8000",
     "dev:web": "wait-on http-get://127.0.0.1:8000/api/health && npm run dev -w frontend -- --open",
