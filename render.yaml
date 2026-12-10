@@ -1,15 +1,19 @@
-# The Render web service (3.13): one service on the free plan. The backend serves the built frontend
-# and the API, and brings the database up to date as it starts.
 services:
   - type: web
     name: accountable
-    runtime: node
+    runtime: python
     plan: free
-    # npm ci also installs the Python packages (its postinstall runs uv sync).
-    buildCommand: npm ci && npm run build
-    startCommand: npm start
+
+    buildCommand: |
+      pip install uv
+      uv sync
+      npm ci
+      npm run build
+
+    startCommand: uv run python -m backend.serve
+
     healthCheckPath: /api/health
-    # Entered in Render's dashboard. This file names them and never holds their values.
+
     envVars:
       - key: DATABASE_URL
         sync: false
