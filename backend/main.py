@@ -76,18 +76,21 @@ def serve_frontend(app: FastAPI, dist: Path) -> None:
     """The built frontend (3.13): each file at its own address, and index.html for any other
     address, so the frontend's router shows the page or "Page not found". An /api/... address
     that isn't a route gets a JSON 404 instead."""
-    root = dist.resolve()
-    index = root / "index.html"
+    index = dist / "index.html"
     if not index.is_file():
         raise RuntimeError(f"There's no built frontend in {dist}. Run `npm run build` first.")
+    # The built files, listed once here, so an address is looked up in this list and never on disk.
+    # Joined to dist, an address could lead out of it through "..", and on Windows a network path
+    # such as \\host\share replaces dist altogether: just checking for the file connects to that
+    # host and offers it the user's Windows login.
+    built = {file.relative_to(dist).as_posix(): file for file in dist.rglob("*") if file.is_file()}
 
     @app.get("/{path:path}", include_in_schema=False)
     def frontend(path: str) -> FileResponse:
         if path == "api" or path.startswith("api/"):
             raise HTTPException(status_code=404)
-        file = (root / path).resolve()
-        # A path that leads out of dist, such as through "..", gets index.html like any other.
-        if path and file.is_relative_to(root) and file.is_file():
+        file = built.get(path)
+        if file:
             return FileResponse(file, media_type=MEDIA_TYPES.get(file.suffix))
         # A new build changes index.html, so the browser checks for a new one each time.
         return FileResponse(index, headers={"Cache-Control": "no-cache"})

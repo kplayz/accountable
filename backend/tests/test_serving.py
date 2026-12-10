@@ -1,6 +1,7 @@
 """3.13: against Supabase, the backend serves the built frontend as well as the API, so the app is
 one web service with one address."""
 
+import os
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
@@ -104,6 +105,41 @@ def test_no_file_is_served_by_its_full_path(served, dist):
     secret = dist.parent / "secret.txt"
     assert served.get("/" + quote(str(secret))).text == INDEX
     assert served.get("/" + quote(secret.as_posix())).text == INDEX
+
+
+NETWORK_HOST = "attacker.invalid"
+
+
+@pytest.fixture
+def network_lookups(monkeypatch) -> list[str]:
+    """Every path naming NETWORK_HOST that's looked up on disk, to check whether it's a file or
+    where it leads. Each is refused instead of looked up, so a failing test reaches no network."""
+    looked_up: list[str] = []
+
+    def guarded(look_up):
+        def guarding(path, *args, **kwargs):
+            if NETWORK_HOST in str(path):
+                looked_up.append(str(path))
+                raise FileNotFoundError(path)
+            return look_up(path, *args, **kwargs)
+
+        return guarding
+
+    for module, name in ((os, "stat"), (os, "lstat"), (os.path, "realpath")):
+        monkeypatch.setattr(module, name, guarded(getattr(module, name)))
+    return looked_up
+
+
+@pytest.mark.parametrize(
+    "address",
+    [f"/%5C%5C{NETWORK_HOST}%5Cshare%5Cx", f"/%2F%2F{NETWORK_HOST}%2Fshare%2Fx"],
+)
+def test_a_network_path_in_the_address_is_never_looked_up(served, network_lookups, address):
+    """On Windows, looking up \\\\host\\share connects to that host and offers it the user's Windows
+    login. No sign-in is needed for the page, so any web page could send the browser to such an
+    address while `npm run live` runs."""
+    assert served.get(address).text == INDEX
+    assert network_lookups == []
 
 
 def test_without_a_built_frontend_the_start_stops_and_says_to_build_it(engine, tmp_path):

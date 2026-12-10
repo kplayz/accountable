@@ -1,9 +1,10 @@
-import { renderHook, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
-import { queryClient } from "@/api/client";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { api, queryClient } from "@/api/client";
 import { madeUpPeople, mockApi, supabase } from "@/test/api";
 import {
   accessToken,
+  readSavedSignIn,
   SESSION_KEY,
   signInAs,
   signInRefused,
@@ -161,5 +162,64 @@ describe("Supabase Auth", () => {
     expect(calls.map((c) => `${c.method} ${c.path}`)).toContain(supabase.signOut);
     expect(await accessToken()).toBeNull();
     expect(queryClient.getQueryCache().getAll()).toEqual([]);
+  });
+
+  describe("while Supabase can't be reached to renew the sign-in", () => {
+    afterEach(() => vi.useRealTimers());
+
+    /** Signs in, then moves the clock past the token's hour, with Supabase out of reach. */
+    async function signInThenLoseSupabase() {
+      mockApi({
+        "GET /sign-in-settings": supabase.settings,
+        [supabase.signIn]: supabase.signedIn(),
+      });
+      const session = await readSession();
+      await signInWithPassword("owner@example.com", "hunter22");
+      await waitFor(() => expect(session.current.status).toBe("signed-in"));
+      vi.useFakeTimers({ now: Date.now() + 90 * 60_000 });
+      const calls = mockApi({
+        "GET /sign-in-settings": supabase.settings,
+        "GET /deals": Response.json({ detail: "Sign in to continue." }, { status: 401 }),
+        [supabase.renew]: () => Promise.reject(new TypeError("Failed to fetch")),
+      });
+      return { session, calls };
+    }
+
+    /** Supabase answers again, once auth-js's minute of not retrying a failed renewal is up. */
+    async function supabaseIsBack() {
+      mockApi({
+        "GET /sign-in-settings": supabase.settings,
+        "GET /deals": [],
+        [supabase.renew]: { ...supabase.signedIn(), access_token: "renewed-token" },
+      });
+      await vi.advanceTimersByTimeAsync(60_000);
+    }
+
+    it("a request fails as it does offline, and the sign-in carries on once Supabase answers", async () => {
+      const { session, calls } = await signInThenLoseSupabase();
+      const request = api("/deals").catch((error: unknown) => error);
+      await vi.advanceTimersByTimeAsync(30_000); // auth-js tries to renew for up to 30 seconds
+      expect(await request).toMatchObject({ status: 0 });
+      expect(calls.map((c) => c.path)).not.toContain("/deals"); // never sent without its token
+      expect(session.current.status).toBe("signed-in");
+
+      await supabaseIsBack();
+      expect(await api("/deals")).toEqual([]);
+      expect(await accessToken()).toBe("renewed-token");
+    });
+
+    it("a page loaded meanwhile says it can't reach Accountable, and Try again carries on", async () => {
+      const { session } = await signInThenLoseSupabase();
+      await act(async () => {
+        const reload = readSavedSignIn();
+        await vi.advanceTimersByTimeAsync(30_000);
+        await reload;
+      });
+      expect(session.current).toEqual({ status: "unreachable" });
+
+      await supabaseIsBack();
+      await act(() => readSavedSignIn());
+      expect(session.current).toEqual({ status: "signed-in" });
+    });
   });
 });

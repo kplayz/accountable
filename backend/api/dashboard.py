@@ -4,13 +4,17 @@ from datetime import date, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Request
-from sqlalchemy import and_, case, func, or_, select
+from sqlalchemy import BigInteger, and_, case, cast, func, or_, select
 
 from backend import rules, settings, timeline
 from backend.db import Conn, activities, deals
 from backend.schemas import Dashboard
 
 router = APIRouter(tags=["dashboard"])
+
+# Value x probability for expected revenue, in BIGINT: Postgres multiplies two INTEGERs as an
+# INTEGER, which stops at 2,147,483,647, and a $100,000,000 deal at 100% is 10,000,000,000.
+WEIGHTED_VALUE = cast(deals.c.value, BigInteger) * deals.c.probability
 
 
 def add_months(day: date, months: int) -> date:
@@ -38,7 +42,7 @@ def dashboard(request: Request, conn: Conn) -> dict[str, Any]:
         select(
             func.coalesce(func.sum(deals.c.value), 0),
             func.count(),
-            func.coalesce(func.sum(deals.c.value * deals.c.probability), 0),
+            func.coalesce(func.sum(WEIGHTED_VALUE), 0),
         ).where(is_open)
     ).one()
 

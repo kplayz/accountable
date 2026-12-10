@@ -68,6 +68,7 @@ Supabase's free plan pauses a project after a week with no use. While it's pause
 
 - `/api/...` routes as before (3.4). An `/api/...` address that isn't a route gets a JSON 404, or 405 for a request other than GET, once signed in.
 - The built files, such as scripts, styles and fonts, at their own addresses, with their media types listed in the backend rather than taken from the computer's own list, which can have none for `.woff2`.
-- The frontend's `index.html` for any other address, so its router shows the page, or "Page not found" (2.3). It's sent with `Cache-Control: no-cache`, so the browser checks for a new build each time. No address reaches a file outside `frontend/dist`.
+- The frontend's `index.html` for any other address, so its router shows the page, or "Page not found" (2.3). It's sent with `Cache-Control: no-cache`, so the browser checks for a new build each time.
+- The backend lists the built files once, as it starts, and looks each address up in that list, never on disk. So no address reaches a file outside `frontend/dist`, and on Windows an address such as `/%5C%5Chost%5Cshare` can't make the backend connect to a network share and offer it the Windows login. A new build shows after a restart, which `npm run live` and each deploy to Render do anyway.
 - FastAPI's `/docs`, `/redoc` and `/openapi.json` are off, so those addresses get `index.html` too (3.4).
 - If there's no build, the backend stops as it starts, with "Run `npm run build` first".

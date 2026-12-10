@@ -42,12 +42,15 @@ export async function api<T>(
   options: { method?: string; body?: unknown; signal?: AbortSignal } = {},
 ): Promise<T> {
   const { method = "GET", body, signal } = options;
-  const token = await accessToken();
-  const headers: Record<string, string> = {};
-  if (token) headers.Authorization = `Bearer ${token}`;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  let token: string | null;
   let response: Response;
   try {
+    // In here, so when Supabase can't be reached to renew the token, the request fails as it does
+    // offline, and the sign-in stays (2.8).
+    token = await accessToken();
+    const headers: Record<string, string> = {};
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (body !== undefined) headers["Content-Type"] = "application/json";
     response = await fetch(`/api${path}`, {
       method,
       signal,

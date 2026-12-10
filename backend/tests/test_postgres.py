@@ -9,6 +9,7 @@ from sqlalchemy.dialects import postgresql
 from sqlalchemy.pool import QueuePool
 
 from backend import migrate, settings
+from backend.api.dashboard import WEIGHTED_VALUE
 from backend.db import WRITE_LOCK, WRITES, make_engine, metadata, take_the_write_lock
 from backend.settings import Setup
 
@@ -47,6 +48,13 @@ def test_the_new_columns_are_added_in_place_on_postgres(postgres_sql):
 def test_the_write_lock_is_an_advisory_lock_that_ends_with_its_transaction():
     sql = WRITE_LOCK.compile(dialect=postgresql.dialect(), compile_kwargs={"literal_binds": True})
     assert str(sql).startswith(f"SELECT pg_advisory_xact_lock({LOCK_ID})")
+
+
+def test_expected_revenue_multiplies_in_bigint_so_a_large_deal_cant_overflow():
+    """A $100,000,000 deal at 100% is 10,000,000,000, past what a Postgres INTEGER holds, so
+    value x probability as two INTEGERs would fail the whole dashboard. SQLite never overflows."""
+    sql = str(WEIGHTED_VALUE.compile(dialect=postgresql.dialect()))
+    assert sql == "CAST(deals.value AS BIGINT) * deals.probability"
 
 
 def test_the_postgres_engine_is_small_and_takes_the_write_lock_as_a_transaction_begins():

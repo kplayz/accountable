@@ -35,4 +35,4 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 | Follow-ups | R22: overdue ones oldest first, then coming up ones soonest first |
 | Recent activity | the latest 10 timeline entries by "when" |
 
-Expected revenue is worked out in the backend for the dashboard and in the frontend for the board. Both round once, on the total, so the two always agree.
+Expected revenue is worked out in the backend for the dashboard and in the frontend for the board. Both round once, on the total, so the two always agree. The backend multiplies value by probability as a 64-bit number, because on Postgres two 32-bit columns multiply as 32 bits, which stop at 2,147,483,647: a $30,000,000 deal at 75% would stop the whole dashboard loading.

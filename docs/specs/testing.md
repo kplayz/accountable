@@ -13,6 +13,7 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
   - the script in `index.html`, run from the file itself: dark for a saved `dark`, light for `light`, and for `system`, nothing saved, an unknown value or storage that can't be read, the device's setting, dark or light. It reads back what the menu saved
   - both sign-in screens: Supabase's form signs in, says "Wrong email or password." for a refused password and "Couldn't sign in…" for any other failure, and can't be sent twice; the stand-in lists the made-up people and signs in as the one clicked
   - staying signed in, signing out, and a 401 from any request: each ends on the sign-in screen, and signing out leaves no loaded data behind
+  - Supabase out of reach when the sign-in needs renewing: a request fails as offline and isn't sent without its token, a page loaded meanwhile says Accountable couldn't be reached, and the same sign-in carries on once Supabase answers. auth-js's retries and its minute before trying a failed renewal again run on Vitest's fake clock
   - the search box: the list for what's typed, its groups and totals, the keyboard, Ctrl+K, nothing found, a failed search, and a late answer for older text being ignored
   - the "Added by" and "Last changed by" lines, with and without a person
   - late labels, the 30-day window and follow-ups using the backend's today, not the browser's
@@ -32,9 +33,9 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
   - Supabase's tokens, checked against keys the tests make and serve in place of Supabase's published ones, with no network. That includes a token signed with a key the backend doesn't have yet
   - the setups (3.13): the local setup ignores Supabase settings in the environment, the Supabase setup refuses to start with any of them missing and doesn't print their values, nothing but `npm run live` reads `.env`, `npm run seed` never uses `DATABASE_URL`, and the stand-in's sign-in route doesn't exist against Supabase
   - migrations: a new database, and one made before this change, which keeps its data and gains the new tables and columns
-  - the Postgres-only steps, such as the save lock and row level security, checked as the SQL they'd send, without a Postgres server
+  - the Postgres-only steps, such as the save lock, row level security and expected revenue multiplied as a 64-bit number, checked as the SQL they'd send, without a Postgres server
   - "today" in `TEAM_TIME_ZONE` and without it (R24)
-  - serving the built frontend: the files, `index.html` for any other address, and a JSON 404 for an unknown `/api/...` address
+  - serving the built frontend: the files, `index.html` for any other address, and a JSON 404 for an unknown `/api/...` address. An address that's a network path, such as `\\host\share`, is never looked up on disk: the test refuses any such lookup, so a failing run reaches no network
   - the dashboard figures for a small hand-made data set
   - delete counts and cascades
   - validation errors

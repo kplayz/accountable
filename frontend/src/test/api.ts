@@ -75,6 +75,7 @@ export const supabase = {
   url: SUPABASE_URL,
   settings: { kind: "supabase", url: SUPABASE_URL, publishable_key: "sb_publishable_test" },
   signIn: `POST ${SUPABASE_URL}/auth/v1/token?grant_type=password`,
+  renew: `POST ${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,
   signOut: `POST ${SUPABASE_URL}/auth/v1/logout?scope=local`,
 
   /** Supabase's answer to a good email and password. */

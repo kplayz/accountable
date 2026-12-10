@@ -24,7 +24,7 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 
 - Signed out, every address shows the sign-in screen instead of the page, with no sidebar or top bar. Once signed in, the page that was asked for shows.
 - The screen is one panel in the middle of the page: the wordmark "Accountable", the heading "Sign in", then the form. It follows the theme saved in the browser (2.7).
-- If the backend can't be reached to find out which sign-in to show, the panel says "Couldn't reach Accountable. Check that it's running, then try again." with a Try again button.
+- If the backend can't be reached to find out which sign-in to show, or Supabase can't be reached to renew a saved sign-in, the panel says "Couldn't reach Accountable. Check that it's running, then try again." with a Try again button. A saved sign-in stays saved, so Try again carries on with it once both answer.
 - **On Render and with `npm run live`**, the form has Email and Password fields and a "Sign in" button.
   - An empty field says "Enter your email." or "Enter your password." under it, and nothing is sent.
   - A wrong email or password shows "Wrong email or password." under the fields. The email stays filled in, and the password is cleared.
@@ -37,6 +37,7 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 **Staying signed in**
 
 - A sign-in lasts in that browser, through refreshes and restarts, until Sign out. Supabase renews it in the background.
+- If Supabase can't be reached when the sign-in needs renewing, because of no internet connection or an outage at Supabase, the sign-in isn't ended. Requests fail as they do offline, and once Supabase answers again the sign-in carries on, with nothing to type again.
 - If a sign-in ends some other way, such as when its renewal is refused, the next request is refused (Q9) and the sign-in screen shows. Anything typed and not yet saved is lost. After signing in again, the same page shows.
 - A person removed in Supabase can keep using the app until their current sign-in runs out, within the hour, because the backend checks tokens itself (3.12).
 
