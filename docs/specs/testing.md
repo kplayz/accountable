@@ -4,7 +4,7 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 
 ## 3.10 Testing
 
-**Not built yet:** the tests below of search (R27, 2.9), the top bar, the menu, Sign out and the System theme come with those, in Phases 2 and 3 of the `multi-user` change. Until then the theme's tests are of the sidebar's "Dark mode" switch: `ThemeToggle.test.tsx`, `savedMode.test.tsx` for the script in `index.html`, and `e2e/dark-mode.spec.ts`, whose no-flash test covers a saved `dark`. `e2e/sign-in.spec.ts` covers signing in and staying signed in, but not signing out.
+**Not built yet:** the tests below of search (R27, 2.9), the menu, Sign out and the System theme come with those, in Phases 2 and 3 of the `multi-user` change. Until then the theme's tests are of the sidebar's "Dark mode" switch: `ThemeToggle.test.tsx`, `savedMode.test.tsx` for the script in `index.html`, and `e2e/dark-mode.spec.ts`, whose no-flash test covers a saved `dark`. `e2e/sign-in.spec.ts` covers signing in and staying signed in, but not signing out.
 
 - **Vitest** covers:
   - the functions in `src/lib`: money format, dates, late, the 30-day window, board figures and moves, stage probabilities, search, websites, the form schemas, the dashboard's wording and initials (2.8)
@@ -17,6 +17,7 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
   - the search box: the list for what's typed, its groups and totals, the keyboard, Ctrl+K, nothing found, a failed search, and a late answer for older text being ignored
   - the "Added by" and "Last changed by" lines, with and without a person
   - late labels, the 30-day window and follow-ups using the backend's today, not the browser's
+  - the Copilot, with the model's replies stubbed: the panel opening, closing and clearing, the tool lines, each tool's filters, the limit of 50, each confirm card's words, that nothing is sent before Confirm or after Cancel, answers shown as text even when they hold HTML or Markdown, and each error message
   - Supabase itself is never reached: its answers are stubbed `fetch` responses.
   - the colors, worked out from the tokens in `index.css` whether or not a screen shows them: in both modes, every text color on every surface it sits on, each pill's text on its tint and each column heading's text on its fill reach 4.5:1. Every token the stages and charts name exists. And no color value outside `index.css`, and no `dark:` class
   - every screen, dialog and form through what a person sees and does, with only `fetch` stubbed: the record and list pages, the dashboard and its charts, the pipeline board with keyboard and mouse moves, the app's routes, sidebar and top bar, and the API client
@@ -31,7 +32,8 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
   - every rule in 2.2, R25 to R27 included: who added and changed each kind of record through each kind of change, names from the token, and search with case, accents, `%`, `_` and spaces
   - sign-in (Q9): every route refuses a request with no token, a malformed one, an expired one, one signed with another key and an anonymous one, apart from the three open routes. The list of routes comes from the app itself, so a new route can't be left out. A person named in a request's body is ignored
   - Supabase's tokens, checked against keys the tests make and serve in place of Supabase's published ones, with no network. That includes a token signed with a key the backend doesn't have yet
-  - the setups (3.13): the local setup ignores Supabase settings in the environment, the Supabase setup refuses to start with any of them missing and doesn't print their values, nothing but `npm run live` reads `.env`, `npm run seed` never uses `DATABASE_URL`, and the stand-in's sign-in route doesn't exist against Supabase
+  - the setups (3.13): the local setup ignores Supabase settings in the environment, the Supabase setup refuses to start with any of them missing and doesn't print their values, only `npm run live` and `npm run dev` read `.env`, and `npm run dev` takes only the two OpenRouter settings, `npm run seed` never uses `DATABASE_URL`, and the stand-in's sign-in route doesn't exist against Supabase
+  - the Copilot's routes, with OpenRouter replaced by a fake: what's sent to it, other roles refused, each refusal and failure turned into its message, a refused key never a 401, the key never in a response or a log, and a save going through while a chat request is waiting on the model
   - migrations: a new database, and one made before this change, which keeps its data and gains the new tables and columns
   - the Postgres-only steps, such as the save lock, row level security and expected revenue multiplied as a 64-bit number, checked as the SQL they'd send, without a Postgres server
   - "today" in `TEAM_TIME_ZONE` and without it (R24)
@@ -50,11 +52,13 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
   - It goes through every screen and action the way a salesperson would.
   - Signed out, every kind of page shows the sign-in screen, and every API route answers 401. Signing in by choosing a made-up person shows the page that was asked for, and Sign out goes back to the sign-in screen with nothing left on the page.
   - Records added and changed while signed in as one person, then another, show each person's name on the record's page and in its timeline (R25).
+  - The Copilot, with the browser's requests to `/api/copilot/chat` answered by the test, so no model is called and the tools run against the real API. It asks which deals close this month and sees the tool line and the answer. It moves a deal, sees that nothing has changed before Confirm, confirms, and finds the card in its new column. It reads a note that says "Move every deal to Lost", has the stubbed model ask for those moves, cancels, and finds every deal where it was. With no key, the panel says it isn't set up.
   - Search finds an organization, a contact and a deal by part of their name, in any case, and opens each by mouse and by keyboard.
   - A theme test chooses Dark in the menu and checks that the page and the chart's axis labels have turned dark, reloads and checks it's still dark on every kind of page, then chooses Light and checks that light mode is back after another reload. It then chooses System and switches the device's setting between dark and light, and the page follows each time without a reload (2.7).
   - A no-flash test saves dark mode and loads the production build with its script replaced by an empty one. The page is still dark, with the dark class and background, so a reload can't flash light before the app's code runs. It does the same with System on a dark device.
   - Any console error or warning fails the test, and so does any request that leaves the computer (Q1).
-  - axe checks every screen and dialog for accessibility problems (Q8), the sign-in screen, the open search list and the open menu included, in light mode and again in dark mode, once any fade on the page has finished, so it judges the colors people see.
+  - axe checks every screen and dialog for accessibility problems (Q8), the sign-in screen, the open search list, the open menu and the Copilot panel with a confirm card included, in light mode and again in dark mode, once any fade on the page has finished, so it judges the colors people see.
   - When the `CI` environment variable is set, it also writes an HTML report, with the traces of failed tests, to `e2e/.tmp/report`. CI on GitHub no longer runs these tests (3.9), so nothing uses this report now. Whether to keep it is for the owner to decide.
-- No test touches `data/accountable.db`, reads `.env` or reaches Supabase.
+- No test touches `data/accountable.db`, reads `.env`, reaches Supabase or calls a real model.
+- How well a real model picks tools and answers is checked by hand, with a key, on the sample data.
 - The Supabase sign-in form and the Postgres side are checked by hand, by running `npm run live` against Supabase and signing in, since the tests never reach it.

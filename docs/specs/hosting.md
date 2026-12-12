@@ -12,16 +12,17 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 | Sign-in | the local stand-in, with made-up people | Supabase Auth | Supabase Auth |
 | Frontend | the Vite dev server | built, and served by the backend | built, and served by the backend |
 | Address | `http://127.0.0.1:5173` | `http://127.0.0.1:8080` | `https://<service name>.onrender.com` |
-| Settings | none | `.env` | entered in Render |
+| Settings | none needed; `npm run dev` also takes the two OpenRouter lines of `.env` | `.env` | entered in Render |
 | Today (R24) | the computer's date | the computer's date, or the date in `TEAM_TIME_ZONE` if `.env` sets it | the date in `TEAM_TIME_ZONE` |
-| Internet | not needed | needed | needed |
+| Internet | only for the Copilot | needed | needed |
 
 **Which setup.** The command that starts the backend decides, never which settings happen to be set:
 
 - `npm run dev`, `npm run seed` and the tests always use the local setup. They ignore any Supabase settings in the environment, so they can't reach Supabase, with or without the settings in `.env`.
 - `npm run live` and Render always use Supabase. The backend refuses to start if any of the three Supabase settings is missing, and says which ones, without ever printing a setting's value. A blank setting counts as missing. An unknown `TEAM_TIME_ZONE` also stops it, with a message that doesn't print the value.
 - `npm start` refuses to start without `PORT`, and points to `npm run live`. Render always sets `PORT`, and a computer usually doesn't, so `npm start` doesn't listen on every address of a computer by mistake (Q7).
-- Only `npm run live` reads `.env`.
+- `npm run live` reads `.env`. `npm run dev` reads only `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` from it, and nothing else in the file reaches it. `npm run seed` and the tests don't read it, and the tests run with no OpenRouter key even if the computer's environment has one.
+- A missing OpenRouter key doesn't stop any setup from starting. The Copilot says it isn't set up (2.10).
 
 **Settings**
 
@@ -31,11 +32,15 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 | `SUPABASE_URL` | `.env` and Render | the project's address, `https://<project>.supabase.co` |
 | `SUPABASE_PUBLISHABLE_KEY` | `.env` and Render | the project's publishable key. It's made to be public, and the browser gets it from the backend (3.4) |
 | `TEAM_TIME_ZONE` | Render, and optionally `.env` | the team's time zone for "today" (R24), as a name such as `America/New_York` |
+| `OPENROUTER_API_KEY` | `.env` and Render, optional | the key for the Copilot's model. It's a secret |
+| `OPENROUTER_MODEL` | `.env` and Render, optional | the model the Copilot uses. Blank or unset means `openrouter/free` |
 | `ACCOUNTABLE_DB` | the tests | the local setup only: where the SQLite file is (3.1) |
 
-- `.env.example` lists the three Supabase settings with placeholders, and `TEAM_TIME_ZONE` as an optional line, commented out, as a guide to filling in `.env`.
+- `.env.example` lists the three Supabase settings with placeholders, and `TEAM_TIME_ZONE`, `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` as optional lines, commented out, as a guide to filling in `.env`.
 - `DATABASE_URL` is pasted as Supabase gives it. The backend reaches Postgres through psycopg 3, so it rewrites a `postgresql://` or `postgres://` connection string to `postgresql+psycopg://` itself.
 - `.env` is git-ignored. gitleaks skips it on disk, and its scan of git history would catch it if it were ever committed (3.9).
+
+**OpenRouter.** The owner makes an account and a key at openrouter.ai. Free models may be served by providers that keep what they're sent or train on it, and the account's privacy settings decide whether those are used. The Copilot sends what's typed and the records it looks up, so set this with real customer data in mind.
 
 **Supabase.** These are done once, by hand, in Supabase's dashboard:
 
@@ -56,7 +61,7 @@ Supabase's free plan pauses a project after a week with no use. While it's pause
   - **Not tried yet, waiting on the owner's first deploy:** whether Render's Node runtime has uv and Python 3.12, which `npm ci` needs for the Python packages. If it has no uv, the build command will need to install it first.
 - Start: `npm start`. The backend brings the database up to date (3.3), adds the sample data if the database is new, then serves the built frontend and the API. It listens on all addresses at the port Render gives it, as Render requires.
 - Health check: `/api/health`, which needs no sign-in.
-- `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `TEAM_TIME_ZONE` are entered in Render's dashboard. The file names them, with `sync: false`, and never holds their values.
+- `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `TEAM_TIME_ZONE`, `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` are entered in Render's dashboard. The file names them, with `sync: false`, and never holds their values.
 - The service answers at its onrender.com address, over HTTPS.
 - **Until the menu is built,** in Phase 3 of the `multi-user` change, there's no Sign out on screen, so a sign-in stays in that browser (2.8). Sign in on Render only on a computer of your own.
 - Render builds from a GitHub repository that the owner's Render account can reach, and deploys each push to its branch.

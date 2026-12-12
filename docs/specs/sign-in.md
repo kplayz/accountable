@@ -44,7 +44,7 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 **Signing out**
 
 - "Sign out", in the menu under your initials (2.3), ends the sign-in in this browser and with Supabase, and shows the sign-in screen. It ends only this browser's sign-in: any other browser the person is signed in on stays signed in.
-- Everything the app had loaded is cleared from the page, so the next person to sign in on that browser sees none of it.
+- Everything the app had loaded is cleared from the page, the Copilot's conversation included, so the next person to sign in on that browser sees none of it.
 - The theme stays as it was chosen.
 
 **Not built yet:** Sign out is in the menu under your initials, which comes in Phase 3 of the `multi-user` change. Until then there's no way to sign out on screen. A sign-in lasts in that browser until it ends some other way, as above, or until the browser's data for the site is cleared. So on Render, sign in only on a computer of your own (3.13).

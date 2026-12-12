@@ -24,6 +24,8 @@ FastAPI backend, which also serves the built app  ---->  Supabase Auth's public 
 Postgres on Supabase
 ```
 
+In every setup, the backend also calls OpenRouter over HTTPS for the Copilot, when a key is set (3.14).
+
 Section 3.13 says which command runs which, and with what settings.
 
 - The backend owns every rule in 2.2. The frontend repeats only what it needs to respond at once: the board's figures, late labels, the 30-day window and the probability filled in by the stage. It takes "today" from the backend for those (R24).
@@ -49,7 +51,7 @@ Section 3.13 says which command runs which, and with what settings.
 package.json          npm scripts; workspaces: ["frontend"]
 pyproject.toml        Python project, ruff and coverage settings; uv.lock beside it
 render.yaml           the Render web service (3.13)
-.env.example          the Supabase settings, with placeholders (3.13)
+.env.example          the Supabase and OpenRouter settings, with placeholders (3.13)
 eslint.config.mjs     ESLint for frontend/, e2e/ and .claude/hooks/
 .prettierrc.json      Prettier
 .gitleaks-worktree.toml  what gitleaks skips on disk (3.9)
@@ -70,10 +72,11 @@ backend/
   settings.py         which setup it runs in, its settings, today()
   auth.py             checking tokens, the local stand-in, and people (3.12)
   who.py              who added and last changed a record, as the API sends them (R25, R26)
+  copilot.py          the call to OpenRouter, the instructions to the model and the tool list (3.14)
   rules.py            stages, probabilities, moves, what a delete affects, and saving only what changed (R25)
   timeline.py         the timeline queries, shared by the routes and the dashboard
   schemas.py          Pydantic request and response models
-  api/                one module per kind of record, plus dashboard.py, search.py and sign_in.py
+  api/                one module per kind of record, plus dashboard.py, search.py, copilot.py and sign_in.py
   seed.py             sample data; run with `uv run python -m backend.seed`
   tests/              pytest
 frontend/
@@ -81,6 +84,7 @@ frontend/
   src/app/            routes, layout, sidebar, top bar, search, the menu, the sign-in screen
   src/api/            fetch client, sign-in, and TanStack Query hooks
   src/components/     shared pieces (listed in 3.5)
+  src/copilot/        the Copilot's panel, tools and confirm cards (3.14)
   src/pages/          one per screen
   src/lib/            money, dates, stages, initials: plain functions with unit tests
   src/styles/         brand tokens, for light and dark mode
@@ -98,4 +102,4 @@ docs/
   TECH_STACK.md       the stack
 ```
 
-**Not built yet:** `backend/api/search.py`, and in `frontend/src/app/` the top bar, search and the menu, come in Phases 2 and 3 of the `multi-user` change, and `initials` in `src/lib/` with the menu in Phase 3. Until then `src/app/` also has `ThemeToggle`, the sidebar's "Dark mode" switch, and `src/lib/search.ts` is only the tables' own filter (2.4).
+**Not built yet:** `backend/api/search.py`, and in `frontend/src/app/` search and the menu, come in Phases 2 and 3 of the `multi-user` change, and `initials` in `src/lib/` with the menu in Phase 3. Until then `src/app/` also has `ThemeToggle`, the sidebar's "Dark mode" switch, and `src/lib/search.ts` is only the tables' own filter (2.4).

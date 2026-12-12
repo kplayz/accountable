@@ -50,6 +50,11 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 - A few lines of script in `index.html` read the saved choice, and the device's setting for system, and set the class before the page draws, so a reload in dark mode doesn't flash light first. The menu sets the class and saves the choice.
 - **Not built yet:** the menu and System come in Phase 3 of the `multi-user` change. Until then `ThemeToggle`, the "Dark mode" switch at the bottom of the sidebar, sets the class and saves `light` or `dark`. The script in `index.html` turns dark mode on only for a saved `dark`, and nothing follows the device's setting.
 
+**The Copilot** (2.10, 3.14) needs no library.
+- The conversation is held in the app's layout, so it lasts across pages and is gone after a reload or signing out.
+- Each tool is an entry with its arguments, the words for its line, and how to run it through the API client. A change also says how to write its card. Only the card's Confirm calls the API for a change, and a confirmed change reloads the data as any other does.
+- Answers are put on the page as text, never as HTML or Markdown, with line breaks kept (R30).
+
 **Shared pieces.**
 - `DataTable` and one record dialog per kind of record (`OrganizationDialog`, `ContactDialog`, `DealDialog`), used for both adding and editing.
 - `ConfirmDelete`, which fetches the delete impact and writes the sentence.
@@ -57,6 +62,6 @@ Part of the Accountable spec. Read [`docs/spec.md`](../spec.md) first: it has th
 - `RecordLink`, which every record name goes through, and `RecordPicker`, the searchable picker for an organization or contact.
 - `StatusFilter`, `StagePill`, `StatusPill`, `LateLabel`, `Money` and `DateText`.
 - `Panel`, `PageHeader`, `EmptyState` and `QueryState`, which shows the loading failure above. `QueryStateWithToday` does the same and also waits for today from `/api/me`.
-- `TopBar`, which holds `Search`, the search box and its list, and `UserMenu`, the menu under your initials with the theme and Sign out. **Not built yet:** `TopBar` and `Search` come in Phase 2 of the `multi-user` change, and `UserMenu` in Phase 3. `signOut()` in `src/api/session.ts` is built, but no button calls it yet.
+- `TopBar`, which holds `Search`, the search box and its list, and `UserMenu`, the menu under your initials with the theme and Sign out. `TopBar` also holds the Copilot button. **Not built yet:** `Search` comes in Phase 2 of the `multi-user` change, and `UserMenu` in Phase 3. `signOut()` in `src/api/session.ts` is built, but no button calls it yet.
 - `SessionGate`, which shows the sign-in screen or the app, and `SignInScreen`, in its Supabase and local stand-in forms.
 - `AddedBy`, the lines under a record page's details that say who added the record and who last changed it (2.3).

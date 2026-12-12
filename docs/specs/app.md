@@ -15,13 +15,14 @@ A sidebar links to the five sections. Every record name on any screen links to t
 **The top bar** sits above every page, beside the sidebar:
 
 - On the left, the search box, which finds any organization, contact or deal (2.9).
-- On the right, your initials in a circle (2.8). Clicking them, or pressing Enter or Space on them, opens a menu with:
+- On the right, the "Copilot" button, which opens and closes the Copilot panel beside the page (2.10).
+- At the far right, your initials in a circle (2.8). Clicking them, or pressing Enter or Space on them, opens a menu with:
   - your name and email, or only your email when you have no name set (R26)
   - "Theme", with Light, Dark and System to choose from, and a tick by the current choice (2.7)
   - "Sign out" (2.8)
 - The menu works by keyboard: the arrow keys move through it, Enter or Space chooses, and Escape closes it and puts focus back on your initials. Choosing a theme leaves the menu open, so you can see the change. Clicking anywhere else closes it.
 
-**Not built yet:** there's no top bar so far, so there's no search box, initials or menu, and the main area starts at the top of the window. The search box comes in Phase 2 of the `multi-user` change and the menu in Phase 3. Until then the theme is the "Dark mode" switch at the bottom of the sidebar (2.7), and there's no Sign out on screen (2.8).
+**Not built yet:** the top bar holds only the Copilot button, so there's no search box, initials or menu. The search box comes in Phase 2 of the `multi-user` change and the menu in Phase 3. Until then the theme is the "Dark mode" switch at the bottom of the sidebar (2.7), and there's no Sign out on screen (2.8).
 
 Each record's page has Edit and Delete in its header. Under its details, it says who added the record and when, and who last changed it and when (R25), such as "Added by Priya Shah on Dec 3, 2026" and "Last changed by Sam Okafor on Dec 4, 2026". "Last changed by" shows only once the record has changed since it was added. A record from before sign-in, in a database that already existed, says only "Added on Dec 3, 2026", and once someone changes it, "Last changed by" under that. The dates are the browser's local date of each time, as on timelines. Deleting a record from its own page goes back to its section's list.
 

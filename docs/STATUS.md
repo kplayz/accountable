@@ -235,6 +235,8 @@ The MVP went through Build, Test and Deploy and is on `main`. The entries below 
     - The review's four nits are left for the owner: TLS for the database connection, long text getting a 500 on Postgres, people renaming themselves through `user_metadata`, and `render.yaml`'s region.
     - `npm run check`: every step but the end-to-end tests passed, with Vitest 395 passed (50 files), and pytest 421 passed and 1 skipped. Playwright: 80 passed and 4 failed in 18.4 minutes, about twice the usual time. Two failures had `net::ERR_NETWORK_CHANGED` in the console: the sign-in screen's axe check in light mode, and dialogs at 1280 x 720. The other two were the light-mode axe sweep of dialogs and pickers, which reached the 45-second limit, and the speed check, where Contacts took 1,228ms. All four passed when run again on their own, with the two dark-mode axe checks as well, 6 passed in 1.9 minutes. None of them reaches the changed code: the end-to-end tests sign in with the stand-in, serve their build with `vite preview` and run on SQLite.
 
+- **Design for `copilot`:** the spec now describes the product with the Copilot, from `docs/changes/copilot/intent.md`: a new area file, `docs/specs/copilot.md` (R28 to R30, 2.10, 3.14), and the area files it affects. `multi-user`'s search and menu aren't built, so this change adds the top bar with only the Copilot button, and their "Not built yet" marks stay. No code changed yet.
+
 ## Install and run
 
 1. Install these first, if they aren't on the computer already:

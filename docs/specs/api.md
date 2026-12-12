@@ -40,5 +40,7 @@ All routes are under `/api` and use JSON.
 | `PATCH /activities/{id}` | edits one, including marking its follow-up done |
 | `DELETE /activities/{id}` | deletes one; 409 for automatic entries |
 | `GET /dashboard` | every figure on the dashboard (3.7) |
+| `GET /copilot` | `{ "available" }`: whether an OpenRouter key is set, so the panel can say it isn't before anything is typed. It never sends the key or calls OpenRouter |
+| `POST /copilot/chat` | body `{ "messages" }`, the conversation so far. Sends it to the model and answers with its next step: text, or the tools it wants to use (3.14). It reads and changes no data. No key: 503. Key refused, or no usable answer: 502. A limit reached: 429. Too long: 413. Each has its message from 2.10 as `detail` |
 
 `move` uses `before_id` instead of a position number, so the hidden Won and Lost cards older than 30 days never throw out where a card lands.
