@@ -237,6 +237,8 @@ The MVP went through Build, Test and Deploy and is on `main`. The entries below 
 
 - **Design for `copilot`:** the spec now describes the product with the Copilot, from `docs/changes/copilot/intent.md`: a new area file, `docs/specs/copilot.md` (R28 to R30, 2.10, 3.14), and the area files it affects. `multi-user`'s search and menu aren't built, so this change adds the top bar with only the Copilot button, and their "Not built yet" marks stay. No code changed yet.
 
+- **Plan for `copilot`:** `docs/changes/copilot/plan.md`, with the files, the order of work (one phase), the risks and the tests. No code changed yet.
+
 ## Install and run
 
 1. Install these first, if they aren't on the computer already:
