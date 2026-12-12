@@ -23,3 +23,7 @@ services:
         sync: false
       - key: TEAM_TIME_ZONE
         sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        sync: false

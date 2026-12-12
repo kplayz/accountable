@@ -2,6 +2,7 @@
 day it is."""
 
 import json
+import os
 import re
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
@@ -11,7 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import OperationalError
 
-from backend import serve, settings
+from backend import dev, serve, settings
 from backend.db import make_engine, organizations
 
 # Made up, at a reserved domain that never resolves, so no test can reach Supabase by mistake.
@@ -153,9 +154,10 @@ def read(*parts: str) -> str:
     return settings.REPO_ROOT.joinpath(*parts).read_text(encoding="utf-8")
 
 
-def test_nothing_but_npm_run_live_reads_the_settings_file():
-    """3.13: only `npm run live` reads .env. The tests, `npm run dev` and `npm run seed` never do,
-    so they can't reach Supabase, with the settings in .env or without them."""
+def test_only_npm_run_live_and_dev_py_name_the_settings_file():
+    """3.13: `npm run live` reads .env, and `npm run dev` takes the OpenRouter lines from it
+    (dev.py). The tests and `npm run seed` never read it, so they can't reach Supabase or a
+    model, with the settings in .env or without them."""
     scripts = json.loads(read("package.json"))["scripts"]
     readers = [name for name, command in scripts.items() if NAMES_THE_SETTINGS_FILE.search(command)]
     assert readers == ["live"]
@@ -164,7 +166,7 @@ def test_nothing_but_npm_run_live_reads_the_settings_file():
     backend = [
         path.relative_to(settings.REPO_ROOT).parts
         for path in (settings.REPO_ROOT / "backend").rglob("*.py")
-        if "tests" not in path.parts
+        if "tests" not in path.parts and path.name != "dev.py"
     ]
     others = [
         ("pyproject.toml",),
@@ -262,3 +264,67 @@ def test_a_database_it_cant_reach_stops_the_start_without_printing_the_url(
     assert "abcd" not in message and "hunter2" not in message
     printed = capsys.readouterr()
     assert printed.out == "" and printed.err == ""
+
+
+OPENROUTER_KEY = "sk-or-v1-made-up-secret"
+
+
+@pytest.fixture
+def no_openrouter_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in settings.OPENROUTER_SETTINGS:
+        monkeypatch.delenv(name, raising=False)
+
+
+def test_the_local_setup_has_no_openrouter_key_even_when_one_is_set(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", OPENROUTER_KEY)
+    monkeypatch.setenv("OPENROUTER_MODEL", "some/model")
+    setup = settings.local()
+    assert setup.openrouter_key is None
+    assert setup.openrouter_model == "openrouter/free"
+
+
+def test_the_supabase_setup_reads_the_openrouter_settings(
+    supabase_settings, no_openrouter_settings, monkeypatch
+):
+    assert settings.supabase().openrouter_key is None
+    assert settings.supabase().openrouter_model == "openrouter/free"
+    monkeypatch.setenv("OPENROUTER_API_KEY", f" {OPENROUTER_KEY} ")
+    monkeypatch.setenv("OPENROUTER_MODEL", "some/model")
+    setup = settings.supabase()
+    assert (setup.openrouter_key, setup.openrouter_model) == (OPENROUTER_KEY, "some/model")
+    assert OPENROUTER_KEY not in repr(setup)
+
+
+@pytest.fixture
+def settings_file(tmp_path, monkeypatch, no_openrouter_settings):
+    """A made-up settings file, in place of the real one."""
+    path = tmp_path / "settings"
+    monkeypatch.setattr(dev, "SETTINGS_FILE", path)
+    return path
+
+
+def test_npm_run_dev_takes_only_the_openrouter_lines_from_the_settings_file(
+    settings_file, monkeypatch, db_file
+):
+    for name in SUPABASE:
+        monkeypatch.delenv(name, raising=False)
+    lines = [f"{name}={value}" for name, value in SUPABASE.items()]
+    lines += [f'OPENROUTER_API_KEY="{OPENROUTER_KEY}"', "export OPENROUTER_MODEL=some/model # mine"]
+    settings_file.write_text("\n".join(lines), encoding="utf-8-sig")
+    setup = dev.local_with_copilot()
+    assert (setup.openrouter_key, setup.openrouter_model) == (OPENROUTER_KEY, "some/model")
+    assert setup.sign_in == "local" and setup.database == db_file and setup.local_only
+    assert setup.supabase_url is None and setup.publishable_key is None
+    assert not any(name in os.environ for name in SUPABASE)
+
+
+def test_npm_run_dev_prefers_the_environment_to_the_settings_file(settings_file, monkeypatch):
+    settings_file.write_text("OPENROUTER_API_KEY=from-the-file", encoding="utf-8")
+    monkeypatch.setenv("OPENROUTER_API_KEY", OPENROUTER_KEY)
+    assert dev.local_with_copilot().openrouter_key == OPENROUTER_KEY
+
+
+@pytest.mark.usefixtures("settings_file")
+def test_npm_run_dev_needs_no_settings_file():
+    setup = dev.local_with_copilot()
+    assert (setup.openrouter_key, setup.openrouter_model) == (None, "openrouter/free")

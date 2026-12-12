@@ -1,16 +1,24 @@
 """Which setup the backend runs in (3.13), and what day it is (R24)."""
 
 import os
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
-from typing import Literal
+from typing import Literal, TypedDict
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DB = REPO_ROOT / "data" / "accountable.db"
 BUILT_FRONTEND = REPO_ROOT / "frontend" / "dist"
 SUPABASE_SETTINGS = ("DATABASE_URL", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY")
+OPENROUTER_SETTINGS = ("OPENROUTER_API_KEY", "OPENROUTER_MODEL")
+DEFAULT_MODEL = "openrouter/free"
+
+
+class OpenRouter(TypedDict):
+    openrouter_key: str | None
+    openrouter_model: str
 
 
 @dataclass(frozen=True)
@@ -27,6 +35,9 @@ class Setup:
     frontend: Path | None = None
     supabase_url: str | None = None
     publishable_key: str | None = None
+    # A secret, so it's left out of the repr. Without one, the Copilot isn't set up.
+    openrouter_key: str | None = field(default=None, repr=False)
+    openrouter_model: str = DEFAULT_MODEL
 
 
 def db_path() -> Path:
@@ -42,7 +53,8 @@ def db_path() -> Path:
 def local() -> Setup:
     """`npm run dev`, `npm run seed` and the tests: SQLite and the stand-in sign-in.
 
-    It never reads a Supabase setting, so it can't reach Supabase whatever is set.
+    It never reads a Supabase setting, so it can't reach Supabase whatever is set. Nor an
+    OpenRouter one, so the tests can't reach a model. `npm run dev` adds those (dev.py).
     """
     return Setup(sign_in="local", database=db_path(), local_only=True)
 
@@ -66,7 +78,14 @@ def supabase(local_only: bool = False) -> Setup:
         frontend=BUILT_FRONTEND,
         supabase_url=os.environ["SUPABASE_URL"].strip().rstrip("/"),
         publishable_key=os.environ["SUPABASE_PUBLISHABLE_KEY"].strip(),
+        **openrouter(os.environ),
     )
+
+
+def openrouter(values: Mapping[str, str]) -> OpenRouter:
+    """The two OpenRouter settings, as a Setup takes them. A blank one counts as unset."""
+    key, model = (values.get(name, "").strip() for name in OPENROUTER_SETTINGS)
+    return {"openrouter_key": key or None, "openrouter_model": model or DEFAULT_MODEL}
 
 
 def psycopg_url(url: str) -> str:

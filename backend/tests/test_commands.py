@@ -11,7 +11,7 @@ SCRIPTS = PACKAGE["scripts"]
 
 
 def test_the_backend_listens_only_on_127_0_0_1():
-    assert "--host 127.0.0.1" in SCRIPTS["dev:api"]
+    assert "backend.dev:app --host 127.0.0.1" in SCRIPTS["dev:api"]
     assert "0.0.0.0" not in json.dumps(SCRIPTS)
     config = (REPO_ROOT / "e2e" / "playwright.config.ts").read_text(encoding="utf-8")
     assert "--host 127.0.0.1" in config and "0.0.0.0" not in config
@@ -40,6 +40,8 @@ def test_render_builds_starts_and_checks_health_on_the_free_plan():
         "SUPABASE_URL",
         "SUPABASE_PUBLISHABLE_KEY",
         "TEAM_TIME_ZONE",
+        "OPENROUTER_API_KEY",
+        "OPENROUTER_MODEL",
     ]
     assert "value:" not in render
 

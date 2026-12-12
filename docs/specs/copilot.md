@@ -43,7 +43,7 @@ Each tool it uses shows as a line in the conversation, in the order used, with a
 | the timeline of an organization, contact or deal | |
 | the dashboard: its figures, follow-ups and recent activity | |
 
-A list gives at most 50 records, with how many matched in all and, for deals, their total value, so it can answer "how many" without reading them all. Long notes and descriptions are cut to 500 characters.
+A list gives at most 50 records, with how many matched in all and, for deals, their total value, so it can answer "how many" without reading them all. The same cap applies to timelines, follow-ups and recent activity. Long notes and descriptions are cut to 500 characters.
 
 **What it can change**
 
@@ -98,6 +98,8 @@ GET /api/deals, PATCH /api/deals/{id}, ...   then sends the results back to /api
 - **The chat route opens no database transaction.** A model can take a long time to answer, and a POST that held the save lock (3.1) would stop everyone else's saves meanwhile.
 - The backend calls `https://openrouter.ai/api/v1/chat/completions` with Python's standard library, so there's no new dependency. It never logs the key or the conversation.
 - OpenRouter's refusals become the backend's own responses with the messages in 2.10. A refused key gets 502, not 401, which would sign the person out (3.5).
+- An error can arrive with HTTP 200, as `error` in the body or in the first choice, and counts like any other.
+- A per-minute 429 and a per-day 429 carry the same message. So on a 429 the backend asks `GET https://openrouter.ai/api/v1/key`, and says the day's requests are used up only if `free_model_daily_requests.remaining` is 0.
 - A conversation of more than 200,000 characters is refused with 413 before anything is sent.
 - The answer arrives whole, not word by word. The tool lines show progress between steps.
 
