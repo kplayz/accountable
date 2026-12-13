@@ -18,8 +18,8 @@ services:
 
     startCommand: |
       export PATH="$HOME/.local/bin:$PATH"
-      uv run python -m backend.serve
-      
+      python -m backend.serve
+
     healthCheckPath: /api/health
 
     # Entered in Render's dashboard. This file names them and never holds their values.
