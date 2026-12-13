@@ -19,7 +19,9 @@ A change keeps the spec up to date on its own branch: `docs/spec.md` and every a
 
 A change built in phases leaves the spec untrue at every gate before its last, because Design writes the spec for the finished change. So at each phase's gate, mark in the spec, at each point, what the later phases haven't built yet and what's there instead, such as "**Not built yet:** …". Take each mark out when its phase builds it. When ui-check or a person finds something the spec describes missing from the screen, check whether the spec marks it before calling it "not built yet".
 
-Before a plan counts on a tool working a certain way, such as which files a config picks up or what an option does, try it.
+Before a plan counts on a tool working a certain way, such as which files a config picks up or what an option does, try it. That includes an outside service, such as what its replies hold. If trying it needs the owner, such as their key or their go-ahead to use up a limit, ask them. Until it's tried, mark each point in the spec that counts on it "**Not tried yet:** …", and say in your report what the build took from the documentation alone.
+
+When the build departs from `plan.md`, such as a file built under another name or in another place, update the plan in the same change, since the review checks the change against it.
 
 Update `docs/STATUS.md` when you finish a piece of work
 
@@ -38,6 +40,10 @@ It runs all three even if one fails, ends with a table of each suite's exit code
 `npm run live` is different: it reaches Supabase, with the owner's real data, so run it only when the owner asks.
 
 An end-to-end test that fails with Chrome's `net::ERR_NETWORK_CHANGED` was cut off by this computer's network reconnecting, which cancels even loads from 127.0.0.1. Rerun it on its own. The cause is already proven (`docs/STATUS.md`), so don't investigate the network again.
+
+On this computer, a server can outlive the command that started it. Stopping a background task leaves its servers running (tried: the backend from `npm run dev:api` still answered 30 seconds after the stop). A check cut off by its time limit left the end-to-end servers up too. So after stopping anything you started, look at what still listens on its ports, 8000 and 5173 for `npm run dev`, and 8100, 5180 and 5181 for the end-to-end tests, and stop what's left by process id. If a test run finds those ports taken, find out what holds them before anything else. It may be another session's run that's still going, so wait for it.
+
+`npm run check` takes longer than a shell command's 10-minute limit. Run it in the background with its output in a file, and wait for it in the foreground in pieces of under 10 minutes, not under `timeout`.
 
 ## Checks
 

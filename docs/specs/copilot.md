@@ -105,10 +105,10 @@ GET /api/deals, PATCH /api/deals/{id}, ...   then sends the results back to /api
 - OpenRouter's refusals become the backend's own responses with the messages in 2.10. A refused key gets 502, not 401, which would sign the person out (3.5).
 - An error can arrive with HTTP 200, as `error` in the body or in the first choice, and counts like any other.
 - A per-minute 429 and a per-day 429 carry the same message. So on a 429 the backend asks `GET https://openrouter.ai/api/v1/key`, and says the day's requests are used up only if `free_model_daily_requests.remaining` is 0.
-  - **Not tried yet, waiting on the owner's key:** that field comes from OpenRouter's documentation and hasn't been seen in a real reply. If a real reply puts it somewhere else, nothing breaks, but a used-up day shows "Too many requests. Wait a minute and try again." instead of the day's message.
+  - **Not tried yet:** that field comes from OpenRouter's documentation and hasn't been seen in a real reply. If a real reply puts it somewhere else, nothing breaks, but a used-up day shows "Too many requests. Wait a minute and try again." instead of the day's message.
 - A conversation of more than 200,000 characters is refused with 413 before anything is sent.
 - The answer arrives whole, not word by word. The tool lines show progress between steps.
 
 **The model and its limits.** `OPENROUTER_MODEL` picks the model (3.13). The default, `openrouter/free`, sends each request to a free model that can use tools, picked at random, so answers vary in quality from one request to the next. On a free account OpenRouter allows about 20 requests a minute and 50 a day, shared by everyone using the same key, and one message usually takes two or more requests.
 
-**Not tried yet, waiting on the owner's key:** no real model has answered the Copilot so far. The tests use a fake or scripted model, so how well the free models pick and fill in the tools hasn't been seen yet.
+**Not tried yet:** a real model has answered one question so far, "Which deals are closing this month?", during a ui-check run. It used the deals lookup for the right dates, and its answer matched the board. A change, a request it has no tool for, and the other lookups haven't been tried with a real model, since the tests use a fake or scripted one. Each try uses some of the key's daily requests.
