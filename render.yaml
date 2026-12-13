@@ -15,13 +15,12 @@ services:
       export PATH="$HOME/.local/bin:$PATH"
 
       uv --version
-
       uv sync
 
       echo "=== PIP LIST ==="
       .venv/bin/pip list
 
-      echo "=== IMPORT TEST ==="
+      echo "=== UVICORN TEST ==="
       .venv/bin/python -c "import uvicorn; print(uvicorn.__version__)"
 
       npm ci --ignore-scripts
