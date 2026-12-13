@@ -14,9 +14,10 @@ services:
       curl -LsSf https://astral.sh/uv/install.sh | sh
       export PATH="$HOME/.local/bin:$PATH"
       npm ci
-      .venv/bin/python -m pip list | grep uvicorn || true
-      .venv/bin/python -c "import uvicorn; print('uvicorn OK')"
+      .venv/bin/pip list
+      .venv/bin/python -c "import uvicorn"
       npm run build
+
 
     # startCommand: .venv/bin/python -m backend.serve
 
