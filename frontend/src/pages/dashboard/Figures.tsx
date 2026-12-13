@@ -22,7 +22,7 @@ export function Figures({ data }: { data: Dashboard }) {
   const thisMonth = data.months[data.months.length - 1]?.month ?? data.today.slice(0, 7);
   const rate = winRate(data.win_rate.won, data.win_rate.lost);
   return (
-    <div className="grid grid-cols-4 gap-5">
+    <div className="grid grid-cols-2 gap-5 @4xl:grid-cols-4">
       <Tile
         label="Open pipeline"
         value={<ShortMoney value={data.open.value} />}

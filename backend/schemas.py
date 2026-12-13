@@ -231,6 +231,48 @@ class ActivityPatch(Input):
     ] = None
 
 
+# The Copilot's conversation (3.14). The backend adds the instructions and the tools itself, so a
+# message from the browser can only be the person's, the model's or a tool's result.
+
+
+class ToolFunction(BaseModel):
+    name: str
+    arguments: str
+
+
+class ToolCall(BaseModel):
+    id: str
+    type: Literal["function"] = "function"
+    function: ToolFunction
+
+
+class UserMessage(BaseModel):
+    role: Literal["user"]
+    content: Annotated[str, Field(min_length=1, max_length=2000)]
+
+
+class AssistantMessage(BaseModel):
+    role: Literal["assistant"]
+    content: str | None = None
+    # Some providers refuse an empty list, so no calls is no field.
+    tool_calls: Annotated[list[ToolCall] | None, BeforeValidator(lambda calls: calls or None)] = (
+        None
+    )
+
+
+class ToolMessage(BaseModel):
+    role: Literal["tool"]
+    tool_call_id: str
+    content: str
+
+
+ChatMessage = Annotated[UserMessage | AssistantMessage | ToolMessage, Field(discriminator="role")]
+
+
+class ChatIn(Input):
+    messages: Annotated[list[ChatMessage], Field(min_length=1)]
+
+
 # Output
 
 

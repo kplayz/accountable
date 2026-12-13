@@ -5,6 +5,8 @@ export function Toaster() {
   return (
     <Sonner
       position="bottom-right"
+      // The app moves them left of the Copilot panel while it's open.
+      offset={{ bottom: 24, right: "var(--toast-right, 24px)" }}
       toastOptions={{
         unstyled: true,
         classNames: {

@@ -44,9 +44,17 @@ def create_app(setup: Setup) -> FastAPI:
             status_code=422, content={"detail": friendly_errors(list(exc.errors()))}
         )
 
-    from backend.api import activities, contacts, dashboard, deals, organizations, sign_in
+    from backend.api import (
+        activities,
+        contacts,
+        copilot,
+        dashboard,
+        deals,
+        organizations,
+        sign_in,
+    )
 
-    for module in (organizations, contacts, deals, activities, dashboard, sign_in):
+    for module in (organizations, contacts, deals, activities, dashboard, copilot, sign_in):
         app.include_router(module.router, prefix="/api")
     if setup.sign_in == "local":
         # The stand-in's sign-in exists only in the local setup (3.12).

@@ -72,7 +72,8 @@ backend/
   settings.py         which setup it runs in, its settings, today()
   auth.py             checking tokens, the local stand-in, and people (3.12)
   who.py              who added and last changed a record, as the API sends them (R25, R26)
-  copilot.py          the call to OpenRouter, the instructions to the model and the tool list (3.14)
+  copilot.py          the call to OpenRouter and the instructions to the model (3.14)
+  copilot_tools.json  the Copilot's tools, as the model is given them
   rules.py            stages, probabilities, moves, what a delete affects, and saving only what changed (R25)
   timeline.py         the timeline queries, shared by the routes and the dashboard
   schemas.py          Pydantic request and response models

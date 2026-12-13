@@ -89,7 +89,11 @@ export function Funnel({ funnel }: { funnel: Dashboard["funnel"] }) {
             />
           </FunnelChart>
         </div>
-        <ol className="min-w-0 flex-1" aria-label="Value reaching each stage">
+        {/* Stacked, the panel is wide, so the list is held to keep each share by its stage. */}
+        <ol
+          className="max-w-56 min-w-0 flex-1 @4xl:max-w-none"
+          aria-label="Value reaching each stage"
+        >
           {rows.map((row, i) => (
             <li
               key={row.stage}

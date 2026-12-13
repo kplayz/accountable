@@ -1,10 +1,12 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import {
+  askCopilot,
   column,
   contactByName,
   dealByName,
   expectNoHorizontalScroll,
+  expectPageNotToScrollSideways,
   orgByName,
   PEOPLE,
 } from "./helpers";
@@ -39,6 +41,9 @@ test("no screen scrolls sideways at 1280 x 720", async ({ page }) => {
     await open(page, path, heading);
     await page.waitForLoadState("networkidle");
     await expectNoHorizontalScroll(page);
+    // Beside the Copilot panel a table may scroll, inside its own area.
+    await askCopilot(page);
+    await expectPageNotToScrollSideways(page);
   }
 });
 
@@ -89,4 +94,39 @@ test("the board scrolls inside its own area, and the page doesn't", async ({ pag
   await expect(lost).toBeInViewport({ ratio: 1 });
   await expectNoHorizontalScroll(page);
   expect(await page.evaluate(() => window.scrollX)).toBe(0);
+});
+
+test.describe("beside the Copilot panel", () => {
+  test("table rows keep space between them", async ({ page }) => {
+    await open(page, "/deals", "Deals");
+    await askCopilot(page);
+    // The names wrap in the narrower table, so their text mustn't reach the cell's edges.
+    const gaps = await page.locator("tbody tr td:first-child").evaluateAll((cells) =>
+      cells.map((cell) => {
+        const text = document.createRange();
+        text.selectNodeContents(cell);
+        const inner = text.getBoundingClientRect();
+        const outer = cell.getBoundingClientRect();
+        return Math.min(inner.top - outer.top, outer.bottom - inner.bottom);
+      }),
+    );
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4);
+  });
+
+  test("the funnel keeps each share by its stage", async ({ page }) => {
+    await open(page, "/", "Dashboard");
+    await askCopilot(page);
+    const list = page.getByRole("list", { name: "Value reaching each stage" });
+    await expect.poll(async () => (await list.boundingBox())!.width).toBeLessThanOrEqual(224);
+  });
+
+  test("the top bar stays when the page scrolls", async ({ page }) => {
+    await open(page, "/deals", "Deals");
+    await askCopilot(page);
+    await expect(page.getByRole("table")).toBeVisible();
+    await page.mouse.move(500, 500);
+    await page.mouse.wheel(0, 1000);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(64);
+    await expect(page.getByRole("button", { name: "Copilot" })).toBeInViewport({ ratio: 1 });
+  });
 });

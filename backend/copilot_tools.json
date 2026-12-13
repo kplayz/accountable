@@ -1,0 +1,577 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "find_organizations",
+      "description": "List organizations, narrowed by any of these.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Part of the name"
+          },
+          "industry": {
+            "type": "string",
+            "description": "Industry"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "find_contacts",
+      "description": "List contacts, narrowed by any of these.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Part of the name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "lead",
+              "qualified",
+              "customer"
+            ],
+            "description": "Status"
+          },
+          "organization": {
+            "type": "string",
+            "description": "Part of the organization's name"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "find_deals",
+      "description": "List deals, narrowed by any of these, with their count and total value.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Part of the name"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "new",
+              "qualified",
+              "proposal",
+              "negotiation",
+              "won",
+              "lost"
+            ],
+            "description": "Stage"
+          },
+          "organization": {
+            "type": "string",
+            "description": "Part of the organization's name"
+          },
+          "close_from": {
+            "type": "string",
+            "description": "Earliest close date, YYYY-MM-DD"
+          },
+          "close_to": {
+            "type": "string",
+            "description": "Latest close date, YYYY-MM-DD"
+          },
+          "late": {
+            "type": "boolean",
+            "description": "True for only open deals whose close date has passed"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_organization",
+      "description": "One organization, with its contacts and deals.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The id of the organization"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_contact",
+      "description": "One contact, with the deals where they are the main contact.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The id of the contact"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_deal",
+      "description": "One deal.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The id of the deal"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_timeline",
+      "description": "The notes, calls, emails and changes on one record, newest first.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "record": {
+            "type": "string",
+            "enum": [
+              "organization",
+              "contact",
+              "deal"
+            ],
+            "description": "What kind of record"
+          },
+          "id": {
+            "type": "integer",
+            "description": "Its id"
+          }
+        },
+        "required": [
+          "record",
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_dashboard",
+      "description": "The dashboard's figures, follow-ups and recent activity.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "add_organization",
+      "description": "Add an organization.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name"
+          },
+          "website": {
+            "type": "string",
+            "description": "Web address"
+          },
+          "industry": {
+            "type": "string",
+            "description": "Industry"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Notes"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "edit_organization",
+      "description": "Change an organization. Give only the fields that change, and \"\" to clear one.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The id of the organization"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name"
+          },
+          "website": {
+            "type": "string",
+            "description": "Web address"
+          },
+          "industry": {
+            "type": "string",
+            "description": "Industry"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Notes"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "add_contact",
+      "description": "Add a contact.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email address"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Phone number"
+          },
+          "job_title": {
+            "type": "string",
+            "description": "Job title"
+          },
+          "organization_id": {
+            "type": "integer",
+            "description": "The id of their organization, or 0 for none"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "lead",
+              "qualified",
+              "customer"
+            ],
+            "description": "Status"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "edit_contact",
+      "description": "Change a contact. Give only the fields that change, and \"\" to clear one.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The id of the contact"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email address"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Phone number"
+          },
+          "job_title": {
+            "type": "string",
+            "description": "Job title"
+          },
+          "organization_id": {
+            "type": "integer",
+            "description": "The id of their organization, or 0 for none"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "lead",
+              "qualified",
+              "customer"
+            ],
+            "description": "Status"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "add_deal",
+      "description": "Add a deal.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name"
+          },
+          "organization_id": {
+            "type": "integer",
+            "description": "The id of the organization"
+          },
+          "main_contact_id": {
+            "type": "integer",
+            "description": "The id of a contact who works at that organization, or 0 for none"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "new",
+              "qualified",
+              "proposal",
+              "negotiation",
+              "won",
+              "lost"
+            ],
+            "description": "Stage"
+          },
+          "value": {
+            "type": "integer",
+            "description": "Value in whole US dollars"
+          },
+          "probability": {
+            "type": "integer",
+            "description": "Percent from 0 to 100. Leave out to use the stage's usual one"
+          },
+          "close_date": {
+            "type": "string",
+            "description": "Close date, YYYY-MM-DD"
+          }
+        },
+        "required": [
+          "name",
+          "organization_id",
+          "stage",
+          "value",
+          "close_date"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "edit_deal",
+      "description": "Change a deal, including moving it to another stage. Give only the fields that change.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The id of the deal"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name"
+          },
+          "organization_id": {
+            "type": "integer",
+            "description": "The id of the organization"
+          },
+          "main_contact_id": {
+            "type": "integer",
+            "description": "The id of a contact who works at that organization, or 0 for none"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "new",
+              "qualified",
+              "proposal",
+              "negotiation",
+              "won",
+              "lost"
+            ],
+            "description": "Stage"
+          },
+          "value": {
+            "type": "integer",
+            "description": "Value in whole US dollars"
+          },
+          "probability": {
+            "type": "integer",
+            "description": "Percent from 0 to 100. Leave out to use the stage's usual one"
+          },
+          "close_date": {
+            "type": "string",
+            "description": "Close date, YYYY-MM-DD"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "log_activity",
+      "description": "Log a note, call or email on one contact or one deal.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "contact_id": {
+            "type": "integer",
+            "description": "The id of the contact it's on. Give this or deal_id"
+          },
+          "deal_id": {
+            "type": "integer",
+            "description": "The id of the deal it's on. Give this or contact_id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "note",
+              "call",
+              "email"
+            ],
+            "description": "Note, call or email"
+          },
+          "description": {
+            "type": "string",
+            "description": "What happened"
+          },
+          "occurred_at": {
+            "type": "string",
+            "description": "When it happened, as ISO 8601 such as 2026-12-03T14:30:00. Leave out for now"
+          },
+          "follow_up_date": {
+            "type": "string",
+            "description": "Follow-up date, YYYY-MM-DD"
+          }
+        },
+        "required": [
+          "kind",
+          "description"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "edit_activity",
+      "description": "Change a note, call or email, or mark its follow-up done or not done. Give the contact or deal it's on, and only the fields that change.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The id of the entry"
+          },
+          "contact_id": {
+            "type": "integer",
+            "description": "The id of the contact it's on. Give this or deal_id"
+          },
+          "deal_id": {
+            "type": "integer",
+            "description": "The id of the deal it's on. Give this or contact_id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "note",
+              "call",
+              "email"
+            ],
+            "description": "Note, call or email"
+          },
+          "description": {
+            "type": "string",
+            "description": "What happened"
+          },
+          "occurred_at": {
+            "type": "string",
+            "description": "When it happened, as ISO 8601 such as 2026-12-03T14:30:00. Leave out for now"
+          },
+          "follow_up_date": {
+            "type": "string",
+            "description": "Follow-up date, YYYY-MM-DD, or \"\" to clear it"
+          },
+          "follow_up_done": {
+            "type": "boolean",
+            "description": "Whether the follow-up is done"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+]

@@ -3,6 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import {
   apiGet,
+  askCopilot,
   card,
   column,
   contactByName,
@@ -11,6 +12,7 @@ import {
   dragCard,
   orgByName,
   PEOPLE,
+  scriptedModel,
   startInDarkMode,
 } from "./helpers";
 
@@ -281,3 +283,22 @@ test("every field in every form has a label, and Tab reaches each one with a foc
     await expect(dialog).toBeHidden();
   }
 });
+
+for (const mode of MODES) {
+  test(`the Copilot panel has no serious problems, in ${mode} mode`, async ({ page }) => {
+    if (mode === "dark") await startInDarkMode(page);
+    const deal = await dealByName("Website rebuild");
+    const stage = deal.stage === "negotiation" ? "proposal" : "negotiation";
+    await scriptedModel(page, [
+      { uses: [["get_deal", { id: deal.id }]] },
+      { content: "Here it is.", uses: [["edit_deal", { id: deal.id, stage }]] },
+    ]);
+    await open(page, "/", "Dashboard");
+    const panel = await askCopilot(page);
+    await expectNoSeriousProblems(page, "the empty panel");
+
+    await askCopilot(page, "Move the website rebuild");
+    await expect(panel.getByRole("button", { name: "Confirm" })).toBeVisible();
+    await expectNoSeriousProblems(page, "the panel with a tool line, an answer and a card");
+  });
+}

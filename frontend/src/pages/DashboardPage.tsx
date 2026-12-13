@@ -35,7 +35,7 @@ export function DashboardPage() {
           <div className="grid gap-5">
             <Figures data={data} />
             <RevenueChart months={data.months} />
-            <div className="grid grid-cols-3 items-stretch gap-5">
+            <div className="grid items-stretch gap-5 @4xl:grid-cols-3">
               <div className="grid content-start gap-5">
                 <Funnel funnel={data.funnel} />
                 <WonChart months={data.months} />

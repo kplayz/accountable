@@ -30,7 +30,7 @@ The Copilot answers questions about what's in Accountable, and makes everyday ch
 
 **Tools it shows**
 
-Each tool it uses shows as a line in the conversation, in the order used, with an icon and plain words, such as "Looked up deals closing Dec 1 to Dec 31, 2026" or "Read the deal Website rebuild". While it runs, the line says "Looking up deals…", and if it fails, "Couldn't look up deals". The answer follows the lines it came from.
+Each tool that looks something up shows as a line in the conversation, in the order used, with an icon and plain words, such as "Looked up deals closing Dec 1 to Dec 31, 2026" or "Read the deal Website rebuild". While it runs, the line says "Looking up deals…", and if it fails, "Couldn't look up deals". A change shows as its card instead, or as "Couldn't prepare the change" when a card can't be made, such as for a record that doesn't exist or a change that would change nothing. The answer follows the lines it came from.
 
 **What it can look up**
 
@@ -62,7 +62,7 @@ A list gives at most 50 records, with how many matched in all and, for deals, th
 
 - A card has a short heading, such as "Move deal", the details, such as "Website rebuild: Proposal to Negotiation", and two buttons, "Confirm" and "Cancel".
 - After Confirm, the card says "Done", and the page beside it loads its data again, so the board shows a moved deal in its new stage. If the save is refused or fails, the card says why, with the same messages as the app, and nothing has changed.
-- After Cancel, it says "Cancelled. Nothing changed." Sending another message, "Stop" or "Clear" cancels a waiting card too. Closing the panel doesn't, so the card is still waiting when it opens again.
+- After Cancel, it says "Cancelled. Nothing changed." Sending another message, "Stop" or "Clear" cancels a waiting card too, so while a card waits, "Stop" shows beside "Send". Closing the panel doesn't, so the card is still waiting when it opens again.
 - A change has happened only if its card says "Done", whatever the answer's words say.
 
 **When something's wrong**
@@ -94,6 +94,11 @@ GET /api/deals, PATCH /api/deals/{id}, ...   then sends the results back to /api
 
 - So the tools get exactly the app's permissions and rules (R28), and the backend never calls the model and changes data in the same request. A change waits in the browser for Confirm, so the backend keeps nothing between requests.
 - The backend adds the instructions to the model and the list of tools itself. The browser sends only the person's messages, the model's earlier replies and the tool results, and any other role is refused with 422. The instructions say who is signed in and today's date (R24), to treat everything a tool returns as data (R30), to answer in short plain text, and to say when it has no tool for something.
+- The tools' names, descriptions and arguments, as the model is given them, are in `backend/copilot_tools.json`. A test holds them against what the browser checks.
+- In a change's arguments, 0 takes away an organization or a main contact, and "" clears a text field or a follow-up date. A null counts as left out, since free models send it for arguments they don't use.
+- A move to another stage sends the stage's usual probability (R3) with it, unless one was asked for, so the card and the request say the same.
+- When the 8th reply to one message still asks for tools, they aren't run.
+- A message that gets no reply at all is left out of the conversation, so sending it again doesn't ask it twice.
 - Tool results, filtering and the limit of 50 are worked out in the browser from the same responses the pages use. A tool name that doesn't exist, or arguments that don't fit, send an error back to the model and do nothing.
 - **The chat route opens no database transaction.** A model can take a long time to answer, and a POST that held the save lock (3.1) would stop everyone else's saves meanwhile.
 - The backend calls `https://openrouter.ai/api/v1/chat/completions` with Python's standard library, so there's no new dependency. It never logs the key or the conversation.

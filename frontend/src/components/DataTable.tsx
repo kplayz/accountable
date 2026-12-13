@@ -135,103 +135,107 @@ export function DataTable<T extends { id: number }>({
         {toolbar}
       </div>
 
-      <table className="w-full border-separate border-spacing-0 text-left">
-        <thead>
-          {table.getHeaderGroups().map((group) => (
-            <tr key={group.id}>
-              {group.headers.map((header) => {
-                const column = byId.get(header.column.id)!;
-                const sorted = header.column.getIsSorted();
-                return (
-                  <th
-                    key={header.id}
-                    aria-sort={
-                      sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none"
-                    }
-                    className={cn(
-                      // 10px each side, as on the cells: with 12px, the seven columns of contacts
-                      // run past their panel at 1280 wide.
-                      "h-9 px-2.5 text-small font-medium text-ink-muted",
-                      column.numeric && "text-right",
-                      (column.numeric || column.nowrap) && "whitespace-nowrap",
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={header.column.getToggleSortingHandler()}
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-[6px] hover:text-ink",
-                        column.numeric && "flex-row-reverse",
-                        sorted && "text-ink",
-                      )}
-                    >
-                      {column.header}
-                      {sorted === "asc" && <ArrowUp aria-hidden className="size-3.5" />}
-                      {sorted === "desc" && <ArrowDown aria-hidden className="size-3.5" />}
-                    </button>
-                  </th>
-                );
-              })}
-              <th className="w-[88px]">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          ))}
-        </thead>
-        <tbody>
-          {pageRows.map((row) => {
-            const record = row.original;
-            return (
-              <tr
-                key={row.id}
-                onClick={() => navigate(rowHref(record))}
-                className="group cursor-pointer [&>td]:transition-colors hover:[&>td]:bg-page"
-              >
-                {row.getVisibleCells().map((cell) => {
-                  const column = byId.get(cell.column.id)!;
+      {/* A table too wide for a narrow page scrolls in here. The padding leaves room for the
+          focus ring, which the scrolling area would otherwise cut off. */}
+      <div className="-m-1 overflow-x-auto p-1">
+        <table className="w-full border-separate border-spacing-0 text-left">
+          <thead>
+            {table.getHeaderGroups().map((group) => (
+              <tr key={group.id}>
+                {group.headers.map((header) => {
+                  const column = byId.get(header.column.id)!;
+                  const sorted = header.column.getIsSorted();
                   return (
-                    <td
-                      key={cell.id}
+                    <th
+                      key={header.id}
+                      aria-sort={
+                        sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : "none"
+                      }
                       className={cn(
-                        "h-11 px-2.5 align-middle first:rounded-l-control",
-                        column.numeric && "num text-right",
+                        // 10px each side, as on the cells: with 12px, the seven columns of contacts
+                        // run past their panel at 1280 wide.
+                        "h-9 px-2.5 text-small font-medium text-ink-muted",
+                        column.numeric && "text-right",
                         (column.numeric || column.nowrap) && "whitespace-nowrap",
                       )}
                     >
-                      {column.cell ? column.cell(record) : (column.text(record) ?? "")}
-                    </td>
+                      <button
+                        type="button"
+                        onClick={header.column.getToggleSortingHandler()}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-[6px] hover:text-ink",
+                          column.numeric && "flex-row-reverse",
+                          sorted && "text-ink",
+                        )}
+                      >
+                        {column.header}
+                        {sorted === "asc" && <ArrowUp aria-hidden className="size-3.5" />}
+                        {sorted === "desc" && <ArrowDown aria-hidden className="size-3.5" />}
+                      </button>
+                    </th>
                   );
                 })}
-                <td className="rounded-r-control px-2 text-right whitespace-nowrap">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Edit ${rowName(record)}`}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onEdit(record);
-                    }}
-                  >
-                    <Pencil aria-hidden />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Delete ${rowName(record)}`}
-                    className="hover:text-rasp-ink"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onDelete(record);
-                    }}
-                  >
-                    <Trash2 aria-hidden />
-                  </Button>
-                </td>
+                <th className="w-[88px]">
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            ))}
+          </thead>
+          <tbody>
+            {pageRows.map((row) => {
+              const record = row.original;
+              return (
+                <tr
+                  key={row.id}
+                  onClick={() => navigate(rowHref(record))}
+                  className="group cursor-pointer [&>td]:transition-colors hover:[&>td]:bg-page"
+                >
+                  {row.getVisibleCells().map((cell) => {
+                    const column = byId.get(cell.column.id)!;
+                    return (
+                      <td
+                        key={cell.id}
+                        className={cn(
+                          "h-11 px-2.5 py-1.5 align-middle first:rounded-l-control",
+                          column.numeric && "num text-right",
+                          (column.numeric || column.nowrap) && "whitespace-nowrap",
+                        )}
+                      >
+                        {column.cell ? column.cell(record) : (column.text(record) ?? "")}
+                      </td>
+                    );
+                  })}
+                  <td className="rounded-r-control px-2 text-right whitespace-nowrap">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Edit ${rowName(record)}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onEdit(record);
+                      }}
+                    >
+                      <Pencil aria-hidden />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Delete ${rowName(record)}`}
+                      className="hover:text-rasp-ink"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onDelete(record);
+                      }}
+                    >
+                      <Trash2 aria-hidden />
+                    </Button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
 
       {filtered.length === 0 && (
         <p className="px-3 py-6 text-ink-muted">

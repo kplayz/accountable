@@ -37,9 +37,14 @@ export function RecordActions({
   );
 }
 
-/** A record page's two columns: details and lists on the left, the timeline on the right. */
+/**
+ * A record page's two columns: details and lists on the left, the timeline on the right. They
+ * stack when the page is narrow, such as beside the Copilot panel.
+ */
 export function RecordColumns({ children }: { children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] items-start gap-5">{children}</div>
+    <div className="grid items-start gap-5 @3xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      {children}
+    </div>
   );
 }

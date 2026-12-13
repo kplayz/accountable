@@ -210,17 +210,26 @@ export async function dragCard(
   await page.mouse.up();
 }
 
-/** The page doesn't scroll sideways, and no table runs out past the panel it sits in. */
-export async function expectNoHorizontalScroll(page: Page) {
+/** The page itself doesn't scroll sideways, whatever scrolls inside it. */
+export async function expectPageNotToScrollSideways(page: Page) {
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
-  const tables = await page
-    .locator("table")
-    .evaluateAll((all) =>
-      all.map((table) => table.getBoundingClientRect().width - table.parentElement!.clientWidth),
-    );
+}
+
+/** The page doesn't scroll sideways, and every table fits the panel it sits in. */
+export async function expectNoHorizontalScroll(page: Page) {
+  await expectPageNotToScrollSideways(page);
+  const tables = await page.locator("table").evaluateAll((all) =>
+    all.map((table) => {
+      // The box the table scrolls in when a page is narrow has padding, which isn't room for it.
+      const box = table.parentElement!;
+      const { paddingLeft, paddingRight } = getComputedStyle(box);
+      const room = box.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+      return table.getBoundingClientRect().width - room;
+    }),
+  );
   for (const [i, past] of tables.entries()) {
     expect(past, `table ${i + 1} runs ${past}px past its panel`).toBeLessThanOrEqual(0);
   }
@@ -262,4 +271,47 @@ export async function contactByName(name: string): Promise<ContactRow> {
 /** The data rows of the table on the page, without the heading row. */
 export function tableRows(page: Page): Locator {
   return page.locator("tbody tr");
+}
+
+type ModelReply = { content?: string; uses?: [string, object][] };
+
+/** What the browser sent the model: the conversation so far. */
+export type SentMessage = { role: string; content?: string | null };
+
+/**
+ * Stands in for the model (3.14): answers the browser's `/api/copilot/chat` with each reply in
+ * turn, so the tools, the cards and the API stay real. Returns each conversation sent.
+ */
+export async function scriptedModel(page: Page, replies: ModelReply[]): Promise<SentMessage[][]> {
+  const sent: SentMessage[][] = [];
+  await page.route("**/api/copilot", (route) => route.fulfill({ json: { available: true } }));
+  await page.route("**/api/copilot/chat", (route) => {
+    const { messages } = route.request().postDataJSON() as { messages: SentMessage[] };
+    sent.push(messages);
+    const reply = replies.shift() ?? { content: "Nothing more." };
+    return route.fulfill({
+      json: {
+        role: "assistant",
+        content: reply.content ?? null,
+        tool_calls: reply.uses?.map(([name, args], i) => ({
+          id: `call-${sent.length}-${i}`,
+          type: "function",
+          function: { name, arguments: JSON.stringify(args) },
+        })),
+      },
+    });
+  });
+  return sent;
+}
+
+/** Opens the Copilot panel from the top bar, and asks it something if told what. */
+export async function askCopilot(page: Page, question?: string): Promise<Locator> {
+  const panel = page.getByRole("complementary", { name: "Copilot" });
+  if (!(await panel.isVisible())) await page.getByRole("button", { name: "Copilot" }).click();
+  if (question) {
+    const box = panel.getByRole("textbox", { name: "Message" });
+    await box.fill(question);
+    await box.press("Enter");
+  }
+  return panel;
 }

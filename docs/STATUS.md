@@ -238,6 +238,13 @@ The MVP went through Build, Test and Deploy and is on `main`. The entries below 
 - **Design for `copilot`:** the spec now describes the product with the Copilot, from `docs/changes/copilot/intent.md`: a new area file, `docs/specs/copilot.md` (R28 to R30, 2.10, 3.14), and the area files it affects. `multi-user`'s search and menu aren't built, so this change adds the top bar with only the Copilot button, and their "Not built yet" marks stay. No code changed yet.
 
 - **Plan for `copilot`:** `docs/changes/copilot/plan.md`, with the files, the order of work (one phase), the risks and the tests. No code changed yet.
+- **Build of `copilot`:** the Copilot is built, following the plan: the two OpenRouter settings, `GET /api/copilot` and `POST /api/copilot/chat`, the top bar and the panel, the lookup and change tools with their confirm cards, and the messages for what goes wrong. No new dependencies. The tests use a fake or scripted model, so **no real model has been tried yet**: the plan's step 1 and the hand checks under Proof wait on the owner's key.
+  - Settled in the build, and written into the spec: a change shows as its card rather than a tool line; while a card waits, Stop shows beside Send; record pages' columns stack when the page is narrow, as the dashboard's do.
+  - Found by looking at screenshots with the panel open: on a contact's page at 1280 wide, the Deals list cut names to two letters and ran values into the stage pills. Stacking the columns fixed it.
+  - The end-to-end fit check now subtracts a table box's padding, and beside the Copilot panel it asks only that the page doesn't scroll sideways, since tables scroll inside their own area there.
+  - Found by ui-check beside the panel, and fixed with a test for each in `e2e/screens.spec.ts`: wrapped table rows touched (cells now have 6px above and below), the stacked funnel's shares sat far from their stages, and scrolling left a blank strip above the panel (the top bar now stays while the panel is open).
+  - Noticed, not changed: at 1280 wide with the panel open, the three tables scroll sideways as 3.6 says, but their scrollbar is below the window. With the panel closed, the funnel's deal counts wrap and overlap the next stage, from before this change.
+  - To use it, make a key at openrouter.ai and add `OPENROUTER_API_KEY` to the settings file, as `.env.example` shows, then restart `npm run dev`. On Render, set it in the dashboard.
 
 ## Install and run
 
