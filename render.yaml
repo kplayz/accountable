@@ -14,14 +14,7 @@ services:
       curl -LsSf https://astral.sh/uv/install.sh | sh
       export PATH="$HOME/.local/bin:$PATH"
 
-      uv --version
-      uv sync
-
-      echo "=== PIP LIST ==="
-      .venv/bin/pip list
-
-      echo "=== UVICORN TEST ==="
-      .venv/bin/python -c "import uvicorn; print(uvicorn.__version__)"
+      uv sync --python /opt/render/project/python/Python-3.12.16/bin/python3.12
 
       npm ci --ignore-scripts
       npm run build
