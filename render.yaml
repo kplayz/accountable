@@ -16,8 +16,14 @@ services:
       npm ci
       npm run build
 
-    startCommand: .venv/bin/python -m backend.serve
+    # startCommand: .venv/bin/python -m backend.serve
 
+    startCommand: |
+      pwd
+      ls -la
+      ls -la .venv
+      ls -la .venv/bin
+      
     healthCheckPath: /api/health
 
     # Entered in Render's dashboard. This file names them and never holds their values.
