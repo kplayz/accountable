@@ -13,11 +13,14 @@ services:
     buildCommand: |
       curl -LsSf https://astral.sh/uv/install.sh | sh
       export PATH="$HOME/.local/bin:$PATH"
-      npm ci
-      .venv/bin/pip list
-      .venv/bin/python -c "import uvicorn"
-      npm run build
 
+      uv sync
+
+      .venv/bin/pip list
+      .venv/bin/python -c "import uvicorn; print('uvicorn installed')"
+
+      npm ci --ignore-scripts
+      npm run build
 
     # startCommand: .venv/bin/python -m backend.serve
 
