@@ -7,10 +7,19 @@ services:
     plan: free
 
     # npm ci also installs the Python packages (its postinstall runs uv sync).
-    buildCommand: npm ci && npm run build
+    # buildCommand: npm ci && npm run build
 
-    startCommand: npm start
+    # startCommand: npm start
+    buildCommand: |
+      curl -LsSf https://astral.sh/uv/install.sh | sh
+      export PATH="$HOME/.local/bin:$PATH"
+      npm ci
+      npm run build
 
+    startCommand: |
+      export PATH="$HOME/.local/bin:$PATH"
+      uv run python -m backend.serve
+      
     healthCheckPath: /api/health
 
     # Entered in Render's dashboard. This file names them and never holds their values.
