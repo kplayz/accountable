@@ -16,9 +16,7 @@ services:
       npm ci
       npm run build
 
-    startCommand: |
-      export PATH="$HOME/.local/bin:$PATH"
-      python -m backend.serve
+    startCommand: .venv/bin/python -m backend.serve
 
     healthCheckPath: /api/health
 
