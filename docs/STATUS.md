@@ -245,6 +245,7 @@ The MVP went through Build, Test and Deploy and is on `main`. The entries below 
   - Found by ui-check beside the panel, and fixed with a test for each in `e2e/screens.spec.ts`: wrapped table rows touched (cells now have 6px above and below), the stacked funnel's shares sat far from their stages, and scrolling left a blank strip above the panel (the top bar now stays while the panel is open).
   - Noticed, not changed: at 1280 wide with the panel open, the three tables scroll sideways as 3.6 says, but their scrollbar is below the window. With the panel closed, the funnel's deal counts wrap and overlap the next stage, from before this change.
   - To use it, make a key at openrouter.ai and add `OPENROUTER_API_KEY` to the settings file, as `.env.example` shows, then restart `npm run dev`. On Render, set it in the dashboard.
+- **Review of `copilot`:** the reviewer found no Important findings. Its one open risk, that the daily-limit check reads a field of OpenRouter's `/key` reply that no real reply has confirmed, is now marked "Not tried yet" in `docs/specs/copilot.md` (2.10 and 3.14), with the free models' use of the tools. Both wait on the owner's key: run the plan's step 1 and the hand checks, then take the marks out. Not changed: two nits, the plan's file table naming files that were built under other names, and the 60-second limit stretching to about 120 seconds when a slow 429 is followed by a slow `/key` call.
 
 ## Install and run
 

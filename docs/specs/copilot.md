@@ -74,7 +74,7 @@ The panel says it in the conversation, in the alert text shade. What was typed s
 | no key is set | "The Copilot isn't set up. It needs an OpenRouter key." It says so as soon as the panel opens, and the box is turned off |
 | OpenRouter refuses the key | "OpenRouter didn't accept the key." |
 | too many requests in a minute | "Too many requests. Wait a minute and try again." |
-| the day's free requests are used up | "Today's free limit is used up. Try again tomorrow." |
+| the day's free requests are used up | "Today's free limit is used up. Try again tomorrow." **Not tried yet** against a real OpenRouter reply (3.14) |
 | OpenRouter or the model can't be reached, takes more than 60 seconds, or answers with nothing | "Couldn't get an answer. Try again." |
 | one message needed more than 8 requests to the model | "That took too many steps. Try asking for less at once." |
 | the conversation is too long to send | "This chat is too long. Press Clear to start a new one." |
@@ -105,7 +105,10 @@ GET /api/deals, PATCH /api/deals/{id}, ...   then sends the results back to /api
 - OpenRouter's refusals become the backend's own responses with the messages in 2.10. A refused key gets 502, not 401, which would sign the person out (3.5).
 - An error can arrive with HTTP 200, as `error` in the body or in the first choice, and counts like any other.
 - A per-minute 429 and a per-day 429 carry the same message. So on a 429 the backend asks `GET https://openrouter.ai/api/v1/key`, and says the day's requests are used up only if `free_model_daily_requests.remaining` is 0.
+  - **Not tried yet, waiting on the owner's key:** that field comes from OpenRouter's documentation and hasn't been seen in a real reply. If a real reply puts it somewhere else, nothing breaks, but a used-up day shows "Too many requests. Wait a minute and try again." instead of the day's message.
 - A conversation of more than 200,000 characters is refused with 413 before anything is sent.
 - The answer arrives whole, not word by word. The tool lines show progress between steps.
 
 **The model and its limits.** `OPENROUTER_MODEL` picks the model (3.13). The default, `openrouter/free`, sends each request to a free model that can use tools, picked at random, so answers vary in quality from one request to the next. On a free account OpenRouter allows about 20 requests a minute and 50 a day, shared by everyone using the same key, and one message usually takes two or more requests.
+
+**Not tried yet, waiting on the owner's key:** no real model has answered the Copilot so far. The tests use a fake or scripted model, so how well the free models pick and fill in the tools hasn't been seen yet.
