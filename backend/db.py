@@ -227,7 +227,7 @@ def _postgres_engine(url: str) -> Engine:
     """Postgres through Supabase's session pooler, which limits connections and drops idle ones,
     so the pool is small and checks each connection before using it (Risk 10)."""
     engine = create_engine(url, pool_size=3, max_overflow=2, pool_pre_ping=True)
-    event.listen(engine, "begin", take_the_write_lock)
+    # event.listen(engine, "begin", take_the_write_lock)
     return engine
 
 
